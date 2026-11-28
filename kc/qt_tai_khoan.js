@@ -6,14 +6,16 @@
 //   - Bấm một tài khoản: khối tài khoản (kc_tk_admin_xem: vai, phiên, liên kết, ghi chú) + với bé thì hồ sơ chi tiết
 //     cũ (#khoiChiTietTre của admin_NC.js, dùng lại mã, chuyển vào đây) + khu thao tác cuối hồ sơ (sửa tên hiển thị,
 //     ghi chú quản trị: kc_tk_admin_sua) + 📜 nhật ký của tài khoản (kc_tk_admin_nhat_ky).
+//   - Khu thao tác còn có 🔑 đặt lại mật khẩu (bé / phụ huynh; gõ tay hoặc tạo mật khẩu dễ nhớ, hiện một lần:
+//     kc_tk_admin_dat_mk) + 🚪 đăng xuất mọi máy (kc_tk_admin_dang_xuat; trên chính mình thì giữ máy đang dùng).
 //   - Nhật ký mọi tài khoản ở cuối màn.
 //   - Bọc adminMoHoSoTre: nơi khác (vd 👥 Người sở hữu ở Cửa hàng) mở hồ sơ bé thì sang màn này.
 //   - Khóa cấu hình kc_tk_* vào nhóm "taikhoan" (bảng chung với 🔐 Phiên đăng nhập, qt_phien.js).
 // PHỤ THUỘC: ../admin_NC.js (adminGoiRpc, adminThoat, adminDinhDangGio, adminLaDuongDanAnh, adminLaThieuHamSql,
 //   adminDemChoTrao, adminXuLyLoi, adminMoHoSoTre, ADMIN_KHOA_LINH_VUC), quantri_NC.js (qtMoManHinh) nạp trước;
 //   qt_ghi_nho.js nạp SAU (bọc tiếp adminMoHoSoTre, vẫn chạy đúng).
-// SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql.
-// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026
+// SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql + supabase_kc00d2_c2_mat_khau.sql.
+// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2 · NGÀY: 29/11/2026
 // ================================================================
 (function () {
   if (typeof adminGoiRpc !== "function" || !document.getElementById("tkKhung")) return;
@@ -22,7 +24,8 @@
   if (window.location.hash === "#hosotre") history.replaceState(null, "", "#taikhoan");
 
   if (typeof ADMIN_KHOA_LINH_VUC !== "undefined") {
-    ["kc_tk_so_dong", "kc_tk_ten_hien_thi_toi_da", "kc_tk_ghi_chu_toi_da"].forEach(function (k) { ADMIN_KHOA_LINH_VUC[k] = "taikhoan"; });
+    ["kc_tk_so_dong", "kc_tk_ten_hien_thi_toi_da", "kc_tk_ghi_chu_toi_da",
+      "kc_tk_mk_toi_thieu_tre", "kc_tk_mk_toi_thieu_phu_huynh"].forEach(function (k) { ADMIN_KHOA_LINH_VUC[k] = "taikhoan"; });
   }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -31,12 +34,19 @@
   var TEN_PHIEN = { con: "🟢 Còn phiên", khong: "⚪ Không còn phiên", chua_tung: "✨ Chưa từng đăng nhập" };
   var LY_DO_PHIEN = { may_khac: "đăng nhập máy khác", doi_mk: "đổi mật khẩu", doi_vai: "đổi vai", khoa: "bị khóa",
     dang_xuat: "đăng xuất", het_han: "hết hạn" };
-  var TEN_VIEC = { sua_ten_hien_thi: "✏️ Sửa tên hiển thị", sua_ghi_chu: "📝 Sửa ghi chú" };
+  var TEN_VIEC = { sua_ten_hien_thi: "✏️ Sửa tên hiển thị", sua_ghi_chu: "📝 Sửa ghi chú",
+    dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy" };
+  var VIEC_PHIEN = { dat_mat_khau: true, dang_xuat_moi_may: true };   // nhật ký chỉ có số phiên đã ngắt
+  // Mật khẩu dễ nhớ = một từ không dấu + 3 chữ số (thêm số nếu quản trị đặt độ dài tối thiểu cao hơn)
+  var TU_MAT_KHAU = ["meocon", "gaucon", "thocon", "caheo", "voicon", "huoucao", "chimsau", "ongmat",
+    "saobang", "mattroi", "cauvong", "quatao", "duahau", "hoahong", "tenlua", "canhcut"];
+  var TIN_CAN_SQL_C2 = "❌ Cần chạy SQL supabase_kc00d2_c2_mat_khau.sql trên Supabase trước.";
   var TIN_CAN_SQL = "⚠️ Cần chạy SQL <strong>supabase_kc00d2_c1_tai_khoan.sql</strong> (repo riêng, thư mục SQL) trên Supabase để dùng màn này.";
 
   var trangThai = { tim: "", vai: "", loc: "", trang: 1 };
   var dsHienTai = [], choTrao = {}, dangXem = null, luotTai = 0, luotXem = 0, nkTrang = 1;
   var gioiHan = { tenHienThi: 30, ghiChu: 500 };
+  var tkDangVe = null;   // tài khoản đã tải xong ở khối thao tác (null = đang tải)
 
   // ---------- tiện ích ----------
   function avatar(av) {
@@ -125,6 +135,7 @@
     $("tkKhoiTk").innerHTML = '<p class="adminDangTai">Đang tải ' + T(ten) + "...</p>";
     $("tkNhatKyMot").innerHTML = "";
     bao("tkTb", "");
+    xoaBaoMat();
     $("tkLyDo").value = "";
     var khoiBe = $("khoiChiTietTre");
     var daGoiBe = !!daMoBe;
@@ -152,7 +163,11 @@
     try { window.adminMoHoSoTre(ten); } finally { dangGoiBe = false; }
   }
 
-  function veTaiKhoan(t) {
+  // giuDangGo: vẽ lại sau thao tác bảo mật, không xoá chữ đang gõ dở ở ô tên hiển thị / ghi chú
+  function veTaiKhoan(t, giuDangGo) {
+    var oTen = $("tkTenHienThi"), oGc = $("tkGhiChu");
+    var dangGo = giuDangGo ? [oTen.value !== oTen.getAttribute("data-cu") ? oTen.value : null,
+      oGc.value !== oGc.getAttribute("data-cu") ? oGc.value : null] : [null, null];
     gioiHan = t.gioiHan || gioiHan;
     var p = t.phien || {};
     var chuPhien = TEN_PHIEN[t.phienTinhTrang] || "", phuPhien = "";
@@ -182,7 +197,126 @@
     $("tkGhiChu").maxLength = gioiHan.ghiChu;
     $("tkTenHienThi").setAttribute("data-cu", t.tenHienThi || "");
     $("tkGhiChu").setAttribute("data-cu", t.ghiChu || "");
+    if (dangGo[0] !== null) oTen.value = dangGo[0];
+    if (dangGo[1] !== null) oGc.value = dangGo[1];
     demChu();
+    veBaoMat(t);
+  }
+
+  // ---------- mật khẩu + đăng xuất ----------
+  function laChinhMinh(ten) { return !!(adminTaiKhoan && adminTaiKhoan.tenDangNhap === ten); }
+
+  function anMatKhau() {
+    $("tkMkKetQua").hidden = true;
+    $("tkMkHien").textContent = "";
+    $("tkMkCuaAi").textContent = "";
+  }
+
+  // Đổi tài khoản đang xem / rời màn: không để mật khẩu còn trên trang
+  function xoaBaoMat() {
+    tkDangVe = null;
+    $("tkBaoMat").hidden = true;
+    $("tkMkMoi").value = "";
+    anMatKhau();
+    bao("tkBmTb", "");
+  }
+
+  function veBaoMat(t) {
+    tkDangVe = t;
+    var duocDatMk = t.vaiTro === "tre" || t.vaiTro === "phu_huynh";
+    var toiThieu = (t.gioiHan || {}).matKhau;
+    $("tkMkKhung").hidden = !duocDatMk;
+    $("tkMkToiThieu").textContent = toiThieu ? "ít nhất " + toiThieu + " ký tự" : "";
+    $("tkMkGhiChu").textContent = duocDatMk
+      ? "Mật khẩu cũ không xem được. Đặt xong, tài khoản bị đăng xuất khỏi mọi máy."
+      : "Không đặt lại mật khẩu tài khoản quản trị ở đây. Quản trị quên mật khẩu thì sửa bằng SQL trên Supabase.";
+    var minh = laChinhMinh(t.tenDangNhap);
+    $("tkDxTieuDe").textContent = minh ? "🚪 Đăng xuất các máy khác" : "🚪 Đăng xuất mọi máy";
+    $("tkDx").textContent = $("tkDxTieuDe").textContent;
+    $("tkDxGhiChu").textContent = minh ? "Đây là tài khoản của bạn: máy này vẫn đăng nhập, chỉ các máy khác bị đăng xuất."
+      : "Máy đang mở tài khoản này sẽ phải đăng nhập lại (mật khẩu không đổi).";
+    $("tkBaoMat").hidden = false;
+  }
+
+  function soNgauNhien(n) {
+    var a = new Uint32Array(1), tran = Math.floor(4294967296 / n) * n;
+    do { window.crypto.getRandomValues(a); } while (a[0] >= tran);
+    return a[0] % n;
+  }
+
+  function taoMatKhau() {
+    var toiThieu = (tkDangVe && tkDangVe.gioiHan && tkDangVe.gioiHan.matKhau) || 6;
+    var mk = TU_MAT_KHAU[soNgauNhien(TU_MAT_KHAU.length)];
+    for (var i = 0; i < 3; i++) mk += soNgauNhien(10);
+    while (mk.length < toiThieu) mk += soNgauNhien(10);
+    $("tkMkMoi").value = mk;
+    anMatKhau();
+    bao("tkBmTb", "");
+  }
+
+  function loiBaoMat(ph, chuaRo) {
+    if (ph && ph.ma === "ngan") return "❌ Mật khẩu cần ít nhất " + ph.toiThieu + " ký tự.";
+    if (ph && ph.ma === "qua_dai") return "❌ Mật khẩu tối đa 50 ký tự.";
+    if (ph && ph.ma === "khoang_trang") return "❌ Mật khẩu không được có khoảng trắng ở đầu / cuối hoặc ký tự lạ.";
+    if (ph && ph.ma === "quan_tri") return "❌ Không đặt lại mật khẩu tài khoản quản trị ở đây.";
+    if (ph && ph.ma === "khong_co") return "❌ Tài khoản này không còn nữa.";
+    if (adminLaThieuHamSql(ph)) return TIN_CAN_SQL_C2;
+    adminXuLyLoi(ph);
+    return ph && ph.ma === "dang_nhap" ? "❌ Phiên quản trị đã hết, hãy đăng nhập lại." : chuaRo;
+  }
+
+  // Gọi một thao tác bảo mật cho đúng tài khoản đang vẽ; khoá nút trong lúc chờ
+  function goiBaoMat(ham, thamSo, chuaRo, khiXong) {
+    var ten = thamSo.p_ten;
+    $("tkMkDat").disabled = true; $("tkDx").disabled = true;
+    bao("tkBmTb", "Đang làm...");
+    function moNut() { $("tkMkDat").disabled = false; $("tkDx").disabled = false; }
+    adminGoiRpc(ham, thamSo).then(function (ph) {
+      moNut();
+      if (!ph || !ph.thanhCong) {
+        var loi = loiBaoMat(ph, chuaRo);
+        if (ten === dangXem) bao("tkBmTb", loi, true);
+        return;
+      }
+      taiDanhSach();
+      nkTrang = 1; taiNhatKy($("tkNhatKyTatCa"), null, 1, false);
+      if (ten !== dangXem) return;
+      khiXong(ph);
+      moLaiKhoiTk(ten, true);
+      taiNhatKy($("tkNhatKyMot"), ten, 1, false);
+    }, function () {
+      moNut();
+      if (ten === dangXem) bao("tkBmTb", chuaRo, true);
+    });
+  }
+
+  function datMatKhau() {
+    if (!tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
+    var ten = dangXem, mk = $("tkMkMoi").value, toiThieu = (tkDangVe.gioiHan || {}).matKhau;
+    anMatKhau();
+    if (!toiThieu) { bao("tkBmTb", TIN_CAN_SQL_C2, true); return; }
+    if (mk.length < toiThieu) { bao("tkBmTb", "❌ Mật khẩu cần ít nhất " + toiThieu + " ký tự.", true); return; }
+    if (mk !== mk.trim()) { bao("tkBmTb", "❌ Mật khẩu không được có khoảng trắng ở đầu / cuối.", true); return; }
+    if (!window.confirm("Đặt lại mật khẩu cho tài khoản \"" + ten + "\"?\nMật khẩu cũ sẽ hết dùng và tài khoản bị đăng xuất khỏi mọi máy.")) return;
+    goiBaoMat("kc_tk_admin_dat_mk", { p_ten: ten, p_mat_khau_moi: mk, p_ly_do: null },
+      "❌ Chưa chắc mật khẩu đã đổi (lỗi mạng?). Bấm đặt lại một lần nữa cho chắc.", function (ph) {
+        $("tkMkMoi").value = "";
+        $("tkMkCuaAi").textContent = "@" + ten;
+        $("tkMkHien").textContent = mk;
+        $("tkMkKetQua").hidden = false;
+        bao("tkBmTb", ph.soPhien ? "Đã đăng xuất " + ph.soPhien + " phiên đang mở." : "Tài khoản không có phiên nào đang mở.");
+      });
+  }
+
+  function dangXuatMoiMay() {
+    if (!tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
+    var ten = dangXem;
+    var hoi = laChinhMinh(ten) ? "Đăng xuất tài khoản của bạn khỏi các máy KHÁC? (Máy này vẫn đăng nhập.)"
+      : "Đăng xuất tài khoản \"" + ten + "\" khỏi mọi máy?";
+    if (!window.confirm(hoi)) return;
+    goiBaoMat("kc_tk_admin_dang_xuat", { p_ten: ten, p_ly_do: null }, "❌ Chưa đăng xuất được, thử lại nhé.", function (ph) {
+      bao("tkBmTb", ph.soPhien ? "✅ Đã đăng xuất " + ph.soPhien + " phiên." : "Không có phiên nào để đăng xuất.");
+    });
   }
 
   function demChu() {
@@ -218,9 +352,9 @@
   }
 
   // Vẽ lại khối tài khoản sau khi lưu (không tải lại hồ sơ bé)
-  function moLaiKhoiTk(ten) {
+  function moLaiKhoiTk(ten, giuDangGo) {
     adminGoiRpc("kc_tk_admin_xem", { p_ten: ten }).then(function (ph) {
-      if (ph && ph.thanhCong && ten === dangXem) veTaiKhoan(ph.taiKhoan);
+      if (ph && ph.thanhCong && ten === dangXem) veTaiKhoan(ph.taiKhoan, giuDangGo);
     });
   }
 
@@ -240,9 +374,11 @@
       var ds = ph.danhSach || [];
       if (!ds.length && !noiThem) { o.innerHTML = '<p class="adminRong">Chưa có thao tác nào.</p>'; return; }
       var dong = ds.map(function (n) {
+        var doi = VIEC_PHIEN[n.viec] ? "Ngắt " + T(String((n.sau || {}).soPhien || 0)) + " phiên"
+          : "<del>" + giaTri(n.truoc) + "</del> → <ins>" + giaTri(n.sau) + "</ins>";
         return "<tr><td>" + T(adminDinhDangGio(n.luc)) + "</td><td>" + T(n.ai) + "</td>" +
           (ten ? "" : '<td><button class="tkLk" type="button" data-lk="' + T(n.taiKhoan) + '">' + T(n.taiKhoan) + "</button></td>") +
-          "<td>" + (TEN_VIEC[n.viec] || T(n.viec)) + '</td><td class="tkDoi"><del>' + giaTri(n.truoc) + "</del> → <ins>" + giaTri(n.sau) + "</ins>" +
+          "<td>" + (TEN_VIEC[n.viec] || T(n.viec)) + '</td><td class="tkDoi">' + doi +
           (n.lyDo ? '<br><small class="adminGhiChu">Lý do: ' + T(n.lyDo) + "</small>" : "") + "</td></tr>";
       }).join("");
       var bang = o.querySelector("tbody");
@@ -291,6 +427,10 @@
       $("manhinh-taikhoan").scrollIntoView({ block: "start" });
     });
     $("tkLuu").addEventListener("click", luu);
+    $("tkMkTao").addEventListener("click", taoMatKhau);
+    $("tkMkDat").addEventListener("click", datMatKhau);
+    $("tkMkAn").addEventListener("click", function () { anMatKhau(); bao("tkBmTb", ""); });
+    $("tkDx").addEventListener("click", dangXuatMoiMay);
     $("tkTenHienThi").addEventListener("input", demChu);
     $("tkGhiChu").addEventListener("input", demChu);
     daSan = true;
@@ -306,7 +446,7 @@
     taiNhatKy($("tkNhatKyTatCa"), null, 1, false);
   }
   document.addEventListener("adminDaChuyenManHinh", function (su) {
-    if (!su.detail || su.detail.ten !== "taikhoan") return;
+    if (!su.detail || su.detail.ten !== "taikhoan") { if (daSan) { anMatKhau(); $("tkMkMoi").value = ""; } return; }
     if (daSan) taiLanDau(); else canTai = true;
   });
 
