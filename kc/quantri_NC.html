@@ -7,6 +7,7 @@
 
   <!-- ================================================================
        FILE: quantri_NC.html
+       CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-C2: 👥 Tài khoản › 🔑 đặt lại mật khẩu + 🚪 đăng xuất mọi máy.
        CẬP NHẬT: 28/11/2026 23:xx - BƯỚC: KC_00D2-C1: 👥 Tài khoản thành màn thật (danh sách + hồ sơ + nhật ký,
                  qt_tai_khoan.js/.css); 👦 Hồ sơ các bé gộp vào đó (bỏ khỏi thanh bên).
        CHỨC NĂNG: TRANG QUẢN TRỊ CHUNG CHO TOÀN APP (HƯỚNG DẪN 3.13) - chỉ admin.
@@ -704,8 +705,32 @@
               <label class="tkO"><span>Lý do (không bắt buộc, ghi vào nhật ký)</span>
                 <input type="text" id="tkLyDo" maxlength="300"></label>
               <p><button class="adminNut" id="tkLuu" type="button">💾 Lưu</button> <span class="tkTb" id="tkTb"></span></p>
-              <p class="adminGhiChu tkSapCo">🔑 Đặt lại mật khẩu · 🚪 Đăng xuất mọi máy: <span class="qtSapCo">sắp có</span>
-                · 🔒 Khóa · 🔗 Sửa liên kết: <span class="qtSapCo">sắp có</span></p>
+              <!-- KC_00D2-C2: ẩn cho tới khi tải xong đúng tài khoản đang xem -->
+              <div id="tkBaoMat" hidden>
+                <div class="tkBmPhan">
+                  <h4>🔑 Đặt lại mật khẩu</h4>
+                  <p class="adminGhiChu" id="tkMkGhiChu"></p>
+                  <div id="tkMkKhung">
+                    <label class="tkO"><span>Mật khẩu mới <small id="tkMkToiThieu"></small></span>
+                      <input type="text" id="tkMkMoi" maxlength="50" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tự gõ, hoặc bấm 🎲"></label>
+                    <p class="tkBmNut"><button class="adminNut adminNutPhu" id="tkMkTao" type="button">🎲 Tạo mật khẩu dễ nhớ</button>
+                      <button class="adminNut" id="tkMkDat" type="button">🔑 Đặt lại mật khẩu</button></p>
+                  </div>
+                  <div class="tkMkKetQua" id="tkMkKetQua" hidden>
+                    <p>✅ Mật khẩu mới của <b id="tkMkCuaAi"></b>:</p>
+                    <p class="tkMkHien" id="tkMkHien"></p>
+                    <p class="adminGhiChu">Chỉ hiện lần này, hãy ghi lại ngay.</p>
+                    <button class="adminNut adminNutPhu" id="tkMkAn" type="button">Đã ghi lại, ẩn đi</button>
+                  </div>
+                </div>
+                <div class="tkBmPhan">
+                  <h4 id="tkDxTieuDe">🚪 Đăng xuất mọi máy</h4>
+                  <p class="adminGhiChu" id="tkDxGhiChu"></p>
+                  <p class="tkBmNut"><button class="adminNut adminNutPhu" id="tkDx" type="button">🚪 Đăng xuất mọi máy</button></p>
+                </div>
+                <p class="tkTb" id="tkBmTb" role="status"></p>
+              </div>
+              <p class="adminGhiChu tkSapCo">🔒 Khóa · 🔗 Sửa liên kết: <span class="qtSapCo">sắp có</span></p>
             </div>
             <div class="adminKhoi">
               <h3>📜 Nhật ký của tài khoản này</h3>

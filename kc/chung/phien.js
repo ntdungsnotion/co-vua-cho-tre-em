@@ -10,6 +10,7 @@
 //     dọn: dừng game, quên tài khoản đang giữ), rồi hiện hộp báo. Mất mạng / máy chủ chưa có hàm: KHÔNG làm gì.
 //   - KC_PHIEN.ketThuc(ten, maPhien): nút Đăng xuất báo máy chủ kết thúc phiên (RPC kc_tk_dang_xuat).
 // BƯỚC: KC_00D2-B2 (28/11/2026) - tách từ kc_auth.js PHẦN 4B (KC_00D2-B1).
+//   KC_00D2-C2 (29/11/2026): câu báo riêng khi quản trị đặt lại mật khẩu (lyDo 'doi_mk').
 // PHỤ THUỘC: hàm gọi RPC của trang: kcGoiRpc (kc/kc_api.js) hoặc apiGoiRpc (api.js Cờ Vua). Chỉ dùng lúc
 //   chạy nên thứ tự thẻ <script> không quan trọng.
 // ================================================================
@@ -88,7 +89,9 @@
       loi = laBe ? "Con đăng nhập lại ở máy này để chơi tiếp nhé!" : "Đăng nhập lại để dùng tiếp trên máy này.";
     } else {
       tieuDe = laBe ? "Con đăng nhập lại nhé!" : "Bạn đăng nhập lại nhé!";
-      if (lyDo === "dang_xuat") loi = laBe ? "Tài khoản đã đăng xuất, con đăng nhập lại để chơi tiếp nhé." : "Tài khoản đã đăng xuất.";
+      if (lyDo === "doi_mk") loi = laBe ? "Mật khẩu vừa được đổi. Con đăng nhập bằng mật khẩu mới, chưa biết thì hỏi bố mẹ hoặc Cô Cú nhé."
+        : "Mật khẩu vừa được đổi, hãy đăng nhập bằng mật khẩu mới.";
+      else if (lyDo === "dang_xuat") loi = laBe ? "Tài khoản đã đăng xuất, con đăng nhập lại để chơi tiếp nhé." : "Tài khoản đã đăng xuất.";
       else loi = laBe ? "Lâu rồi con chưa vào, con đăng nhập lại để chơi tiếp nhé." : "Phiên đăng nhập đã hết hạn.";
     }
     try { goc.sessionStorage.removeItem(KHOA); } catch (e) { /* bỏ qua */ }

@@ -2,7 +2,7 @@
    FILE: kc/qt_tai_khoan.css
    CHỨC NĂNG: Giao diện Quản trị › 👥 Tài khoản (qt_tai_khoan.js). Điện thoại / máy tính bảng hẹp: danh sách, bấm một
    tài khoản thì hồ sơ chiếm cả màn hình (nút ← Danh sách). Máy tính ≥ 1024px: danh sách trái (dính khi cuộn), hồ sơ phải.
-   BƯỚC: KC_00D2-C1 - NGÀY: 28/11/2026
+   BƯỚC: KC_00D2-C1 - NGÀY: 28/11/2026 · KC_00D2-C2 - NGÀY: 29/11/2026 (đặt lại mật khẩu, đăng xuất mọi máy)
    ================================================================ */
 .tkKhung { display: grid; gap: 0; min-width: 0; }
 .tkCotDs, .tkCotHs { min-width: 0; }
@@ -52,6 +52,15 @@
 .tkTb { font-weight: 600; color: #1a7f37; }
 .tkTb.xau { color: #c62828; }
 .tkSapCo { margin-top: 12px; }
+.tkBmPhan { border-top: 2px dashed var(--mau-vien, #E4DBFB); margin-top: 14px; padding-top: 10px; }
+.tkBmPhan h4 { margin: 0 0 6px; }
+.tkBmNut { display: flex; flex-wrap: wrap; gap: 8px; }
+.tkBmNut .adminNut { min-height: 44px; }
+.tkMkKetQua { background: #e8f7ec; border: 2px solid #1a7f37; border-radius: 10px; padding: 10px 12px; }
+.tkMkKetQua p { margin: 0 0 6px; }
+.tkMkKetQua .adminNut { min-height: 44px; }
+.tkMkHien { font: 700 1.5rem/1.3 Consolas, "Courier New", monospace; word-break: break-all; white-space: pre-wrap; user-select: all; }
+@media (max-width: 480px) { .tkBmNut .adminNut { flex: 1 1 100%; } }
 .tkNk { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .tkNk th, .tkNk td { padding: 6px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
 .tkNk td.tkDoi { word-break: break-word; }
