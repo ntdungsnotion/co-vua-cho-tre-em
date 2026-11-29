@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bảng xếp hạng - Kids Challenge</title>
+
+  <!-- ================================================================
+       FILE: kc/xephang_NC.html
+       CHỨC NĂNG: TRANG 🏆 BẢNG XẾP HẠNG chung toàn app. Lối vào: nút 🏆 ở Trang chủ. 4 bảng: 🎮 Ứng dụng /
+                  📚 Học tập x 🏅 Danh hiệu / 🥇 Thứ hạng. Cột, hạng, ai được xếp: máy chủ lo (RPC kc_xh_bang).
+                  Trang không biết trước có cột nào: thêm nguồn / môn là cột tự hiện.
+       BƯỚC: KC_00D2-H1 · NGÀY: 29/11/2026
+       PHỤ THUỘC: kc_style.css, xep_hang.css, kc_config.js, kc_api.js, chung/phien.js, kc_auth.js, xep_hang.js
+       ================================================================ -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Be+Vietnam+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="kc_style.css">
+  <link rel="stylesheet" href="xep_hang.css">
+
+  <!-- THƯ VIỆN NGOÀI - ngoại lệ đã chốt, nạp từ CDN chính hãng (Sổ Tay D8) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <header id="headerChinh">
+    <h1>🏆 Bảng xếp hạng</h1>
+    <div id="trangThaiDangNhap">
+      <span id="kcTenNguoiChoi"></span>
+      <a class="kcNutLienKet" href="quantri_NC.html" data-chi-admin style="display:none;">🛠️ Quản trị</a>
+      <button id="kcNutDangXuat" class="kcNutDangXuat" type="button" style="display:none;">Đăng xuất</button>
+    </div>
+  </header>
+
+  <nav class="kcThanhTab" aria-label="Chuyển mảng">
+    <a class="kcTab" href="../index.html"><span class="kcTabIcon">🏠</span> Trang chủ</a>
+    <a class="kcTab" href="hoctap_NC.html"><span class="kcTabIcon">📚</span> Học Tập</a>
+    <a class="kcTab" href="khampha_NC.html"><span class="kcTabIcon">🧭</span> Khám Phá</a>
+    <a class="kcTab" href="trochoi_NC.html"><span class="kcTabIcon">🎮</span> Trò Chơi</a>
+    <a class="kcTab" href="thuthach_NC.html"><span class="kcTabIcon">🎯</span> Thử Thách</a>
+  </nav>
+
+  <div id="kcChuaDangNhap" style="display:none;">
+    <h2>Con đăng nhập nhé!</h2>
+    <p>Một tài khoản dùng chung cho cả Cờ Vua và Thử Thách - Học Tập - Khám Phá. Đã đăng nhập bên Cờ Vua thì không cần đăng nhập lại.</p>
+    <input class="kcODangNhap" id="kcOTen" type="text" placeholder="Tên đăng nhập" autocomplete="username">
+    <input class="kcODangNhap" id="kcOMatKhau" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+    <button id="kcNutDangNhap" type="button">Đăng nhập</button>
+    <div id="kcThongBaoDangNhap"></div>
+  </div>
+
+  <div id="kcNoiDungCanDangNhap" style="display:none;">
+    <main class="xhTrang">
+      <div class="xhChonHang">
+        <div class="xhChon" id="xhLuong" role="group" aria-label="Chọn phần">
+          <button type="button" data-luong="ung_dung">🎮 Ứng dụng</button>
+          <button type="button" data-luong="hoc_tap">📚 Học tập</button>
+        </div>
+        <div class="xhChon" id="xhLoai" role="group" aria-label="Chọn loại bảng">
+          <button type="button" data-loai="danh_hieu">🏅 Danh hiệu</button>
+          <button type="button" data-loai="thu_hang">🥇 Thứ hạng</button>
+        </div>
+      </div>
+      <div class="xhToi" id="xhToi" hidden></div>
+      <div id="xhBang" aria-live="polite"></div>
+      <p class="xhGhi" id="xhGhi"></p>
+    </main>
+  </div>
+
+  <script src="kc_config.js"></script>
+  <script src="kc_api.js"></script>
+  <script src="chung/phien.js"></script> <!-- KC_00D2-B2: phiên còn dùng được không -->
+  <script src="kc_auth.js"></script>
+  <script src="xep_hang.js"></script>
+
+<script src="kc_luot_truy_cap.js"></script>
+</body>
+</html>

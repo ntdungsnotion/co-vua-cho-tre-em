@@ -47,7 +47,8 @@
   var TEN_VIEC = { sua_ten_hien_thi: "✏️ Sửa tên hiển thị", sua_ghi_chu: "📝 Sửa ghi chú",
     dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy", khoa_tk: "🔒 Khóa", mo_khoa: "🔓 Mở khóa",
     them_lien_ket: "🔗 Thêm liên kết", go_lien_ket: "✂️ Gỡ liên kết", xoa_tk: "🗑️ Xóa tài khoản",
-    xoa_het: "🗑️ Xóa tài khoản + dữ liệu", khoi_phuc_tk: "♻️ Khôi phục tài khoản" };
+    xoa_het: "🗑️ Xóa tài khoản + dữ liệu", khoi_phuc_tk: "♻️ Khôi phục tài khoản",
+    tinh_xep_hang: "🏆 Đổi việc tính xếp hạng" };
   // Chỗ còn dữ liệu (máy chủ trả bảng + cột) -> nhóm chữ dễ hiểu; bảng không khớp mẫu nào -> "Dữ liệu khác"
   var NHOM_VUONG = [
     [/^kc_lien_ket$/, "🔗 Liên kết phụ huynh - con"],

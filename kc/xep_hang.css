@@ -1,0 +1,63 @@
+/* ================================================================
+   FILE: kc/xep_hang.css
+   CHỨC NĂNG: Giao diện trang 🏆 Bảng xếp hạng (xephang_NC.html). Bảng cuộn ngang TRONG KHUNG, cột tên đứng yên
+   (trang không cuộn ngang). Điện thoại và máy tính (>= 1024px) hai cỡ.
+   BƯỚC: KC_00D2-H1 · NGÀY: 29/11/2026
+   ================================================================ */
+.xhTrang { max-width: 640px; margin: 0 auto; padding: 16px 12px 32px; }
+.xhChonHang { display: grid; gap: 8px; margin-bottom: 12px; }
+.xhChon { display: flex; gap: 6px; background: var(--mau-chinh-nhat); border-radius: 16px; padding: 5px; }
+.xhChon button { flex: 1; min-height: 44px; border: none; border-radius: 12px; background: transparent; color: var(--mau-chinh-dam);
+  font-weight: 700; font-size: 0.98rem; cursor: pointer; }
+.xhChon button[aria-pressed="true"] { background: var(--mau-chinh); color: #fff; box-shadow: var(--do-bong); }
+
+.xhToi { background: #fff8e1; border: 3px solid var(--mau-phu); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+.xhToi[hidden] { display: none; }
+.xhToi p { margin: 0; }
+.xhToi strong { color: var(--mau-chinh-dam); }
+.xhToi a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-weight: 700; }
+
+.xhCuon { overflow-x: auto; background: var(--mau-nen-khoi); border: 2px solid var(--mau-vien); border-radius: 16px;
+  box-shadow: var(--do-bong); -webkit-overflow-scrolling: touch; }
+.xhBangDl { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.95rem; }
+.xhBangDl th, .xhBangDl td { padding: 9px 10px; text-align: center; border-bottom: 1px solid #eee8fb; white-space: nowrap; vertical-align: middle; }
+.xhBangDl tbody tr:last-child td { border-bottom: none; }
+.xhBangDl thead th { background: var(--mau-chinh-nhat); padding: 4px; font-size: 0.85rem; }
+.xhBangDl thead th button { width: 100%; min-height: 44px; border: none; border-radius: 10px; background: transparent; cursor: pointer;
+  font-weight: 700; font-size: inherit; color: var(--mau-chinh-dam); padding: 4px 8px; white-space: nowrap; }
+.xhBangDl thead th.xhDangXep button { background: #ffe7a3; }
+.xhBangDl thead th.xhChuaCo { color: var(--mau-chu-nhat); font-weight: 600; padding: 4px 12px; }
+.xhBangDl .xhCotTen { position: sticky; left: 0; z-index: 2; background: var(--mau-nen-khoi); text-align: left;
+  border-right: 2px solid var(--mau-vien); }
+.xhBangDl thead th.xhCotTen { background: var(--mau-chinh-nhat); padding: 4px 10px; z-index: 3; }
+.xhTen { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.xhTenChu { display: inline-block; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+.xhAv { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--mau-chinh-nhat); display: inline-flex;
+  align-items: center; justify-content: center; font-size: 1.3rem; overflow: hidden; }
+.xhAv img { width: 100%; height: 100%; object-fit: cover; }
+.xhBangDl tr.xhMinh td { background: #fff3c4; }
+.xhBangDl td b { display: block; font-size: 1.05rem; }
+.xhBangDl td small { display: block; color: var(--mau-chu-nhat); font-size: 0.78rem; }
+.xhBangDl td.xhChuaCo { color: #a49ebb; }
+.xhBangDl tr.xhCachHang td { padding: 0 10px; color: var(--mau-chu-nhat); background: var(--mau-nen-trang); text-align: center; }
+
+.xhGhi { color: var(--mau-chu-nhat); font-size: 0.85rem; margin: 10px 4px 0; }
+.xhThongBao { background: var(--mau-nen-khoi); border: 2px dashed var(--mau-vien); border-radius: 16px; padding: 28px 18px;
+  text-align: center; color: var(--mau-chu-nhat); }
+.xhThongBao button { margin-top: 10px; min-height: 44px; padding: 8px 22px; border: none; border-radius: 999px;
+  background: var(--mau-chinh); color: #fff; font-weight: 700; cursor: pointer; }
+
+@media (min-width: 1024px) {
+  .xhTrang { max-width: 1200px; padding: 28px 32px 48px; }
+  .xhChonHang { grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .xhChon button { min-height: 52px; font-size: 1.1rem; }
+  .xhToi { padding: 16px 22px; font-size: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .xhToi[hidden] { display: none; }
+  .xhToi a { margin-top: 0; white-space: nowrap; }
+  .xhBangDl { font-size: 1.02rem; }
+  .xhBangDl th, .xhBangDl td { padding: 12px 14px; }
+  .xhBangDl thead th { padding: 6px; font-size: 0.95rem; }
+  .xhTenChu { max-width: 16em; }
+  .xhAv { width: 42px; height: 42px; font-size: 1.6rem; }
+  .xhGhi { font-size: 0.95rem; }
+}

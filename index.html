@@ -59,6 +59,8 @@
     #tcOKimCuong.tcNay { animation: tcNay 0.35s ease-in-out 3; }
     #tcOCuaHang { text-decoration: none; color: #fff; background: var(--mau-chinh); border-color: var(--mau-chinh); }
     #tcOCuaHang:active { transform: translateY(2px); }
+    .tcOXepHang { text-decoration: none; background: #fff3c4; border-color: var(--mau-phu); } /* 29/11/2026 KC_00D2-H1 */
+    .tcOXepHang:active { transform: translateY(2px); }
     #tcOQua { cursor: pointer; color: var(--mau-chu-nhat); }
     #tcOQua:disabled { cursor: default; }
     #tcOQua.tcCoQua { color: #fff; background: var(--mau-thanh-cong); border-color: var(--mau-thanh-cong); animation: tcLacQua 1.6s ease-in-out infinite; }
@@ -256,6 +258,8 @@
         <button class="tcChip" id="tcOQua" type="button" disabled><span class="tcChipHinh">🎁</span><span id="tcSoQua">Chưa có quà</span></button>
         <!-- 25/11/2026 KC_05: cửa vào CỬA HÀNG QUÀ CHUNG toàn app (đổi 💎 lấy quà thật) -->
         <a class="tcChip" id="tcOCuaHang" href="kc/cuahang_NC.html" title="Đổi kim cương lấy quà thật"><span class="tcChipHinh">🛍️</span><span>Cửa Hàng</span></a>
+        <!-- 29/11/2026 KC_00D2-H1: cửa vào 🏆 BẢNG XẾP HẠNG chung toàn app -->
+        <a class="tcChip tcOXepHang" href="kc/xephang_NC.html" title="Xem bảng xếp hạng"><span class="tcChipHinh">🏆</span><span>Xếp hạng</span></a>
       </div>
       <!-- 28/11/2026 KC_12C2: 📬 Cần con xem (thư chưa đọc / chờ con làm trong Hòm thư), kc/chung/thong_bao_be.js vẽ -->
       <div id="tcCoCuBao" hidden></div>
@@ -269,6 +273,8 @@
 
     <!-- KC_00C-2: TRANG CHỦ PHỤ HUYNH (các con + việc chờ duyệt) -->
     <div id="tcKhuPhuHuynh" style="display:none;">
+      <!-- 29/11/2026 KC_00D2-H1: phụ huynh cũng xem được bảng xếp hạng (không có hàng của mình) -->
+      <div class="tcHangChung"><a class="tcChip tcOXepHang" href="kc/xephang_NC.html"><span class="tcChipHinh">🏆</span><span>Bảng xếp hạng</span></a></div>
       <div class="tcKhoiPhuHuynh">
         <h3>👧👦 Các con</h3>
         <div id="tcDanhSachCon"></div>
@@ -354,3 +360,4 @@
 <!-- 25/11/2026 - BƯỚC: KC_08F2 (khối 🏅 Danh hiệu của con + màn chúc mừng: kc/chung/danh_hieu.js, kc/chung/am_thanh.js) -->
 <!-- 27/11/2026 - BƯỚC: KC_11D (khối 📬 Cô Cú báo: kc/chung/thong_bao_be.js + bé kháng nghị kc/chung/khang_nghi.js + loc_ten.js) -->
 <!-- 28/11/2026 - BƯỚC: KC_12C2 (khối 📬 Cần con xem đọc từ Hòm thư; Trang chủ thôi nạp khang_nghi.js + loc_ten.js) -->
+<!-- 29/11/2026 - BƯỚC: KC_00D2-H1 (nút 🏆 Xếp hạng -> kc/xephang_NC.html) -->
