@@ -562,6 +562,7 @@
         <button class="adminNutManHinh qtMuc" data-manhinh="quachung" type="button">🛍️ Cửa hàng chung</button>
         <button class="adminNutManHinh qtMuc" data-manhinh="doithuong" type="button">📦 Đổi thưởng</button>
         <button class="adminNutManHinh qtMuc" data-manhinh="ytuong" type="button">💡 Ý tưởng các bé gửi</button>
+        <button class="adminNutManHinh qtMuc" data-manhinh="xephang" type="button">🏆 Bảng xếp hạng</button>
         <button class="adminNutManHinh qtMuc" data-manhinh="cauhinhchung" type="button">⚙️ Cấu hình chung</button>
         <button class="adminNutManHinh qtMuc" data-manhinh="giobai-chung" type="button">⏱️ Tính giờ trả lời</button>
         <button class="adminNutManHinh qtMuc" data-manhinh="trinhdo" type="button">🎯 Trình độ</button>
@@ -1057,6 +1058,15 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <section class="adminManHinh" id="manhinh-xephang"> <!-- KC_00D2-H1 -->
+      <div class="adminKhoi">
+        <h3>🏆 Bảng Xếp Hạng (chung cả app)</h3>
+        <p class="adminGhiChu">Bật / tắt từng cột của 4 bảng, và chọn tài khoản nào được xếp. Phụ huynh và tài khoản đang khóa không bao giờ được xếp. Cột ghi "chưa nối" thì bé thấy ô "..."; ứng dụng / môn đó có cách xếp hạng rồi mới nối vào.</p>
+        <p class="adminGhiChu htCanSql" id="xhqCanSql" hidden></p>
+        <div id="xhqGoc"></div>
       </div>
     </section>
 
@@ -1997,6 +2007,7 @@
   <script src="qt_hom_thu.js"></script>     <!-- KC_12D1: nút 📬 Hòm thư trên thanh đầu -->
   <script src="qt_phien.js"></script>       <!-- KC_00D2-B1: 🔐 Phiên đăng nhập trong 👥 Tài khoản -->
   <script src="qt_tai_khoan.js"></script>   <!-- KC_00D2-C1: 👥 Tài khoản (danh sách + hồ sơ + nhật ký) -->
+  <script src="qt_xep_hang.js"></script>    <!-- KC_00D2-H1: 🏆 Bảng xếp hạng (bật / tắt cột, tài khoản được xếp) -->
 
   <script src="qt_ghi_nho.js"></script>      <!-- KC_03A: tiểu mục 📒 Sổ ghi nhớ trong 👦 Hồ sơ các bé -->
   <script src="qt_dt_sap_co.js"></script>    <!-- các mục đặt chỗ trước -->
