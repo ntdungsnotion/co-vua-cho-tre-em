@@ -6,6 +6,7 @@
 //            trang (mẫu hình y hệt api.js của Cờ Vua - xem Sổ Tay mục A6/D2).
 // BƯỚC: KC_00
 // NGÀY: 17/07/2026
+// CẬP NHẬT: KC_00D2-D1 (29/11/2026) - đăng nhập tài khoản đang khóa: trả câu báo riêng (chung/phien.js loiKhoa).
 // PHỤ THUỘC: kc_config.js (biến kcSupabaseClient) phải nạp TRƯỚC file này.
 // ================================================================
 
@@ -17,6 +18,8 @@
 function kcGoiRpc(tenHam, thamSo) {
   return kcSupabaseClient.rpc(tenHam, thamSo || {}).then(function (ketQua) {
     if (ketQua.error) {
+      var khoa = window.KC_PHIEN && window.KC_PHIEN.loiKhoa(ketQua.error.message);
+      if (khoa) return khoa;
       return { thanhCong: false, thongBao: "Không kết nối được máy chủ, con thử lại nhé." };
     }
     var du = ketQua.data;

@@ -678,6 +678,7 @@
               <option value="">Mọi trạng thái</option><option value="chua_phu_huynh">Bé chưa có phụ huynh</option>
               <option value="con_phien">🟢 Còn phiên</option><option value="khong_phien">⚪ Không còn phiên</option>
               <option value="chua_tung">✨ Chưa từng đăng nhập</option>
+              <option value="dang_khoa">🔒 Đang khóa</option>
             </select>
             <button class="adminNut adminNutPhu" id="tkLamMoi" type="button" title="Tải lại">🔄</button>
           </div>
@@ -728,9 +729,19 @@
                   <p class="adminGhiChu" id="tkDxGhiChu"></p>
                   <p class="tkBmNut"><button class="adminNut adminNutPhu" id="tkDx" type="button">🚪 Đăng xuất mọi máy</button></p>
                 </div>
+                <!-- KC_00D2-D1: khóa / mở (kc_tk_admin_khoa) -->
+                <div class="tkBmPhan">
+                  <h4 id="tkKhoaTieuDe">🔒 Khóa tài khoản</h4>
+                  <p class="adminGhiChu" id="tkKhoaGhiChu"></p>
+                  <div id="tkKhoaKhung">
+                    <label class="tkO"><span>Lý do (không bắt buộc, chỉ quản trị thấy)</span>
+                      <input type="text" id="tkKhoaLyDo" maxlength="300" autocomplete="off"></label>
+                    <p class="tkBmNut"><button class="adminNut adminNutPhu" id="tkKhoa" type="button">🔒 Khóa tài khoản</button></p>
+                  </div>
+                </div>
                 <p class="tkTb" id="tkBmTb" role="status"></p>
               </div>
-              <p class="adminGhiChu tkSapCo">🔒 Khóa · 🔗 Sửa liên kết: <span class="qtSapCo">sắp có</span></p>
+              <p class="adminGhiChu tkSapCo">🔗 Sửa liên kết: <span class="qtSapCo">sắp có</span></p>
             </div>
             <div class="adminKhoi">
               <h3>📜 Nhật ký của tài khoản này</h3>

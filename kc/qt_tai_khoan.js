@@ -8,14 +8,15 @@
 //     ghi chú quản trị: kc_tk_admin_sua) + 📜 nhật ký của tài khoản (kc_tk_admin_nhat_ky).
 //   - Khu thao tác còn có 🔑 đặt lại mật khẩu (bé / phụ huynh; gõ tay hoặc tạo mật khẩu dễ nhớ, hiện một lần:
 //     kc_tk_admin_dat_mk) + 🚪 đăng xuất mọi máy (kc_tk_admin_dang_xuat; trên chính mình thì giữ máy đang dùng).
+//   - 🔒 Khóa / 🔓 mở (kc_tk_admin_khoa; không khóa tài khoản quản trị); danh sách + hồ sơ đánh dấu tài khoản khóa.
 //   - Nhật ký mọi tài khoản ở cuối màn.
 //   - Bọc adminMoHoSoTre: nơi khác (vd 👥 Người sở hữu ở Cửa hàng) mở hồ sơ bé thì sang màn này.
 //   - Khóa cấu hình kc_tk_* vào nhóm "taikhoan" (bảng chung với 🔐 Phiên đăng nhập, qt_phien.js).
 // PHỤ THUỘC: ../admin_NC.js (adminGoiRpc, adminThoat, adminDinhDangGio, adminLaDuongDanAnh, adminLaThieuHamSql,
 //   adminDemChoTrao, adminXuLyLoi, adminMoHoSoTre, ADMIN_KHOA_LINH_VUC), quantri_NC.js (qtMoManHinh) nạp trước;
 //   qt_ghi_nho.js nạp SAU (bọc tiếp adminMoHoSoTre, vẫn chạy đúng).
-// SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql + supabase_kc00d2_c2_mat_khau.sql.
-// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2 · NGÀY: 29/11/2026
+// SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql + supabase_kc00d2_c2_mat_khau.sql + supabase_kc00d2_d1_khoa.sql.
+// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2, KC_00D2-D1 · NGÀY: 29/11/2026
 // ================================================================
 (function () {
   if (typeof adminGoiRpc !== "function" || !document.getElementById("tkKhung")) return;
@@ -35,12 +36,13 @@
   var LY_DO_PHIEN = { may_khac: "đăng nhập máy khác", doi_mk: "đổi mật khẩu", doi_vai: "đổi vai", khoa: "bị khóa",
     dang_xuat: "đăng xuất", het_han: "hết hạn" };
   var TEN_VIEC = { sua_ten_hien_thi: "✏️ Sửa tên hiển thị", sua_ghi_chu: "📝 Sửa ghi chú",
-    dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy" };
-  var VIEC_PHIEN = { dat_mat_khau: true, dang_xuat_moi_may: true };   // nhật ký chỉ có số phiên đã ngắt
+    dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy", khoa_tk: "🔒 Khóa", mo_khoa: "🔓 Mở khóa" };
+  var VIEC_PHIEN = { dat_mat_khau: true, dang_xuat_moi_may: true, khoa_tk: true };   // nhật ký chỉ có số phiên đã ngắt
   // Mật khẩu dễ nhớ = một từ không dấu + 3 chữ số (thêm số nếu quản trị đặt độ dài tối thiểu cao hơn)
   var TU_MAT_KHAU = ["meocon", "gaucon", "thocon", "caheo", "voicon", "huoucao", "chimsau", "ongmat",
     "saobang", "mattroi", "cauvong", "quatao", "duahau", "hoahong", "tenlua", "canhcut"];
   var TIN_CAN_SQL_C2 = "❌ Cần chạy SQL supabase_kc00d2_c2_mat_khau.sql trên Supabase trước.";
+  var TIN_CAN_SQL_D1 = "❌ Cần chạy SQL supabase_kc00d2_d1_khoa.sql trên Supabase trước.";
   var TIN_CAN_SQL = "⚠️ Cần chạy SQL <strong>supabase_kc00d2_c1_tai_khoan.sql</strong> (repo riêng, thư mục SQL) trên Supabase để dùng màn này.";
 
   var trangThai = { tim: "", vai: "", loc: "", trang: 1 };
@@ -81,13 +83,14 @@
       $("tkCanSql").hidden = true;
       if (!ph || !ph.thanhCong) {
         if (adminLaThieuHamSql(ph)) { $("tkCanSql").innerHTML = TIN_CAN_SQL; $("tkCanSql").hidden = false; }
+        else if (trangThai.loc === "dang_khoa" && ph && /Bo loc khong hop le/.test(ph.thongBao || "")) { $("tkCanSql").textContent = TIN_CAN_SQL_D1; $("tkCanSql").hidden = false; }
         else adminXuLyLoi(ph);
         $("tkDs").innerHTML = '<p class="adminRong">Không tải được danh sách.</p>';
         $("tkDem").textContent = ""; $("tkTrang").innerHTML = "";
         return;
       }
       var d = ph.dem || {};
-      $("tkDem").textContent = (d.tong || 0) + " tài khoản · " + (d.tre || 0) + " bé · " + (d.phuHuynh || 0) + " phụ huynh · " + (d.admin || 0) + " quản trị";
+      $("tkDem").textContent = (d.tong || 0) + " tài khoản · " + (d.tre || 0) + " bé · " + (d.phuHuynh || 0) + " phụ huynh · " + (d.admin || 0) + " quản trị" + (d.khoa ? " · 🔒 " + d.khoa + " đang khóa" : "");
       var trung = ph.trungHoaThuong || [];
       $("tkTrung").hidden = !trung.length;
       $("tkTrung").innerHTML = trung.length ? "⚠️ <b>Tên trùng nhau khi không kể chữ hoa / thường</b> (cần xử lý): " +
@@ -111,9 +114,9 @@
       var phu = "@" + T(t.tenDangNhap) + " · " + (TEN_VAI[t.vaiTro] || T(t.vaiTro));
       if (t.vaiTro !== "admin") phu += " · 🔗 " + (t.soLienKet || 0);
       var qua = (t.soQuaChuaNhan || 0) + (choTrao[t.tenDangNhap] || 0);
-      return '<button class="tkDong' + (t.tenDangNhap === dangXem ? " chon" : "") + '" role="listitem" type="button" data-ten="' + T(t.tenDangNhap) +
+      return '<button class="tkDong' + (t.tenDangNhap === dangXem ? " chon" : "") + (t.khoa ? " khoa" : "") + '" role="listitem" type="button" data-ten="' + T(t.tenDangNhap) +
         '" data-vai="' + T(t.vaiTro) + '">' + avatar(t.avatarDaChon) +
-        '<span class="tkTen"><b>' + T(tenChinh(t)) + "</b><small>" + phu + "</small></span>" +
+        '<span class="tkTen"><b>' + (t.khoa ? "🔒 " : "") + T(tenChinh(t)) + "</b><small>" + phu + "</small></span>" +
         '<span class="tkPhai"><b>' + (TEN_PHIEN[t.phien] || "").split(" ")[0] + " " + luc(t.hoatDongCuoi) + "</b>" +
         (t.vaiTro === "tre" ? (t.diemSo || 0) + " 💎" : "") + (qua ? ' <span class="tkHuy">🎁 ' + qua + "</span>" : "") + "</span></button>";
     }).join("");
@@ -182,7 +185,9 @@
     }).join("");
     $("tkKhoiTk").innerHTML =
       '<div class="tkDau">' + avatar(t.avatarDaChon) + "<div><h3>" + T(tenChinh(t)) + "</h3><small>@" + T(t.tenDangNhap) + "</small> " +
-        '<span class="tkVai">' + (TEN_VAI[t.vaiTro] || T(t.vaiTro)) + "</span></div></div>" +
+        '<span class="tkVai">' + (TEN_VAI[t.vaiTro] || T(t.vaiTro)) + "</span>" + (t.khoa ? ' <span class="tkNhanKhoa">🔒 Đang khóa</span>' : "") + "</div></div>" +
+      (t.khoa ? '<p class="tkKhoaHien">🔒 Khóa ' + T(adminDinhDangGio(t.khoaLuc)) + " bởi " + T(t.khoaBoi || "—") +
+        (t.khoaLyDo ? "<br>Lý do: " + T(t.khoaLyDo) : "") + "</p>" : "") +
       '<div class="adminLuoiThe">' +
         (t.vaiTro === "tre" ? adminTheThongTin("Kim cương", (t.diemSo || 0) + " 💎") : "") +
         adminTheThongTin("Phiên đăng nhập", chuPhien) +
@@ -219,6 +224,7 @@
     $("tkMkMoi").value = "";
     anMatKhau();
     bao("tkBmTb", "");
+    $("tkKhoaLyDo").value = "";
   }
 
   function veBaoMat(t) {
@@ -235,8 +241,23 @@
     $("tkDx").textContent = $("tkDxTieuDe").textContent;
     $("tkDxGhiChu").textContent = minh ? "Đây là tài khoản của bạn: máy này vẫn đăng nhập, chỉ các máy khác bị đăng xuất."
       : "Máy đang mở tài khoản này sẽ phải đăng nhập lại (mật khẩu không đổi).";
+    veKhoa(t);
     $("tkBaoMat").hidden = false;
   }
+
+  // Khóa: chỉ tài khoản không phải quản trị. Mở: tài khoản nào đang khóa cũng được.
+  function veKhoa(t) {
+    var khoa = t.khoa === true;
+    var duoc = khoa || t.vaiTro !== "admin";
+    $("tkKhoaKhung").hidden = !duoc;
+    $("tkKhoaTieuDe").textContent = khoa ? "🔓 Mở khóa tài khoản" : "🔒 Khóa tài khoản";
+    $("tkKhoa").textContent = $("tkKhoaTieuDe").textContent;
+    $("tkKhoaGhiChu").textContent = !duoc
+      ? "Không khóa tài khoản quản trị ở đây (nên không ai tự khóa mình hay khóa hết quản trị)."
+      : khoa ? "Mở ra thì đăng nhập lại được bằng mật khẩu hiện tại."
+      : "Đang khóa thì không đăng nhập được, máy đang mở bị đăng xuất. Dữ liệu giữ nguyên, mở lại lúc nào cũng được.";
+  }
+
 
   function soNgauNhien(n) {
     var a = new Uint32Array(1), tran = Math.floor(4294967296 / n) * n;
@@ -258,7 +279,7 @@
     if (ph && ph.ma === "ngan") return "❌ Mật khẩu cần ít nhất " + ph.toiThieu + " ký tự.";
     if (ph && ph.ma === "qua_dai") return "❌ Mật khẩu tối đa 50 ký tự.";
     if (ph && ph.ma === "khoang_trang") return "❌ Mật khẩu không được có khoảng trắng ở đầu / cuối hoặc ký tự lạ.";
-    if (ph && ph.ma === "quan_tri") return "❌ Không đặt lại mật khẩu tài khoản quản trị ở đây.";
+    if (ph && ph.ma === "quan_tri") return "❌ Không làm việc này với tài khoản quản trị ở đây.";
     if (ph && ph.ma === "khong_co") return "❌ Tài khoản này không còn nữa.";
     if (adminLaThieuHamSql(ph)) return TIN_CAN_SQL_C2;
     adminXuLyLoi(ph);
@@ -268,9 +289,10 @@
   // Gọi một thao tác bảo mật cho đúng tài khoản đang vẽ; khoá nút trong lúc chờ
   function goiBaoMat(ham, thamSo, chuaRo, khiXong) {
     var ten = thamSo.p_ten;
-    $("tkMkDat").disabled = true; $("tkDx").disabled = true;
+    function datNut(tat) { ["tkMkDat", "tkDx", "tkKhoa"].forEach(function (id) { $(id).disabled = tat; }); }
+    datNut(true);
     bao("tkBmTb", "Đang làm...");
-    function moNut() { $("tkMkDat").disabled = false; $("tkDx").disabled = false; }
+    function moNut() { datNut(false); }
     adminGoiRpc(ham, thamSo).then(function (ph) {
       moNut();
       if (!ph || !ph.thanhCong) {
@@ -317,6 +339,21 @@
     goiBaoMat("kc_tk_admin_dang_xuat", { p_ten: ten, p_ly_do: null }, "❌ Chưa đăng xuất được, thử lại nhé.", function (ph) {
       bao("tkBmTb", ph.soPhien ? "✅ Đã đăng xuất " + ph.soPhien + " phiên." : "Không có phiên nào để đăng xuất.");
     });
+  }
+
+  function khoaHoacMo() {
+    if (!tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
+    var ten = dangXem, khoa = tkDangVe.khoa !== true;
+    if (tkDangVe.khoa === undefined) { bao("tkBmTb", TIN_CAN_SQL_D1, true); return; }
+    var hoi = khoa ? "Khóa tài khoản \"" + ten + "\"?\nKhông đăng nhập được cho tới khi mở khóa. Dữ liệu giữ nguyên."
+      : "Mở khóa tài khoản \"" + ten + "\"?";
+    if (!window.confirm(hoi)) return;
+    anMatKhau();
+    goiBaoMat("kc_tk_admin_khoa", { p_ten: ten, p_khoa: khoa, p_ly_do: $("tkKhoaLyDo").value.trim() || null },
+      "❌ Chưa chắc đã " + (khoa ? "khóa" : "mở khóa") + " (lỗi mạng?). Tải lại danh sách để xem.", function (ph) {
+        $("tkKhoaLyDo").value = "";
+        bao("tkBmTb", ph.khoa ? "✅ Đã khóa" + (ph.soPhien ? ", đăng xuất " + ph.soPhien + " phiên." : ".") : "✅ Đã mở khóa.");
+      });
   }
 
   function demChu() {
@@ -374,7 +411,7 @@
       var ds = ph.danhSach || [];
       if (!ds.length && !noiThem) { o.innerHTML = '<p class="adminRong">Chưa có thao tác nào.</p>'; return; }
       var dong = ds.map(function (n) {
-        var doi = VIEC_PHIEN[n.viec] ? "Ngắt " + T(String((n.sau || {}).soPhien || 0)) + " phiên"
+        var doi = n.viec === "mo_khoa" ? "—" : VIEC_PHIEN[n.viec] ? "Ngắt " + T(String((n.sau || {}).soPhien || 0)) + " phiên"
           : "<del>" + giaTri(n.truoc) + "</del> → <ins>" + giaTri(n.sau) + "</ins>";
         return "<tr><td>" + T(adminDinhDangGio(n.luc)) + "</td><td>" + T(n.ai) + "</td>" +
           (ten ? "" : '<td><button class="tkLk" type="button" data-lk="' + T(n.taiKhoan) + '">' + T(n.taiKhoan) + "</button></td>") +
@@ -431,6 +468,7 @@
     $("tkMkDat").addEventListener("click", datMatKhau);
     $("tkMkAn").addEventListener("click", function () { anMatKhau(); bao("tkBmTb", ""); });
     $("tkDx").addEventListener("click", dangXuatMoiMay);
+    $("tkKhoa").addEventListener("click", khoaHoacMo);
     $("tkTenHienThi").addEventListener("input", demChu);
     $("tkGhiChu").addEventListener("input", demChu);
     daSan = true;
