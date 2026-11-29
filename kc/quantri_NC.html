@@ -679,6 +679,7 @@
               <option value="con_phien">🟢 Còn phiên</option><option value="khong_phien">⚪ Không còn phiên</option>
               <option value="chua_tung">✨ Chưa từng đăng nhập</option>
               <option value="dang_khoa">🔒 Đang khóa</option>
+              <option value="lk_moi" id="tkLocLkMoi">🆕 Liên kết mới</option>
             </select>
             <button class="adminNut adminNutPhu" id="tkLamMoi" type="button" title="Tải lại">🔄</button>
           </div>
@@ -708,6 +709,23 @@
               <p><button class="adminNut" id="tkLuu" type="button">💾 Lưu</button> <span class="tkTb" id="tkTb"></span></p>
               <!-- KC_00D2-C2: ẩn cho tới khi tải xong đúng tài khoản đang xem -->
               <div id="tkBaoMat" hidden>
+                <!-- KC_00D2-D2 29/11/2026: liên kết phụ huynh - con (kc_tk_admin_lien_ket_*) -->
+                <div class="tkBmPhan" id="tkLienKetKhung">
+                  <h4 id="tkLienKetTieuDe">🔗 Liên kết</h4>
+                  <p class="adminGhiChu htCanSql" id="tkLienKetCanSql" hidden></p>
+                  <div id="tkLienKetNoiDung">
+                    <ul class="tkLkDs" id="tkLienKetDs"></ul>
+                    <label class="tkO"><span id="tkLkNhanTim">Thêm liên kết</span>
+                      <input type="search" id="tkLkTim" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="🔍 Gõ tên đăng nhập hoặc tên hiển thị"></label>
+                    <ul class="tkLkDs" id="tkLkKetQua"></ul>
+                    <label class="tkO"><span>Lý do thêm / gỡ (không bắt buộc, ghi vào nhật ký)</span>
+                      <input type="text" id="tkLkLyDo" maxlength="300" autocomplete="off"></label>
+                    <p class="tkTb" id="tkLkTb" role="status"></p>
+                    <h5>🕘 Lịch sử liên kết</h5>
+                    <p class="adminGhiChu">Ghi cả việc phụ huynh tự làm. Chỉ có từ lúc bật tính năng này.</p>
+                    <div id="tkLkLichSu"></div>
+                  </div>
+                </div>
                 <div class="tkBmPhan">
                   <h4>🔑 Đặt lại mật khẩu</h4>
                   <p class="adminGhiChu" id="tkMkGhiChu"></p>
@@ -741,7 +759,6 @@
                 </div>
                 <p class="tkTb" id="tkBmTb" role="status"></p>
               </div>
-              <p class="adminGhiChu tkSapCo">🔗 Sửa liên kết: <span class="qtSapCo">sắp có</span></p>
             </div>
             <div class="adminKhoi">
               <h3>📜 Nhật ký của tài khoản này</h3>

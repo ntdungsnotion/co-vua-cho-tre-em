@@ -9,14 +9,17 @@
 //   - Khu thao tác còn có 🔑 đặt lại mật khẩu (bé / phụ huynh; gõ tay hoặc tạo mật khẩu dễ nhớ, hiện một lần:
 //     kc_tk_admin_dat_mk) + 🚪 đăng xuất mọi máy (kc_tk_admin_dang_xuat; trên chính mình thì giữ máy đang dùng).
 //   - 🔒 Khóa / 🔓 mở (kc_tk_admin_khoa; không khóa tài khoản quản trị); danh sách + hồ sơ đánh dấu tài khoản khóa.
+//   - 🔗 Liên kết phụ huynh - con (bé, phụ huynh): xem, tìm rồi thêm, gỡ (có hỏi lại), 🕘 lịch sử
+//     (kc_tk_admin_lien_ket_them / _go / _ls); danh sách lọc 🆕 liên kết mới (số ngày: khóa kc_tk_lien_ket_moi_ngay).
 //   - Nhật ký mọi tài khoản ở cuối màn.
 //   - Bọc adminMoHoSoTre: nơi khác (vd 👥 Người sở hữu ở Cửa hàng) mở hồ sơ bé thì sang màn này.
 //   - Khóa cấu hình kc_tk_* vào nhóm "taikhoan" (bảng chung với 🔐 Phiên đăng nhập, qt_phien.js).
 // PHỤ THUỘC: ../admin_NC.js (adminGoiRpc, adminThoat, adminDinhDangGio, adminLaDuongDanAnh, adminLaThieuHamSql,
 //   adminDemChoTrao, adminXuLyLoi, adminMoHoSoTre, ADMIN_KHOA_LINH_VUC), quantri_NC.js (qtMoManHinh) nạp trước;
 //   qt_ghi_nho.js nạp SAU (bọc tiếp adminMoHoSoTre, vẫn chạy đúng).
-// SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql + supabase_kc00d2_c2_mat_khau.sql + supabase_kc00d2_d1_khoa.sql.
-// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2, KC_00D2-D1 · NGÀY: 29/11/2026
+// SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql + supabase_kc00d2_c2_mat_khau.sql + supabase_kc00d2_d1_khoa.sql
+//   + supabase_kc00d2_d2_lien_ket.sql.
+// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2, KC_00D2-D1, KC_00D2-D2 · NGÀY: 29/11/2026
 // ================================================================
 (function () {
   if (typeof adminGoiRpc !== "function" || !document.getElementById("tkKhung")) return;
@@ -26,7 +29,7 @@
 
   if (typeof ADMIN_KHOA_LINH_VUC !== "undefined") {
     ["kc_tk_so_dong", "kc_tk_ten_hien_thi_toi_da", "kc_tk_ghi_chu_toi_da",
-      "kc_tk_mk_toi_thieu_tre", "kc_tk_mk_toi_thieu_phu_huynh"].forEach(function (k) { ADMIN_KHOA_LINH_VUC[k] = "taikhoan"; });
+      "kc_tk_mk_toi_thieu_tre", "kc_tk_mk_toi_thieu_phu_huynh", "kc_tk_lien_ket_moi_ngay"].forEach(function (k) { ADMIN_KHOA_LINH_VUC[k] = "taikhoan"; });
   }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -36,18 +39,22 @@
   var LY_DO_PHIEN = { may_khac: "đăng nhập máy khác", doi_mk: "đổi mật khẩu", doi_vai: "đổi vai", khoa: "bị khóa",
     dang_xuat: "đăng xuất", het_han: "hết hạn" };
   var TEN_VIEC = { sua_ten_hien_thi: "✏️ Sửa tên hiển thị", sua_ghi_chu: "📝 Sửa ghi chú",
-    dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy", khoa_tk: "🔒 Khóa", mo_khoa: "🔓 Mở khóa" };
+    dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy", khoa_tk: "🔒 Khóa", mo_khoa: "🔓 Mở khóa",
+    them_lien_ket: "🔗 Thêm liên kết", go_lien_ket: "✂️ Gỡ liên kết" };
+  var VIEC_LIEN_KET = { them_lien_ket: true, go_lien_ket: true };
   var VIEC_PHIEN = { dat_mat_khau: true, dang_xuat_moi_may: true, khoa_tk: true };   // nhật ký chỉ có số phiên đã ngắt
   // Mật khẩu dễ nhớ = một từ không dấu + 3 chữ số (thêm số nếu quản trị đặt độ dài tối thiểu cao hơn)
   var TU_MAT_KHAU = ["meocon", "gaucon", "thocon", "caheo", "voicon", "huoucao", "chimsau", "ongmat",
     "saobang", "mattroi", "cauvong", "quatao", "duahau", "hoahong", "tenlua", "canhcut"];
   var TIN_CAN_SQL_C2 = "❌ Cần chạy SQL supabase_kc00d2_c2_mat_khau.sql trên Supabase trước.";
   var TIN_CAN_SQL_D1 = "❌ Cần chạy SQL supabase_kc00d2_d1_khoa.sql trên Supabase trước.";
+  var TIN_CAN_SQL_D2 = "❌ Cần chạy SQL supabase_kc00d2_d2_lien_ket.sql trên Supabase trước.";
   var TIN_CAN_SQL = "⚠️ Cần chạy SQL <strong>supabase_kc00d2_c1_tai_khoan.sql</strong> (repo riêng, thư mục SQL) trên Supabase để dùng màn này.";
 
   var trangThai = { tim: "", vai: "", loc: "", trang: 1 };
   var dsHienTai = [], choTrao = {}, dangXem = null, luotTai = 0, luotXem = 0, nkTrang = 1;
   var gioiHan = { tenHienThi: 30, ghiChu: 500 };
+  var luotTimLk = 0, henTimLk = null, dangDoiLk = false;
   var tkDangVe = null;   // tài khoản đã tải xong ở khối thao tác (null = đang tải)
 
   // ---------- tiện ích ----------
@@ -83,12 +90,15 @@
       $("tkCanSql").hidden = true;
       if (!ph || !ph.thanhCong) {
         if (adminLaThieuHamSql(ph)) { $("tkCanSql").innerHTML = TIN_CAN_SQL; $("tkCanSql").hidden = false; }
-        else if (trangThai.loc === "dang_khoa" && ph && /Bo loc khong hop le/.test(ph.thongBao || "")) { $("tkCanSql").textContent = TIN_CAN_SQL_D1; $("tkCanSql").hidden = false; }
+        else if ((trangThai.loc === "dang_khoa" || trangThai.loc === "lk_moi") && ph && /Bo loc khong hop le/.test(ph.thongBao || "")) {
+          $("tkCanSql").textContent = trangThai.loc === "lk_moi" ? TIN_CAN_SQL_D2 : TIN_CAN_SQL_D1; $("tkCanSql").hidden = false;
+        }
         else adminXuLyLoi(ph);
         $("tkDs").innerHTML = '<p class="adminRong">Không tải được danh sách.</p>';
         $("tkDem").textContent = ""; $("tkTrang").innerHTML = "";
         return;
       }
+      if (ph.lkMoiNgay) $("tkLocLkMoi").textContent = "🆕 Liên kết mới (" + ph.lkMoiNgay + " ngày)";
       var d = ph.dem || {};
       $("tkDem").textContent = (d.tong || 0) + " tài khoản · " + (d.tre || 0) + " bé · " + (d.phuHuynh || 0) + " phụ huynh · " + (d.admin || 0) + " quản trị" + (d.khoa ? " · 🔒 " + d.khoa + " đang khóa" : "");
       var trung = ph.trungHoaThuong || [];
@@ -112,7 +122,7 @@
     }
     $("tkDs").innerHTML = dsHienTai.map(function (t) {
       var phu = "@" + T(t.tenDangNhap) + " · " + (TEN_VAI[t.vaiTro] || T(t.vaiTro));
-      if (t.vaiTro !== "admin") phu += " · 🔗 " + (t.soLienKet || 0);
+      if (t.vaiTro !== "admin") phu += " · 🔗 " + (t.soLienKet || 0) + (t.lkMoi ? " 🆕" : "");
       var qua = (t.soQuaChuaNhan || 0) + (choTrao[t.tenDangNhap] || 0);
       return '<button class="tkDong' + (t.tenDangNhap === dangXem ? " chon" : "") + (t.khoa ? " khoa" : "") + '" role="listitem" type="button" data-ten="' + T(t.tenDangNhap) +
         '" data-vai="' + T(t.vaiTro) + '">' + avatar(t.avatarDaChon) +
@@ -225,6 +235,10 @@
     anMatKhau();
     bao("tkBmTb", "");
     $("tkKhoaLyDo").value = "";
+    xoaTimLk();
+    $("tkLkLyDo").value = "";
+    $("tkLkLichSu").innerHTML = "";
+    bao("tkLkTb", "");
   }
 
   function veBaoMat(t) {
@@ -242,6 +256,7 @@
     $("tkDxGhiChu").textContent = minh ? "Đây là tài khoản của bạn: máy này vẫn đăng nhập, chỉ các máy khác bị đăng xuất."
       : "Máy đang mở tài khoản này sẽ phải đăng nhập lại (mật khẩu không đổi).";
     veKhoa(t);
+    veLienKet(t);
     $("tkBaoMat").hidden = false;
   }
 
@@ -258,6 +273,127 @@
       : "Đang khóa thì không đăng nhập được, máy đang mở bị đăng xuất. Dữ liệu giữ nguyên, mở lại lúc nào cũng được.";
   }
 
+
+  // ---------- liên kết phụ huynh - con ----------
+  function nutTen(ten, vai) {
+    return '<button class="tkLk" type="button" data-lk="' + T(ten) + '" data-vai="' + T(vai) + '">' + (vai === "tre" ? "👦 " : "👪 ") + T(ten) + "</button>";
+  }
+  function vaiBenKia() { return tkDangVe && tkDangVe.vaiTro === "tre" ? "phu_huynh" : "tre"; }
+
+  function xoaTimLk() {
+    clearTimeout(henTimLk);
+    luotTimLk++;
+    $("tkLkTim").value = "";
+    $("tkLkKetQua").innerHTML = "";
+  }
+
+  function veLienKet(t) {
+    var co = t.vaiTro === "tre" || t.vaiTro === "phu_huynh";
+    $("tkLienKetKhung").hidden = !co;
+    if (!co) return;
+    var soNgay = (t.gioiHan || {}).lkMoiNgay;
+    $("tkLienKetTieuDe").textContent = t.vaiTro === "tre" ? "🔗 Phụ huynh của bé" : "🔗 Con đã liên kết";
+    $("tkLienKetCanSql").hidden = !!soNgay;
+    $("tkLienKetNoiDung").hidden = !soNgay;
+    if (!soNgay) { $("tkLienKetCanSql").textContent = TIN_CAN_SQL_D2; return; }
+    $("tkLkNhanTim").textContent = t.vaiTro === "tre" ? "➕ Thêm phụ huynh cho bé" : "➕ Thêm con cho phụ huynh";
+    var ds = t.lienKet || [];
+    $("tkLienKetDs").innerHTML = ds.length ? ds.map(function (l) {
+      var moi = Date.now() - Date.parse(l.ngayTao) <= soNgay * 86400000;
+      return "<li><span>" + nutTen(l.ten, l.vaiTro) + (moi ? ' <span class="tkNhanMoi">🆕 mới</span>' : "") +
+        '<small>liên kết ' + T(adminDinhDangGio(l.ngayTao)) + "</small></span>" +
+        '<button class="adminNut adminNutPhu" type="button" data-go="' + T(l.ten) + '">✂️ Gỡ</button></li>';
+    }).join("") : '<li class="tkLkTrong">Chưa có liên kết nào.</li>';
+    taiLichSuLk(t.tenDangNhap, 1, false);
+    if ($("tkLkTim").value.trim()) timLienKet();
+  }
+
+  function timLienKet() {
+    if (!tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
+    var ten = dangXem, chuTim = $("tkLkTim").value.trim(), luot = ++luotTimLk, o = $("tkLkKetQua");
+    if (!chuTim) { o.innerHTML = ""; return; }
+    var daCo = (tkDangVe.lienKet || []).map(function (l) { return l.ten; });
+    var vai = vaiBenKia();
+    o.innerHTML = '<li class="tkLkTrong">Đang tìm...</li>';
+    adminGoiRpc("kc_tk_admin_ds", { p_tim: chuTim, p_vai: vai, p_loc: null, p_trang: 1, p_so_dong: 8 }).then(function (ph) {
+      if (luot !== luotTimLk || ten !== dangXem) return;
+      if (!ph || !ph.thanhCong) { o.innerHTML = '<li class="tkLkTrong">Không tìm được, thử lại nhé.</li>'; return; }
+      var ds = ph.danhSach || [];
+      if (!ds.length) {
+        o.innerHTML = '<li class="tkLkTrong">Không có ' + (vai === "tre" ? "bé" : "phụ huynh") + " nào khớp.</li>";
+        return;
+      }
+      o.innerHTML = ds.map(function (d) {
+        var roi = daCo.indexOf(d.tenDangNhap) >= 0;
+        return '<li><span class="tkLkNguoi">' + avatar(d.avatarDaChon) + "<b>" + T(tenChinh(d)) + "</b><small>@" + T(d.tenDangNhap) +
+          (d.khoa ? " · 🔒 đang khóa" : "") + "</small></span>" +
+          (roi ? '<small class="adminGhiChu">đã liên kết</small>'
+            : '<button class="adminNut" type="button" data-them="' + T(d.tenDangNhap) + '">➕ Liên kết</button>') + "</li>";
+      }).join("") + (ph.soKetQua > ds.length ? '<li class="tkLkTrong">Còn ' + (ph.soKetQua - ds.length) + " tài khoản nữa, gõ thêm cho rõ.</li>" : "");
+    });
+  }
+
+  // them = true: liên kết; false: gỡ. kia = tên bên còn lại
+  function doiLienKet(them, kia) {
+    if (dangDoiLk || !tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
+    var ten = dangXem, laBe = tkDangVe.vaiTro === "tre";
+    var ph = laBe ? kia : ten, be = laBe ? ten : kia;
+    var hoi = them
+      ? 'Liên kết phụ huynh "' + ph + '" với bé "' + be + '"?\nPhụ huynh này sẽ xem được việc học của bé.'
+      : 'Gỡ liên kết giữa phụ huynh "' + ph + '" và bé "' + be + '"?\nPhụ huynh sẽ không còn thấy bé này.';
+    if (!window.confirm(hoi)) return;
+    var chuaRo = "❌ Chưa chắc đã " + (them ? "liên kết" : "gỡ") + " (lỗi mạng?). Tải lại danh sách để xem.";
+    dangDoiLk = true;
+    bao("tkLkTb", "Đang làm...");
+    function loi(chu) { dangDoiLk = false; if (ten === dangXem) bao("tkLkTb", chu, true); }
+    adminGoiRpc(them ? "kc_tk_admin_lien_ket_them" : "kc_tk_admin_lien_ket_go",
+      { p_ten: ten, p_ten_kia: kia, p_ly_do: $("tkLkLyDo").value.trim() || null }).then(function (kq) {
+      if (!kq || !kq.thanhCong) {
+        if (kq && (kq.ma === "da_co" || kq.ma === "khong_co_lk")) {
+          loi(kq.ma === "da_co" ? "❌ Hai tài khoản này đã liên kết rồi." : "❌ Liên kết này không còn nữa.");
+          if (ten === dangXem) moLaiKhoiTk(ten, true);
+        } else if (kq && kq.ma === "sai_vai") loi("❌ Chỉ liên kết một phụ huynh với một bé.");
+        else if (kq && kq.ma === "khong_co") loi("❌ Tài khoản này không còn nữa.");
+        else if (adminLaThieuHamSql(kq)) loi(TIN_CAN_SQL_D2);
+        else { adminXuLyLoi(kq); loi(kq && kq.ma === "dang_nhap" ? "❌ Phiên quản trị đã hết, hãy đăng nhập lại." : chuaRo); }
+        return;
+      }
+      dangDoiLk = false;
+      taiDanhSach();
+      nkTrang = 1; taiNhatKy($("tkNhatKyTatCa"), null, 1, false);
+      if (ten !== dangXem) return;
+      if (them) xoaTimLk();
+      $("tkLkLyDo").value = "";
+      bao("tkLkTb", them ? "✅ Đã liên kết " + ph + " với " + be + "." : "✅ Đã gỡ liên kết " + ph + " và " + be + ".");
+      moLaiKhoiTk(ten, true);
+      taiNhatKy($("tkNhatKyMot"), ten, 1, false);
+    }, function () { loi(chuaRo); });
+  }
+
+  function taiLichSuLk(ten, trang, noiThem) {
+    var o = $("tkLkLichSu");
+    if (!noiThem) o.innerHTML = '<p class="adminDangTai">Đang tải...</p>';
+    adminGoiRpc("kc_tk_admin_lien_ket_ls", { p_ten: ten, p_trang: trang, p_so_dong: 20 }).then(function (ph) {
+      if (ten !== dangXem) return;
+      if (!ph || !ph.thanhCong) { o.innerHTML = '<p class="adminRong">Không tải được lịch sử.</p>'; return; }
+      var ds = ph.danhSach || [];
+      if (!ds.length && !noiThem) { o.innerHTML = '<p class="adminRong">Chưa có lần thêm / gỡ nào.</p>'; return; }
+      var dong = ds.map(function (n) {
+        return "<tr><td>" + T(adminDinhDangGio(n.luc)) + "</td><td>" + (n.viec === "go" ? "✂️ Gỡ" : "🔗 Thêm") +
+          "</td><td>" + nutTen(n.phuHuynh, "phu_huynh") + " " + nutTen(n.tre, "tre") + "</td><td>" +
+          (n.ai ? "🛠️ " + T(n.ai) : '<small class="adminGhiChu">ngoài màn Quản trị</small>') + "</td></tr>";
+      }).join("");
+      var bang = o.querySelector("tbody");
+      if (noiThem && bang) bang.insertAdjacentHTML("beforeend", dong);
+      else o.innerHTML = '<div class="adminCuonNgang"><table class="tkNk"><thead><tr><th>Lúc</th><th>Việc</th><th>Phụ huynh · Bé</th><th>Ai làm</th></tr></thead><tbody>' +
+        dong + "</tbody></table></div>";
+      var cu = o.querySelector(".tkThem"); if (cu) cu.remove();
+      if (trang * (ph.soDong || 20) < (ph.tong || 0)) {
+        o.insertAdjacentHTML("beforeend", '<p class="tkThem"><button class="adminNut adminNutPhu" type="button">Xem thêm</button></p>');
+        o.querySelector(".tkThem button").addEventListener("click", function () { this.disabled = true; taiLichSuLk(ten, trang + 1, true); });
+      }
+    });
+  }
 
   function soNgauNhien(n) {
     var a = new Uint32Array(1), tran = Math.floor(4294967296 / n) * n;
@@ -411,7 +547,9 @@
       var ds = ph.danhSach || [];
       if (!ds.length && !noiThem) { o.innerHTML = '<p class="adminRong">Chưa có thao tác nào.</p>'; return; }
       var dong = ds.map(function (n) {
-        var doi = n.viec === "mo_khoa" ? "—" : VIEC_PHIEN[n.viec] ? "Ngắt " + T(String((n.sau || {}).soPhien || 0)) + " phiên"
+        var cap = n.sau || n.truoc || {};
+        var doi = VIEC_LIEN_KET[n.viec] ? "👪 " + T(String(cap.phuHuynh || "")) + " · 👦 " + T(String(cap.tre || ""))
+          : n.viec === "mo_khoa" ? "—" : VIEC_PHIEN[n.viec] ? "Ngắt " + T(String((n.sau || {}).soPhien || 0)) + " phiên"
           : "<del>" + giaTri(n.truoc) + "</del> → <ins>" + giaTri(n.sau) + "</ins>";
         return "<tr><td>" + T(adminDinhDangGio(n.luc)) + "</td><td>" + T(n.ai) + "</td>" +
           (ten ? "" : '<td><button class="tkLk" type="button" data-lk="' + T(n.taiKhoan) + '">' + T(n.taiKhoan) + "</button></td>") +
@@ -469,6 +607,12 @@
     $("tkMkAn").addEventListener("click", function () { anMatKhau(); bao("tkBmTb", ""); });
     $("tkDx").addEventListener("click", dangXuatMoiMay);
     $("tkKhoa").addEventListener("click", khoaHoacMo);
+    $("tkLkTim").addEventListener("input", function () { clearTimeout(henTimLk); henTimLk = setTimeout(timLienKet, 350); });
+    $("tkLienKetNoiDung").addEventListener("click", function (su) {
+      var b = su.target.closest("[data-them], [data-go]"); if (!b) return;
+      var them = b.hasAttribute("data-them");
+      doiLienKet(them, b.getAttribute(them ? "data-them" : "data-go"));
+    });
     $("tkTenHienThi").addEventListener("input", demChu);
     $("tkGhiChu").addEventListener("input", demChu);
     daSan = true;
