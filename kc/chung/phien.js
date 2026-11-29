@@ -11,6 +11,8 @@
 //   - KC_PHIEN.ketThuc(ten, maPhien): nút Đăng xuất báo máy chủ kết thúc phiên (RPC kc_tk_dang_xuat).
 // BƯỚC: KC_00D2-B2 (28/11/2026) - tách từ kc_auth.js PHẦN 4B (KC_00D2-B1).
 //   KC_00D2-C2 (29/11/2026): câu báo riêng khi quản trị đặt lại mật khẩu (lyDo 'doi_mk').
+//   KC_00D2-D1 (29/11/2026): tài khoản bị khóa (lyDo 'khoa') + KC_PHIEN.loiKhoa: đổi lỗi đăng nhập của máy chủ
+//     'KC_TAI_KHOAN_KHOA:<vai>' thành câu báo cho người dùng.
 // PHỤ THUỘC: hàm gọi RPC của trang: kcGoiRpc (kc/kc_api.js) hoặc apiGoiRpc (api.js Cờ Vua). Chỉ dùng lúc
 //   chạy nên thứ tự thẻ <script> không quan trọng.
 // ================================================================
@@ -80,6 +82,15 @@
     if (cu) cu.remove();
   }
 
+  /** Lỗi RPC dang_nhap khi tài khoản đang khóa (trigger kc_tk_chan_khoa) -> kết quả có câu báo; lỗi khác -> null. */
+  function loiKhoa(thongDiep) {
+    var m = /KC_TAI_KHOAN_KHOA(?::(\w+))?/.exec(String(thongDiep || ""));
+    if (!m) return null;
+    var vai = m[1] || "tre";
+    return { thanhCong: false, ma: "khoa", thongBao: vai === "tre" ? "Tài khoản đang tạm nghỉ, con nhờ bố mẹ hỏi Cô Cú nhé."
+      : "Tài khoản đang tạm khóa, bạn hãy liên hệ quản trị." };
+  }
+
   /** Phiên không dùng được nữa: quên đăng nhập (cả Cờ Vua, chung khoá phiên) + hộp báo. */
   function baoMat(lyDo, vaiTro) {
     var laBe = vaiTro !== "phu_huynh" && vaiTro !== "admin";
@@ -87,6 +98,9 @@
     if (lyDo === "may_khac") {
       tieuDe = laBe ? "Tài khoản con đang đăng nhập trên máy khác" : "Tài khoản của bạn đang đăng nhập trên máy khác";
       loi = laBe ? "Con đăng nhập lại ở máy này để chơi tiếp nhé!" : "Đăng nhập lại để dùng tiếp trên máy này.";
+    } else if (lyDo === "khoa") {
+      tieuDe = laBe ? "Tài khoản đang tạm nghỉ" : "Tài khoản đang tạm khóa";
+      loi = laBe ? "Con nhờ bố mẹ hỏi Cô Cú nhé." : "Bạn hãy liên hệ quản trị.";
     } else {
       tieuDe = laBe ? "Con đăng nhập lại nhé!" : "Bạn đăng nhập lại nhé!";
       if (lyDo === "doi_mk") loi = laBe ? "Mật khẩu vừa được đổi. Con đăng nhập bằng mật khẩu mới, chưa biết thì hỏi bố mẹ hoặc Cô Cú nhé."
@@ -108,13 +122,14 @@
     var hop = document.createElement("div");
     hop.style.cssText = "background:#fff;color:#223;border-radius:18px;max-width:420px;width:100%;padding:24px 20px;" +
       "text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:1.05rem;line-height:1.45;";
-    hop.innerHTML = '<div style="font-size:3rem;line-height:1;" aria-hidden="true">' + (lyDo === "may_khac" ? "📱" : "🔑") + "</div>" +
+    hop.innerHTML = '<div style="font-size:3rem;line-height:1;" aria-hidden="true">' + (lyDo === "may_khac" ? "📱" : lyDo === "khoa" ? "🔒" : "🔑") + "</div>" +
       '<h2 id="kcHopMatPhienTieuDe" style="margin:10px 0 6px;font-size:1.25rem;color:#223;"></h2>' +
       '<p style="margin:0 0 18px;color:#223;"></p>' +
       '<button type="button" style="font:inherit;font-weight:bold;border:0;border-radius:999px;padding:12px 26px;' +
-      'background:#2e7dd7;color:#fff;cursor:pointer;min-height:44px;width:auto;">🔑 Đăng nhập lại</button>';
+      'background:#2e7dd7;color:#fff;cursor:pointer;min-height:44px;width:auto;"></button>';
     hop.querySelector("h2").textContent = tieuDe;
     hop.querySelector("p").textContent = loi;
+    hop.querySelector("button").textContent = lyDo === "khoa" ? (laBe ? "👌 Con hiểu rồi" : "👌 Đã hiểu") : "🔑 Đăng nhập lại";
     nen.appendChild(hop);
     document.body.appendChild(nen);
     var nut = hop.querySelector("button");
@@ -130,7 +145,7 @@
     try { nut.focus(); } catch (e) { /* bỏ qua */ }
   }
 
-  goc.KC_PHIEN = { kiemNgay: kiemNgay, ketThuc: ketThuc, baoMat: baoMat };
+  goc.KC_PHIEN = { kiemNgay: kiemNgay, ketThuc: ketThuc, baoMat: baoMat, loiKhoa: loiKhoa };
 
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && Date.now() - lanCuoi > 5000) xem(true);
