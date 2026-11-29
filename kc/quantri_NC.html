@@ -7,6 +7,7 @@
 
   <!-- ================================================================
        FILE: quantri_NC.html
+       CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-D4: 👥 Tài khoản › 🗑️ xóa cả tài khoản có dữ liệu (phải khóa trước).
        CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-D3: 👥 Tài khoản › 🗑️ xóa tài khoản chưa có dữ liệu.
        CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-C2: 👥 Tài khoản › 🔑 đặt lại mật khẩu + 🚪 đăng xuất mọi máy.
        CẬP NHẬT: 28/11/2026 23:xx - BƯỚC: KC_00D2-C1: 👥 Tài khoản thành màn thật (danh sách + hồ sơ + nhật ký,
@@ -767,7 +768,7 @@
                     <p class="tkBmNut"><button class="adminNut adminNutPhu" id="tkXoaKiem" type="button">🔍 Kiểm tra có xóa được không</button></p>
                     <div class="tkXoaVuong" id="tkXoaVuong" hidden></div>
                     <div class="tkXoaXacNhan" id="tkXoaXacNhan" hidden>
-                      <p>✅ Tài khoản này <b>chưa có dữ liệu</b>, xóa được. <b>Xóa rồi không lấy lại được.</b></p>
+                      <div id="tkXoaMoTa"></div>
                       <label class="tkO"><span>Gõ lại tên đăng nhập <b id="tkXoaTen"></b> để xác nhận</span>
                         <input type="text" id="tkXoaGoLai" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
                       <label class="tkO"><span>Lý do (không bắt buộc, ghi vào nhật ký)</span>

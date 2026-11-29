@@ -5,6 +5,7 @@
    BƯỚC: KC_00D2-C1 - NGÀY: 28/11/2026 · KC_00D2-C2 - NGÀY: 29/11/2026 (đặt lại mật khẩu, đăng xuất mọi máy)
    · KC_00D2-D1 - NGÀY: 29/11/2026 (đánh dấu tài khoản đang khóa) · KC_00D2-D2 - NGÀY: 29/11/2026 (liên kết)
    · KC_00D2-D3 - NGÀY: 29/11/2026 (xóa tài khoản chưa có dữ liệu)
+   · KC_00D2-D4 - NGÀY: 29/11/2026 (xóa cả tài khoản có dữ liệu)
    ================================================================ */
 .tkKhung { display: grid; gap: 0; min-width: 0; }
 .tkCotDs, .tkCotHs { min-width: 0; }
@@ -84,6 +85,8 @@
 .tkXoaVuong small { color: var(--mau-chu-nhat, #766F91); }
 .tkXoaXacNhan { background: #fdeeee; border: 2px solid #c62828; border-radius: 10px; padding: 8px 12px; }
 .tkXoaXacNhan p { margin: 0 0 8px; }
+.tkXoaXacNhan ul { margin: 0 0 8px; padding-left: 20px; }
+.tkXoaVuong .tkXoaTiep { margin: 8px 0 0; font-weight: 600; }
 .tkBmNut .adminNut.tkNutXoa { background: #c62828; border-color: #c62828; color: #fff; }
 .tkBmNut .adminNut.tkNutXoa:disabled { opacity: .45; }
 .tkNk { width: 100%; border-collapse: collapse; font-size: .88rem; }

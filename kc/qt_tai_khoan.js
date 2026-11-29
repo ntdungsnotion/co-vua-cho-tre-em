@@ -13,6 +13,8 @@
 //     (kc_tk_admin_lien_ket_them / _go / _ls); danh sách lọc 🆕 liên kết mới (số ngày: khóa kc_tk_lien_ket_moi_ngay).
 //   - 🗑️ Xóa tài khoản chưa có dữ liệu (bé, phụ huynh): bấm kiểm tra (kc_tk_admin_xoa_kiem) -> nêu chỗ còn dữ liệu,
 //     hoặc gõ lại tên đăng nhập rồi xóa (kc_tk_admin_xoa). Không xóa tài khoản quản trị.
+//     Có dữ liệu + ĐANG KHÓA: xóa cả dữ liệu riêng, dữ liệu dùng chung giữ và ẩn tên, máy chủ giữ bản sao
+//     (kc_tk_admin_xoa_het; số ngày giữ: khóa kc_tk_xoa_luu_ngay). Khôi phục chỉ bằng SQL.
 //   - Nhật ký mọi tài khoản ở cuối màn.
 //   - Bọc adminMoHoSoTre: nơi khác (vd 👥 Người sở hữu ở Cửa hàng) mở hồ sơ bé thì sang màn này.
 //   - Khóa cấu hình kc_tk_* vào nhóm "taikhoan" (bảng chung với 🔐 Phiên đăng nhập, qt_phien.js).
@@ -20,8 +22,9 @@
 //   adminDemChoTrao, adminXuLyLoi, adminMoHoSoTre, ADMIN_KHOA_LINH_VUC), quantri_NC.js (qtMoManHinh) nạp trước;
 //   qt_ghi_nho.js nạp SAU (bọc tiếp adminMoHoSoTre, vẫn chạy đúng).
 // SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql + supabase_kc00d2_c2_mat_khau.sql + supabase_kc00d2_d1_khoa.sql
-//   + supabase_kc00d2_d2_lien_ket.sql + supabase_kc00d2_d3_xoa.sql.
-// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2, KC_00D2-D1, KC_00D2-D2, KC_00D2-D3 · NGÀY: 29/11/2026
+//   + supabase_kc00d2_d2_lien_ket.sql + supabase_kc00d2_d3_xoa.sql
+//   + supabase_kc00d2_d4_xoa_het.sql.
+// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2, KC_00D2-D1, KC_00D2-D2, KC_00D2-D3, KC_00D2-D4 · NGÀY: 29/11/2026
 // ================================================================
 (function () {
   if (typeof adminGoiRpc !== "function" || !document.getElementById("tkKhung")) return;
@@ -31,7 +34,8 @@
 
   if (typeof ADMIN_KHOA_LINH_VUC !== "undefined") {
     ["kc_tk_so_dong", "kc_tk_ten_hien_thi_toi_da", "kc_tk_ghi_chu_toi_da",
-      "kc_tk_mk_toi_thieu_tre", "kc_tk_mk_toi_thieu_phu_huynh", "kc_tk_lien_ket_moi_ngay"].forEach(function (k) { ADMIN_KHOA_LINH_VUC[k] = "taikhoan"; });
+      "kc_tk_mk_toi_thieu_tre", "kc_tk_mk_toi_thieu_phu_huynh", "kc_tk_lien_ket_moi_ngay",
+      "kc_tk_xoa_luu_ngay"].forEach(function (k) { ADMIN_KHOA_LINH_VUC[k] = "taikhoan"; });
   }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -42,10 +46,11 @@
     dang_xuat: "đăng xuất", het_han: "hết hạn" };
   var TEN_VIEC = { sua_ten_hien_thi: "✏️ Sửa tên hiển thị", sua_ghi_chu: "📝 Sửa ghi chú",
     dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy", khoa_tk: "🔒 Khóa", mo_khoa: "🔓 Mở khóa",
-    them_lien_ket: "🔗 Thêm liên kết", go_lien_ket: "✂️ Gỡ liên kết", xoa_tk: "🗑️ Xóa tài khoản" };
+    them_lien_ket: "🔗 Thêm liên kết", go_lien_ket: "✂️ Gỡ liên kết", xoa_tk: "🗑️ Xóa tài khoản",
+    xoa_het: "🗑️ Xóa tài khoản + dữ liệu", khoi_phuc_tk: "♻️ Khôi phục tài khoản" };
   // Chỗ còn dữ liệu (máy chủ trả bảng + cột) -> nhóm chữ dễ hiểu; bảng không khớp mẫu nào -> "Dữ liệu khác"
   var NHOM_VUONG = [
-    [/^kc_lien_ket$/, "🔗 Liên kết phụ huynh - con (gỡ ở mục 🔗 phía trên)"],
+    [/^kc_lien_ket$/, "🔗 Liên kết phụ huynh - con"],
     [/^kc_vi_vang/, "🪙 Ví vàng"],
     [/^(kc_qua_tang|kc_cap_thuong|kc_kim_cuong_kiem_duoc|kc_avatar_chung_da_mua|kc_treo_thuong|lich_su_doi_qua)/, "🎁 Quà, thưởng, đồ đã đổi"],
     [/^(kc_thu($|_loi|_nguoi)|y_tuong|kc_khang_nghi|kc_be_thong_bao)/, "📬 Thư, ý tưởng, thông báo"],
@@ -53,6 +58,7 @@
     [/^(kc_dt_|kc_nhan_vat)/, "🏰 Đấu Trường, nhân vật"],
     [/^(kc_ho_so_hoc|kc_ghi_nho|kc_luot|kc_td_|kc_tt_|kc_thu_thach|kc_bb_|kc_the_nho|kc_cau_hoi|kc_nhanh_hoc)/, "📚 Học tập, câu hỏi, thử thách"]
   ];
+  var TIN_CAN_SQL_D4 = "❌ Cần chạy SQL supabase_kc00d2_d4_xoa_het.sql trên Supabase trước.";
   var TIN_CAN_SQL_D3 = "❌ Cần chạy SQL supabase_kc00d2_d3_xoa.sql trên Supabase trước.";
   var VIEC_LIEN_KET = { them_lien_ket: true, go_lien_ket: true };
   var VIEC_PHIEN = { dat_mat_khau: true, dang_xuat_moi_may: true, khoa_tk: true };   // nhật ký chỉ có số phiên đã ngắt
@@ -257,9 +263,11 @@
   }
 
   // ---------- xóa tài khoản chưa có dữ liệu ----------
-  var luotKiemXoa = 0, dangXoa = false;
+  var luotKiemXoa = 0, dangXoa = false, xoaCaDuLieu = false;
   function xoaKhuXoa() {
     luotKiemXoa++;
+    xoaCaDuLieu = false;
+    $("tkXoaMoTa").innerHTML = "";
     $("tkXoaVuong").hidden = true; $("tkXoaVuong").innerHTML = "";
     $("tkXoaXacNhan").hidden = true;
     $("tkXoaGoLai").value = ""; $("tkXoaLyDo").value = "";
@@ -274,11 +282,12 @@
     xoaKhuXoa();
     $("tkXoaKhung").hidden = !duoc;
     $("tkXoaGhiChu").textContent = duoc
-      ? "Chỉ xóa được tài khoản chưa có dữ liệu (chưa có 💎 / 🪙, chưa học, chưa chơi, không quà, thư, công trình, liên kết). Đã có dữ liệu thì chỉ khóa."
+      ? "Tài khoản chưa có dữ liệu: xóa được ngay. Đã có dữ liệu (💎 / 🪙, học, chơi, quà, thư, công trình, liên kết): phải 🔒 khóa trước, rồi mới xóa được cả dữ liệu."
       : "Không xóa tài khoản quản trị ở đây.";
   }
 
-  function veVuong(ds) {
+  // xh: phần xoaHet máy chủ trả về (không có = chưa chạy SQL D4: chỉ khóa được)
+  function veVuong(ds, xh) {
     var nhom = {}, thuTu = [];
     (ds || []).forEach(function (v) {
       var chu = "📦 Dữ liệu khác";
@@ -288,20 +297,46 @@
       } else {
         for (var i = 0; i < NHOM_VUONG.length; i++) if (NHOM_VUONG[i][0].test(v.bang)) { chu = NHOM_VUONG[i][1]; break; }
       }
+      if (v.bang === "kc_lien_ket" && !(xh && xh.duoc)) chu += " (gỡ được ở mục 🔗 phía trên)";
       if (!nhom[chu]) { nhom[chu] = []; thuTu.push(chu); }
       if (v.bang !== "tai_khoan") nhom[chu].push(v.bang + "." + v.cot + ": " + v.so);
     });
-    $("tkXoaVuong").innerHTML = "<p>⛔ <b>Không xóa được</b> vì tài khoản đã có dữ liệu. Muốn ngừng dùng thì 🔒 khóa tài khoản.</p>" +
+    var dau = xh && xh.duoc ? "<p>📦 <b>Dữ liệu của tài khoản này:</b></p>"
+      : "<p>⛔ <b>Không xóa được</b> vì tài khoản đã có dữ liệu. Muốn ngừng dùng thì 🔒 khóa tài khoản.</p>";
+    var tiep = "";
+    if (xh && !xh.duoc) {
+      if (xh.vuongMac === "trung_ten") tiep = "Có tài khoản khác trùng tên (chỉ khác chữ hoa / thường) nên không xóa được dữ liệu: dễ xóa nhầm của người kia.";
+      else if (xh.vuongMac === "ten_dac_biet") tiep = "Tên này trùng chữ máy đang dùng (vd \"may\" = ván đấu với máy) nên không xóa được dữ liệu.";
+      else if ((xh.chuaBiet || []).length) tiep = "Có dữ liệu máy chủ chưa biết cách xử lý, báo người làm app: " + xh.chuaBiet.join(", ");
+      else tiep = "Muốn xóa luôn cả dữ liệu: bấm 🔒 Khóa tài khoản ở mục phía trên, rồi bấm 🔍 kiểm tra lại.";
+    }
+    $("tkXoaVuong").innerHTML = dau +
       (thuTu.length ? "<ul>" + thuTu.map(function (c) {
         return "<li>" + T(c) + (nhom[c].length ? " <small>(" + T(nhom[c].join(" · ")) + ")</small>" : "") + "</li>";
-      }).join("") + "</ul>" : "");
+      }).join("") + "</ul>" : "") + (tiep ? '<p class="tkXoaTiep">' + T(tiep) + "</p>" : "");
     $("tkXoaVuong").hidden = false;
+  }
+
+  function moXacNhanXoa(ten, soNgay) {
+    xoaCaDuLieu = !!soNgay;
+    $("tkXoaMoTa").innerHTML = soNgay
+      ? "<p>⚠️ <b>Xóa tài khoản cùng toàn bộ dữ liệu ở danh sách trên.</b></p><ul>" +
+        "<li><b>Xóa hẳn</b> dữ liệu riêng: 💎, 🪙, việc học, ván chơi, quà (kể cả quà đang chờ trao), thư, làng Đấu Trường, liên kết, phòng chơi 2 người.</li>" +
+        "<li><b>Giữ lại</b> thứ dùng chung (câu hỏi, thẻ đã góp, ván trong lịch sử của bé khác): tên đổi thành \"(đã xóa)\".</li>" +
+        "<li>Máy chủ giữ <b>bản sao " + soNgay + " ngày</b>. Muốn lấy lại phải chạy SQL (chưa có nút).</li></ul>"
+      : "<p>✅ Tài khoản này <b>chưa có dữ liệu</b>, xóa được. <b>Xóa rồi không lấy lại được.</b></p>";
+    $("tkXoa").textContent = soNgay ? "🗑️ Xóa tài khoản + toàn bộ dữ liệu" : "🗑️ Xóa hẳn tài khoản";
+    $("tkXoaTen").textContent = ten;
+    $("tkXoaXacNhan").hidden = false;
   }
 
   function loiXoa(ph, chuaRo) {
     if (ph && ph.ma === "quan_tri") return "❌ Không xóa tài khoản quản trị.";
     if (ph && ph.ma === "khong_co") return "❌ Tài khoản này không còn nữa.";
     if (ph && ph.ma === "sai_ten") return "❌ Tên gõ lại chưa đúng.";
+    if (ph && ph.ma === "chua_khoa") return "❌ Tài khoản đã được mở khóa. Khóa lại rồi kiểm tra lại.";
+    if (ph && (ph.ma === "trung_ten" || ph.ma === "ten_dac_biet" || ph.ma === "chua_biet")) return "❌ Không xóa được dữ liệu của tên này. Bấm 🔍 kiểm tra lại để xem lý do.";
+    if (ph && ph.ma === "loi_xoa") return "❌ " + ph.thongBao;
     if (adminLaThieuHamSql(ph)) return TIN_CAN_SQL_D3;
     adminXuLyLoi(ph);
     return ph && ph.ma === "dang_nhap" ? "❌ Phiên quản trị đã hết, hãy đăng nhập lại." : chuaRo;
@@ -319,9 +354,9 @@
       $("tkXoaKiem").disabled = false;
       if (!ph || !ph.thanhCong) { bao("tkXoaTb", loiXoa(ph, chuaRo), true); return; }
       bao("tkXoaTb", "");
-      if (!ph.xoaDuoc) { veVuong(ph.vuong); return; }
-      $("tkXoaTen").textContent = ten;
-      $("tkXoaXacNhan").hidden = false;
+      if (ph.xoaDuoc) { moXacNhanXoa(ten, 0); return; }
+      veVuong(ph.vuong, ph.xoaHet);
+      if (ph.xoaHet && ph.xoaHet.duoc) moXacNhanXoa(ten, ph.xoaHet.soNgayLuu);
     }, function () {
       if (luot !== luotKiemXoa) return;
       $("tkXoaKiem").disabled = false;
@@ -331,20 +366,22 @@
 
   function xoaTaiKhoan() {
     if (dangXoa || !tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
-    var ten = dangXem, goLai = $("tkXoaGoLai").value;
+    var ten = dangXem, goLai = $("tkXoaGoLai").value, caDuLieu = xoaCaDuLieu;
     if (goLai !== ten) { bao("tkXoaTb", "❌ Tên gõ lại chưa đúng.", true); return; }
-    if (!window.confirm("Xóa hẳn tài khoản \"" + ten + "\"?\nKhông lấy lại được.")) return;
+    if (!window.confirm(caDuLieu ? "Xóa tài khoản \"" + ten + "\" CÙNG TOÀN BỘ DỮ LIỆU?\nTrong app không lấy lại được."
+      : "Xóa hẳn tài khoản \"" + ten + "\"?\nKhông lấy lại được.")) return;
     var chuaRo = "❌ Chưa chắc đã xóa (lỗi mạng?). Bấm 🔄 tải lại danh sách để xem.";
     dangXoa = true;
     $("tkXoa").disabled = true;
     bao("tkXoaTb", "Đang xóa...");
     function loi(chu) { dangXoa = false; if (ten === dangXem) { $("tkXoa").disabled = $("tkXoaGoLai").value !== ten; bao("tkXoaTb", chu, true); } }
-    adminGoiRpc("kc_tk_admin_xoa", { p_ten: ten, p_ten_go_lai: goLai, p_ly_do: $("tkXoaLyDo").value.trim() || null }).then(function (kq) {
+    adminGoiRpc(caDuLieu ? "kc_tk_admin_xoa_het" : "kc_tk_admin_xoa", { p_ten: ten, p_ten_go_lai: goLai, p_ly_do: $("tkXoaLyDo").value.trim() || null }).then(function (kq) {
       if (!kq || !kq.thanhCong) {
         if (kq && kq.ma === "co_du_lieu") {
           dangXoa = false;
           if (ten === dangXem) { xoaKhuXoa(); veVuong(kq.vuong); }
-        } else loi(loiXoa(kq, chuaRo));
+        } else if (caDuLieu && adminLaThieuHamSql(kq) && kq.ma !== "loi_xoa") loi(TIN_CAN_SQL_D4);
+        else loi(loiXoa(kq, chuaRo));
         return;
       }
       dangXoa = false;
@@ -352,10 +389,12 @@
       nkTrang = 1; taiNhatKy($("tkNhatKyTatCa"), null, 1, false);
       if (ten !== dangXem) return;
       dongHoSo();
-      $("tkDaXoa").textContent = "✅ Đã xóa tài khoản " + ten + ".";
+      var xong = "✅ Đã xóa tài khoản " + ten + (caDuLieu ? " cùng dữ liệu (xóa " + kq.soXoa + " dòng, ẩn tên " + kq.soAn +
+        " dòng; bản sao số " + kq.dot + ")." : ".");
+      $("tkDaXoa").textContent = xong;
       $("tkDaXoa").hidden = false;
       // điện thoại: cột hồ sơ ẩn khi về danh sách, nên báo thêm bằng hộp thoại
-      if (window.innerWidth < 1024) window.alert("✅ Đã xóa tài khoản " + ten + ".");
+      if (window.innerWidth < 1024) window.alert(xong);
     }, function () { loi(chuaRo); });
   }
 
@@ -681,6 +720,9 @@
         var doi = VIEC_LIEN_KET[n.viec] ? "👪 " + T(String(cap.phuHuynh || "")) + " · 👦 " + T(String(cap.tre || ""))
           : n.viec === "xoa_tk" ? T((TEN_VAI[cap.vaiTro] || String(cap.vaiTro || "")) + (cap.tenHienThi ? " · " + cap.tenHienThi : "") +
               (cap.ngayTao ? " · tạo " + adminDinhDangGio(cap.ngayTao) : ""))
+          : n.viec === "xoa_het" ? T((TEN_VAI[(n.truoc || {}).vaiTro] || "") + " · xóa " + (n.sau || {}).soXoa + " dòng, ẩn tên " +
+              (n.sau || {}).soAn + " dòng · bản sao số " + (n.sau || {}).dot)
+          : n.viec === "khoi_phuc_tk" ? T("Bản sao số " + (n.sau || {}).dot + " · " + (n.sau || {}).soDong + " dòng")
           : n.viec === "mo_khoa" ? "—" : VIEC_PHIEN[n.viec] ? "Ngắt " + T(String((n.sau || {}).soPhien || 0)) + " phiên"
           : "<del>" + giaTri(n.truoc) + "</del> → <ins>" + giaTri(n.sau) + "</ins>";
         return "<tr><td>" + T(adminDinhDangGio(n.luc)) + "</td><td>" + T(n.ai) + "</td>" +
