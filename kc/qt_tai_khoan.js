@@ -11,6 +11,8 @@
 //   - 🔒 Khóa / 🔓 mở (kc_tk_admin_khoa; không khóa tài khoản quản trị); danh sách + hồ sơ đánh dấu tài khoản khóa.
 //   - 🔗 Liên kết phụ huynh - con (bé, phụ huynh): xem, tìm rồi thêm, gỡ (có hỏi lại), 🕘 lịch sử
 //     (kc_tk_admin_lien_ket_them / _go / _ls); danh sách lọc 🆕 liên kết mới (số ngày: khóa kc_tk_lien_ket_moi_ngay).
+//   - 🗑️ Xóa tài khoản chưa có dữ liệu (bé, phụ huynh): bấm kiểm tra (kc_tk_admin_xoa_kiem) -> nêu chỗ còn dữ liệu,
+//     hoặc gõ lại tên đăng nhập rồi xóa (kc_tk_admin_xoa). Không xóa tài khoản quản trị.
 //   - Nhật ký mọi tài khoản ở cuối màn.
 //   - Bọc adminMoHoSoTre: nơi khác (vd 👥 Người sở hữu ở Cửa hàng) mở hồ sơ bé thì sang màn này.
 //   - Khóa cấu hình kc_tk_* vào nhóm "taikhoan" (bảng chung với 🔐 Phiên đăng nhập, qt_phien.js).
@@ -18,8 +20,8 @@
 //   adminDemChoTrao, adminXuLyLoi, adminMoHoSoTre, ADMIN_KHOA_LINH_VUC), quantri_NC.js (qtMoManHinh) nạp trước;
 //   qt_ghi_nho.js nạp SAU (bọc tiếp adminMoHoSoTre, vẫn chạy đúng).
 // SQL: repo riêng SQL/supabase_kc00d2_c1_tai_khoan.sql + supabase_kc00d2_c2_mat_khau.sql + supabase_kc00d2_d1_khoa.sql
-//   + supabase_kc00d2_d2_lien_ket.sql.
-// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2, KC_00D2-D1, KC_00D2-D2 · NGÀY: 29/11/2026
+//   + supabase_kc00d2_d2_lien_ket.sql + supabase_kc00d2_d3_xoa.sql.
+// BƯỚC: KC_00D2-C1 · NGÀY: 28/11/2026 · KC_00D2-C2, KC_00D2-D1, KC_00D2-D2, KC_00D2-D3 · NGÀY: 29/11/2026
 // ================================================================
 (function () {
   if (typeof adminGoiRpc !== "function" || !document.getElementById("tkKhung")) return;
@@ -40,7 +42,18 @@
     dang_xuat: "đăng xuất", het_han: "hết hạn" };
   var TEN_VIEC = { sua_ten_hien_thi: "✏️ Sửa tên hiển thị", sua_ghi_chu: "📝 Sửa ghi chú",
     dat_mat_khau: "🔑 Đặt lại mật khẩu", dang_xuat_moi_may: "🚪 Đăng xuất mọi máy", khoa_tk: "🔒 Khóa", mo_khoa: "🔓 Mở khóa",
-    them_lien_ket: "🔗 Thêm liên kết", go_lien_ket: "✂️ Gỡ liên kết" };
+    them_lien_ket: "🔗 Thêm liên kết", go_lien_ket: "✂️ Gỡ liên kết", xoa_tk: "🗑️ Xóa tài khoản" };
+  // Chỗ còn dữ liệu (máy chủ trả bảng + cột) -> nhóm chữ dễ hiểu; bảng không khớp mẫu nào -> "Dữ liệu khác"
+  var NHOM_VUONG = [
+    [/^kc_lien_ket$/, "🔗 Liên kết phụ huynh - con (gỡ ở mục 🔗 phía trên)"],
+    [/^kc_vi_vang/, "🪙 Ví vàng"],
+    [/^(kc_qua_tang|kc_cap_thuong|kc_kim_cuong_kiem_duoc|kc_avatar_chung_da_mua|kc_treo_thuong|lich_su_doi_qua)/, "🎁 Quà, thưởng, đồ đã đổi"],
+    [/^(kc_thu($|_loi|_nguoi)|y_tuong|kc_khang_nghi|kc_be_thong_bao)/, "📬 Thư, ý tưởng, thông báo"],
+    [/^(lich_su_tran|kc_van_co|phong_cho|kc_phong_co|kc_santu|kc_goi_y|kc_cap_co)/, "🎮 Ván chơi, trò chơi"],
+    [/^(kc_dt_|kc_nhan_vat)/, "🏰 Đấu Trường, nhân vật"],
+    [/^(kc_ho_so_hoc|kc_ghi_nho|kc_luot|kc_td_|kc_tt_|kc_thu_thach|kc_bb_|kc_the_nho|kc_cau_hoi|kc_nhanh_hoc)/, "📚 Học tập, câu hỏi, thử thách"]
+  ];
+  var TIN_CAN_SQL_D3 = "❌ Cần chạy SQL supabase_kc00d2_d3_xoa.sql trên Supabase trước.";
   var VIEC_LIEN_KET = { them_lien_ket: true, go_lien_ket: true };
   var VIEC_PHIEN = { dat_mat_khau: true, dang_xuat_moi_may: true, khoa_tk: true };   // nhật ký chỉ có số phiên đã ngắt
   // Mật khẩu dễ nhớ = một từ không dấu + 3 chữ số (thêm số nếu quản trị đặt độ dài tối thiểu cao hơn)
@@ -143,6 +156,7 @@
     $("tkKhung").classList.add("dangXem");
     $("manhinh-taikhoan").classList.add("tkDangXem");
     $("tkTrong").hidden = true; $("tkHoSo").hidden = false;
+    $("tkDaXoa").hidden = true;
     var cacDong = $("tkDs").querySelectorAll(".tkDong");
     for (var i = 0; i < cacDong.length; i++) cacDong[i].classList.toggle("chon", cacDong[i].getAttribute("data-ten") === ten);
     $("tkKhoiTk").innerHTML = '<p class="adminDangTai">Đang tải ' + T(ten) + "...</p>";
@@ -239,6 +253,121 @@
     $("tkLkLyDo").value = "";
     $("tkLkLichSu").innerHTML = "";
     bao("tkLkTb", "");
+    xoaKhuXoa();
+  }
+
+  // ---------- xóa tài khoản chưa có dữ liệu ----------
+  var luotKiemXoa = 0, dangXoa = false;
+  function xoaKhuXoa() {
+    luotKiemXoa++;
+    $("tkXoaVuong").hidden = true; $("tkXoaVuong").innerHTML = "";
+    $("tkXoaXacNhan").hidden = true;
+    $("tkXoaGoLai").value = ""; $("tkXoaLyDo").value = "";
+    $("tkXoa").disabled = true;
+    $("tkXoaKiem").disabled = false;
+    bao("tkXoaTb", "");
+  }
+
+  // Gọi lại mỗi lần vẽ khối tài khoản: dữ liệu có thể vừa đổi (vd gỡ liên kết) -> phải kiểm tra lại
+  function veXoa(t) {
+    var duoc = t.vaiTro === "tre" || t.vaiTro === "phu_huynh";
+    xoaKhuXoa();
+    $("tkXoaKhung").hidden = !duoc;
+    $("tkXoaGhiChu").textContent = duoc
+      ? "Chỉ xóa được tài khoản chưa có dữ liệu (chưa có 💎 / 🪙, chưa học, chưa chơi, không quà, thư, công trình, liên kết). Đã có dữ liệu thì chỉ khóa."
+      : "Không xóa tài khoản quản trị ở đây.";
+  }
+
+  function veVuong(ds) {
+    var nhom = {}, thuTu = [];
+    (ds || []).forEach(function (v) {
+      var chu = "📦 Dữ liệu khác";
+      if (v.bang === "tai_khoan") {
+        chu = v.cot === "diem_so" ? "💎 Còn " + v.so + " kim cương"
+          : v.cot === "level" ? "♟️ Cờ Vua đã lên cấp " + v.so : "♟️ Cờ Vua đã có " + v.so + " điểm kinh nghiệm";
+      } else {
+        for (var i = 0; i < NHOM_VUONG.length; i++) if (NHOM_VUONG[i][0].test(v.bang)) { chu = NHOM_VUONG[i][1]; break; }
+      }
+      if (!nhom[chu]) { nhom[chu] = []; thuTu.push(chu); }
+      if (v.bang !== "tai_khoan") nhom[chu].push(v.bang + "." + v.cot + ": " + v.so);
+    });
+    $("tkXoaVuong").innerHTML = "<p>⛔ <b>Không xóa được</b> vì tài khoản đã có dữ liệu. Muốn ngừng dùng thì 🔒 khóa tài khoản.</p>" +
+      (thuTu.length ? "<ul>" + thuTu.map(function (c) {
+        return "<li>" + T(c) + (nhom[c].length ? " <small>(" + T(nhom[c].join(" · ")) + ")</small>" : "") + "</li>";
+      }).join("") + "</ul>" : "");
+    $("tkXoaVuong").hidden = false;
+  }
+
+  function loiXoa(ph, chuaRo) {
+    if (ph && ph.ma === "quan_tri") return "❌ Không xóa tài khoản quản trị.";
+    if (ph && ph.ma === "khong_co") return "❌ Tài khoản này không còn nữa.";
+    if (ph && ph.ma === "sai_ten") return "❌ Tên gõ lại chưa đúng.";
+    if (adminLaThieuHamSql(ph)) return TIN_CAN_SQL_D3;
+    adminXuLyLoi(ph);
+    return ph && ph.ma === "dang_nhap" ? "❌ Phiên quản trị đã hết, hãy đăng nhập lại." : chuaRo;
+  }
+
+  function kiemXoa() {
+    if (!tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
+    var ten = dangXem, chuaRo = "❌ Chưa kiểm tra được, thử lại nhé.";
+    xoaKhuXoa();
+    var luot = luotKiemXoa;
+    $("tkXoaKiem").disabled = true;
+    bao("tkXoaTb", "Đang kiểm tra mọi dữ liệu...");
+    adminGoiRpc("kc_tk_admin_xoa_kiem", { p_ten: ten }).then(function (ph) {
+      if (luot !== luotKiemXoa || ten !== dangXem) return;
+      $("tkXoaKiem").disabled = false;
+      if (!ph || !ph.thanhCong) { bao("tkXoaTb", loiXoa(ph, chuaRo), true); return; }
+      bao("tkXoaTb", "");
+      if (!ph.xoaDuoc) { veVuong(ph.vuong); return; }
+      $("tkXoaTen").textContent = ten;
+      $("tkXoaXacNhan").hidden = false;
+    }, function () {
+      if (luot !== luotKiemXoa) return;
+      $("tkXoaKiem").disabled = false;
+      bao("tkXoaTb", chuaRo, true);
+    });
+  }
+
+  function xoaTaiKhoan() {
+    if (dangXoa || !tkDangVe || tkDangVe.tenDangNhap !== dangXem) return;
+    var ten = dangXem, goLai = $("tkXoaGoLai").value;
+    if (goLai !== ten) { bao("tkXoaTb", "❌ Tên gõ lại chưa đúng.", true); return; }
+    if (!window.confirm("Xóa hẳn tài khoản \"" + ten + "\"?\nKhông lấy lại được.")) return;
+    var chuaRo = "❌ Chưa chắc đã xóa (lỗi mạng?). Bấm 🔄 tải lại danh sách để xem.";
+    dangXoa = true;
+    $("tkXoa").disabled = true;
+    bao("tkXoaTb", "Đang xóa...");
+    function loi(chu) { dangXoa = false; if (ten === dangXem) { $("tkXoa").disabled = $("tkXoaGoLai").value !== ten; bao("tkXoaTb", chu, true); } }
+    adminGoiRpc("kc_tk_admin_xoa", { p_ten: ten, p_ten_go_lai: goLai, p_ly_do: $("tkXoaLyDo").value.trim() || null }).then(function (kq) {
+      if (!kq || !kq.thanhCong) {
+        if (kq && kq.ma === "co_du_lieu") {
+          dangXoa = false;
+          if (ten === dangXem) { xoaKhuXoa(); veVuong(kq.vuong); }
+        } else loi(loiXoa(kq, chuaRo));
+        return;
+      }
+      dangXoa = false;
+      taiDanhSach();
+      nkTrang = 1; taiNhatKy($("tkNhatKyTatCa"), null, 1, false);
+      if (ten !== dangXem) return;
+      dongHoSo();
+      $("tkDaXoa").textContent = "✅ Đã xóa tài khoản " + ten + ".";
+      $("tkDaXoa").hidden = false;
+      // điện thoại: cột hồ sơ ẩn khi về danh sách, nên báo thêm bằng hộp thoại
+      if (window.innerWidth < 1024) window.alert("✅ Đã xóa tài khoản " + ten + ".");
+    }, function () { loi(chuaRo); });
+  }
+
+  // Bỏ chọn tài khoản đang xem (sau khi xóa): về danh sách
+  function dongHoSo() {
+    dangXem = null; luotXem++;
+    xoaBaoMat();
+    var khoiBe = $("khoiChiTietTre"); if (khoiBe) khoiBe.style.display = "none";
+    $("tkKhung").classList.remove("dangXem");
+    $("manhinh-taikhoan").classList.remove("tkDangXem");
+    $("tkHoSo").hidden = true; $("tkTrong").hidden = false;
+    $("manhinh-taikhoan").scrollIntoView({ block: "start" });
   }
 
   function veBaoMat(t) {
@@ -257,6 +386,7 @@
       : "Máy đang mở tài khoản này sẽ phải đăng nhập lại (mật khẩu không đổi).";
     veKhoa(t);
     veLienKet(t);
+    veXoa(t);
     $("tkBaoMat").hidden = false;
   }
 
@@ -549,6 +679,8 @@
       var dong = ds.map(function (n) {
         var cap = n.sau || n.truoc || {};
         var doi = VIEC_LIEN_KET[n.viec] ? "👪 " + T(String(cap.phuHuynh || "")) + " · 👦 " + T(String(cap.tre || ""))
+          : n.viec === "xoa_tk" ? T((TEN_VAI[cap.vaiTro] || String(cap.vaiTro || "")) + (cap.tenHienThi ? " · " + cap.tenHienThi : "") +
+              (cap.ngayTao ? " · tạo " + adminDinhDangGio(cap.ngayTao) : ""))
           : n.viec === "mo_khoa" ? "—" : VIEC_PHIEN[n.viec] ? "Ngắt " + T(String((n.sau || {}).soPhien || 0)) + " phiên"
           : "<del>" + giaTri(n.truoc) + "</del> → <ins>" + giaTri(n.sau) + "</ins>";
         return "<tr><td>" + T(adminDinhDangGio(n.luc)) + "</td><td>" + T(n.ai) + "</td>" +
@@ -607,6 +739,9 @@
     $("tkMkAn").addEventListener("click", function () { anMatKhau(); bao("tkBmTb", ""); });
     $("tkDx").addEventListener("click", dangXuatMoiMay);
     $("tkKhoa").addEventListener("click", khoaHoacMo);
+    $("tkXoaKiem").addEventListener("click", kiemXoa);
+    $("tkXoa").addEventListener("click", xoaTaiKhoan);
+    $("tkXoaGoLai").addEventListener("input", function () { $("tkXoa").disabled = dangXoa || this.value !== dangXem; bao("tkXoaTb", ""); });
     $("tkLkTim").addEventListener("input", function () { clearTimeout(henTimLk); henTimLk = setTimeout(timLienKet, 350); });
     $("tkLienKetNoiDung").addEventListener("click", function (su) {
       var b = su.target.closest("[data-them], [data-go]"); if (!b) return;

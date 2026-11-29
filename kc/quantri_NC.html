@@ -7,6 +7,7 @@
 
   <!-- ================================================================
        FILE: quantri_NC.html
+       CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-D3: 👥 Tài khoản › 🗑️ xóa tài khoản chưa có dữ liệu.
        CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-C2: 👥 Tài khoản › 🔑 đặt lại mật khẩu + 🚪 đăng xuất mọi máy.
        CẬP NHẬT: 28/11/2026 23:xx - BƯỚC: KC_00D2-C1: 👥 Tài khoản thành màn thật (danh sách + hồ sơ + nhật ký,
                  qt_tai_khoan.js/.css); 👦 Hồ sơ các bé gộp vào đó (bỏ khỏi thanh bên).
@@ -691,6 +692,7 @@
           <div class="adminKhoi tkTrong" id="tkTrong">
             <div class="qtHinhLon">👈</div>
             <p class="adminGhiChu">Chọn một tài khoản ở danh sách để xem hồ sơ.</p>
+            <p class="tkTb" id="tkDaXoa" role="status" hidden></p>
           </div>
           <div id="tkHoSo" hidden>
             <button class="adminNut adminNutPhu tkVe" id="tkVe" type="button">← Danh sách</button>
@@ -755,6 +757,24 @@
                     <label class="tkO"><span>Lý do (không bắt buộc, chỉ quản trị thấy)</span>
                       <input type="text" id="tkKhoaLyDo" maxlength="300" autocomplete="off"></label>
                     <p class="tkBmNut"><button class="adminNut adminNutPhu" id="tkKhoa" type="button">🔒 Khóa tài khoản</button></p>
+                  </div>
+                </div>
+                <!-- KC_00D2-D3 29/11/2026: xóa tài khoản chưa có dữ liệu (kc_tk_admin_xoa_kiem / _xoa) -->
+                <div class="tkBmPhan">
+                  <h4>🗑️ Xóa tài khoản</h4>
+                  <p class="adminGhiChu" id="tkXoaGhiChu"></p>
+                  <div id="tkXoaKhung">
+                    <p class="tkBmNut"><button class="adminNut adminNutPhu" id="tkXoaKiem" type="button">🔍 Kiểm tra có xóa được không</button></p>
+                    <div class="tkXoaVuong" id="tkXoaVuong" hidden></div>
+                    <div class="tkXoaXacNhan" id="tkXoaXacNhan" hidden>
+                      <p>✅ Tài khoản này <b>chưa có dữ liệu</b>, xóa được. <b>Xóa rồi không lấy lại được.</b></p>
+                      <label class="tkO"><span>Gõ lại tên đăng nhập <b id="tkXoaTen"></b> để xác nhận</span>
+                        <input type="text" id="tkXoaGoLai" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+                      <label class="tkO"><span>Lý do (không bắt buộc, ghi vào nhật ký)</span>
+                        <input type="text" id="tkXoaLyDo" maxlength="300" autocomplete="off"></label>
+                      <p class="tkBmNut"><button class="adminNut tkNutXoa" id="tkXoa" type="button" disabled>🗑️ Xóa hẳn tài khoản</button></p>
+                    </div>
+                    <p class="tkTb" id="tkXoaTb" role="status"></p>
                   </div>
                 </div>
                 <p class="tkTb" id="tkBmTb" role="status"></p>
