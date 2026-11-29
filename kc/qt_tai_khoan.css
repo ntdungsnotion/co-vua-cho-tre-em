@@ -3,7 +3,7 @@
    CHỨC NĂNG: Giao diện Quản trị › 👥 Tài khoản (qt_tai_khoan.js). Điện thoại / máy tính bảng hẹp: danh sách, bấm một
    tài khoản thì hồ sơ chiếm cả màn hình (nút ← Danh sách). Máy tính ≥ 1024px: danh sách trái (dính khi cuộn), hồ sơ phải.
    BƯỚC: KC_00D2-C1 - NGÀY: 28/11/2026 · KC_00D2-C2 - NGÀY: 29/11/2026 (đặt lại mật khẩu, đăng xuất mọi máy)
-   · KC_00D2-D1 - NGÀY: 29/11/2026 (đánh dấu tài khoản đang khóa)
+   · KC_00D2-D1 - NGÀY: 29/11/2026 (đánh dấu tài khoản đang khóa) · KC_00D2-D2 - NGÀY: 29/11/2026 (liên kết)
    ================================================================ */
 .tkKhung { display: grid; gap: 0; min-width: 0; }
 .tkCotDs, .tkCotHs { min-width: 0; }
@@ -56,7 +56,18 @@
   border-radius: 8px; font: inherit; font-weight: 400; min-height: 44px; }
 .tkTb { font-weight: 600; color: #1a7f37; }
 .tkTb.xau { color: #c62828; }
-.tkSapCo { margin-top: 12px; }
+.tkLkDs { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tkLkDs:empty { display: none; }
+.tkLkDs li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid var(--mau-vien, #E4DBFB);
+  border-radius: 10px; padding: 6px 10px; min-width: 0; }
+.tkLkDs li > span:first-child { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+.tkLkDs li small { display: block; color: var(--mau-chu-nhat, #766F91); font-size: .8rem; }
+.tkLkDs li .adminNut { min-height: 44px; flex: 0 0 auto; }
+.tkLkDs li > span.tkLkNguoi { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 8px; align-items: center; }
+.tkLkDs .tkAv { grid-row: 1 / span 2; width: 36px; height: 36px; font-size: 1.3rem; }
+.tkLkDs li.tkLkTrong { border-style: dashed; color: var(--mau-chu-nhat, #766F91); font-size: .9rem; }
+.tkNhanMoi { display: inline-block; padding: 0 8px; border-radius: 999px; background: #e8f7ec; color: #1a7f37; font-size: .75rem; font-weight: 700; }
+#tkLienKetNoiDung h5 { margin: 12px 0 4px; font-size: 1rem; }
 .tkBmPhan { border-top: 2px dashed var(--mau-vien, #E4DBFB); margin-top: 14px; padding-top: 10px; }
 .tkBmPhan h4 { margin: 0 0 6px; }
 .tkBmNut { display: flex; flex-wrap: wrap; gap: 8px; }
