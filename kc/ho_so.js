@@ -15,6 +15,13 @@
   var THOI_KY = { do_da: "Đồ Đá", do_dong: "Đồ Đồng", do_sat: "Đồ Sắt", de_quoc: "Đế Quốc" };
   var LOAI_NHO = { the: "🗂️ Thẻ nhớ", tu: "🔤 Từ vựng", cau: "❓ Câu hỏi" };
 
+  // Danh hiệu cờ theo cấp, chép từ appTinhDanhHieu (app.js Cờ Vua): hàm máy chủ trả chữ KHÔNG DẤU nên không dùng
+  function danhHieuCo(cap) {
+    var ds = [[20, "Vua Kỳ Thủ"], [17, "Hậu Quyền Lực"], [13, "Xe Tiên Phong"], [9, "Tượng Thông Thái"], [5, "Mã Tốc Độ"], [1, "Tốt Chăm Chỉ"]];
+    for (var i = 0; i < ds.length; i++) if (cap >= ds[i][0]) return ds[i][1];
+    return "";
+  }
+
   function thoat(s) {
     return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -71,7 +78,7 @@
     if (!t || !t.daChoi) return "";
     var d = [];
     if (x.ma === "co_vua") {
-      if (t.danhHieu) d.push(dongSo("Danh hiệu cờ", thoat(t.danhHieu)));
+      if (danhHieuCo(t.cap)) d.push(dongSo("Danh hiệu cờ", danhHieuCo(t.cap)));
       d.push(dongSo("Kinh nghiệm", so(t.exp) + " EXP"), dongSo("Ván đã chơi", so(t.soVan)), dongSo("Ván thắng", so(t.thang)));
     } else if (x.ma === "caro" || x.ma === "co_tuong") {
       d.push(dongSo("Ván đã chơi", so(t.soVan)), dongSo("Ván thắng", so(t.thang)));
