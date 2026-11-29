@@ -34,6 +34,14 @@ function tcVeAvatar(o, av, macDinh) {
   } else if (av) { o.textContent = av; }
 }
 
+// KC_00D2-H2: chỉ bé có hồ sơ riêng; phụ huynh xem hồ sơ con qua thẻ từng con
+function tcNoiHoSo(co) {
+  var av = tcLay("tcChaoAvatar");
+  if (co) { av.setAttribute("href", "kc/ho_so_NC.html"); av.setAttribute("title", "Xem hồ sơ của con"); av.setAttribute("aria-label", "Xem hồ sơ của con"); }
+  else { av.removeAttribute("href"); av.removeAttribute("title"); av.removeAttribute("aria-label"); }
+  tcLay("tcNutHoSo").hidden = !co;
+}
+
 // ================================================================
 // PHẦN 1: CHỌN GIAO DIỆN BÉ / PHỤ HUYNH
 // ================================================================
@@ -44,6 +52,7 @@ function tcVeTrangChu(tk) {
   tcLay("tcLoiChao").textContent = "Chào " + tk.tenDangNhap + "!";
   tcLay("tcLoiChaoPhu").textContent = laPhuHuynh ? "Hôm nay các con thế nào rồi?" : "Hôm nay con muốn đi đâu nào?";
   tcVeAvatar(tcLay("tcChaoAvatar"), tk.avatarDaChon, laPhuHuynh ? "👨‍👩‍👧" : "🙂");
+  tcNoiHoSo(!laPhuHuynh);
 
   tcLay("tcKhuBe").style.display = laPhuHuynh ? "none" : "";
   tcLay("tcKhuPhuHuynh").style.display = laPhuHuynh ? "" : "none";
@@ -276,8 +285,9 @@ function tcTaiDanhSachCon(tk) {
       return;
     }
     ds.forEach(function (con) {
-      var d = document.createElement("div");
+      var d = document.createElement("a"); // KC_00D2-H2: bấm thẻ con -> hồ sơ của con (chỉ xem)
       d.className = "tcTheCon";
+      d.href = "kc/ho_so_NC.html?be=" + encodeURIComponent(con.tenDangNhap);
       var av = document.createElement("div");
       av.className = "tcConAvatar";
       tcVeAvatar(av, con.avatarDaChon, "🙂");
@@ -286,7 +296,10 @@ function tcTaiDanhSachCon(tk) {
       var kc = document.createElement("span");
       kc.className = "tcConKimCuong";
       kc.textContent = "💎 " + (Number(con.diemSo) || 0);
-      d.appendChild(av); d.appendChild(ten); d.appendChild(kc);
+      var xem = document.createElement("span");
+      xem.className = "tcConXem";
+      xem.textContent = "Hồ sơ ›";
+      d.appendChild(av); d.appendChild(ten); d.appendChild(kc); d.appendChild(xem);
       vung.appendChild(d);
     });
   });
@@ -315,6 +328,7 @@ document.addEventListener("kcSanSang", function (su) {
 });
 
 // 15/10/2026 - BƯỚC: KC_00C-2
+// 29/11/2026 - BƯỚC: KC_00D2-H2 (bé bấm avatar -> Hồ sơ của con; phụ huynh bấm thẻ con)
 // 25/11/2026 - BƯỚC: KC_08F2 (khối 🏅 Danh hiệu của con: KC_DANH_HIEU.veKhoi)
 // 27/11/2026 - BƯỚC: KC_11D (khối 📬 Cô Cú báo: KC_THONG_BAO_BE.veKhoi + 🎁 Nhận cập nhật 💎 / 🪙)
 // 28/11/2026 - BƯỚC: KC_12C2 (khối 📬 Cần con xem đọc từ Hòm thư; 🎁 Nhận chuyển vào thư)
