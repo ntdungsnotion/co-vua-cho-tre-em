@@ -30,6 +30,12 @@
     .tcChaoAvatar { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center;
       justify-content: center; font-size: 3rem; background: var(--mau-chinh-nhat); border: 3px solid var(--mau-chinh); overflow: hidden; }
     .tcChaoAvatar img { width: 100%; height: 100%; object-fit: cover; }
+    a.tcChaoAvatar { text-decoration: none; color: inherit; } /* 29/11/2026 KC_00D2-H2 */
+    .tcNutHoSo { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 18px; border-radius: 999px; background: #fff;
+      border: 2px solid var(--mau-phu); font-weight: 700; text-decoration: none; color: inherit; }
+    .tcNutHoSo[hidden] { display: none; }
+    a.tcTheCon { text-decoration: none; color: inherit; }
+    .tcConXem { font-weight: 700; color: var(--mau-chinh-dam); white-space: nowrap; }
     .tcKhu { display: block; text-decoration: none; color: inherit; background: var(--mau-nen-khoi); border: 3px solid var(--mau-vien);
       border-radius: var(--bo-tron); padding: 20px 14px; text-align: center; box-shadow: var(--do-bong); }
     .tcKhu:active { transform: translateY(3px); }
@@ -244,9 +250,11 @@
     <div class="tcCotTrai">
 
     <div class="kcGioiThieu">
-      <div class="tcChaoAvatar" id="tcChaoAvatar">🙂</div>
+      <!-- 29/11/2026 KC_00D2-H2: bé bấm hình đại diện (hoặc nút dưới lời chào) để mở 🙂 Hồ sơ của con; phụ huynh thì bỏ href -->
+      <a class="tcChaoAvatar" id="tcChaoAvatar" href="kc/ho_so_NC.html" title="Xem hồ sơ của con" aria-label="Xem hồ sơ của con">🙂</a>
       <h2 id="tcLoiChao">Chào con!</h2>
       <p id="tcLoiChaoPhu">Hôm nay con muốn đi đâu nào?</p>
+      <a class="tcNutHoSo" id="tcNutHoSo" href="kc/ho_so_NC.html">🙂 Hồ sơ của con</a>
     </div>
 
     <!-- KC_00C-2: phần của BÉ - thông tin chung (kim cương + quà) dùng cho mọi khu -->
@@ -360,4 +368,5 @@
 <!-- 25/11/2026 - BƯỚC: KC_08F2 (khối 🏅 Danh hiệu của con + màn chúc mừng: kc/chung/danh_hieu.js, kc/chung/am_thanh.js) -->
 <!-- 27/11/2026 - BƯỚC: KC_11D (khối 📬 Cô Cú báo: kc/chung/thong_bao_be.js + bé kháng nghị kc/chung/khang_nghi.js + loc_ten.js) -->
 <!-- 28/11/2026 - BƯỚC: KC_12C2 (khối 📬 Cần con xem đọc từ Hòm thư; Trang chủ thôi nạp khang_nghi.js + loc_ten.js) -->
+<!-- 29/11/2026 - BƯỚC: KC_00D2-H2 (bấm avatar -> kc/ho_so_NC.html) -->
 <!-- 29/11/2026 - BƯỚC: KC_00D2-H1 (nút 🏆 Xếp hạng -> kc/xephang_NC.html) -->
