@@ -5,7 +5,7 @@
 //   📋 Câu hỏi   : lọc (nguồn, trạng thái, môn, chủ đề, lớp, mức, tìm chữ / #mã / tên bé, đang dùng), xem đáp án đúng,
 //                  số công trình đang dùng; ✅ Đạt (+ đưa vào thư viện), 🙈 Loại (lý do cho bé, mẫu chọn nhanh), ✏️ Sửa tại chỗ,
 //                  🗑 Xoá; chọn nhiều câu -> làm cùng lúc (thanh dính đáy).
-//   ➕ Thêm / Nhập: thêm một câu; nhập JSON (dán hoặc chọn file, kiểm trước ở trình duyệt, sai một câu thì không lưu câu nào).
+//   ➕ Thêm / Nhập: thêm một câu; nhập JSON (dán hoặc chọn file, kiểm trước ở trình duyệt, sai một câu thì không gửi câu nào; gửi từng đợt nhỏ, KC_10C).
 //   📊 Ô thiếu câu: ô môn × lớp × mức × dạng chưa đủ số câu mục tiêu.
 //   🚫 Từ cấm     : thêm (nhiều dòng) / xoá từ, ô thử một câu qua bộ lọc (thấy cả từ bị bắt).
 //   📓 Nhật ký chặn: câu bé bị chặn, nhóm tự hại / khiêu dâm lên đầu, tô đỏ; đánh dấu đã xem.
@@ -626,7 +626,7 @@
     var p = el("qkcPhan_them");
     p.innerHTML = '<div class="qkcHaiCot"><section class="qkcTheLon"><h4>➕ Thêm một câu</h4><p class="adminGhiChu">Câu admin thêm là câu hệ thống: dùng ngay ở mọi trò chơi (cả trận quái, thư viện câu của bé).</p><div id="qkcFormMoi"></div></section>'
       + '<section class="qkcTheLon"><h4>📥 Nhập nhiều câu từ JSON</h4>'
-      + '<p class="adminGhiChu">Dán JSON (hoặc chọn file .json) là một mảng câu, tối đa 500 câu mỗi lần. Câu trùng câu đã có thì bỏ qua; câu sai khuôn thì <b>không lưu câu nào</b> và báo câu sai. Môn có sẵn: '
+      + '<p class="adminGhiChu">Dán JSON (hoặc chọn file .json) là một mảng câu, tối đa 500 câu mỗi lần. Câu trùng câu đã có thì bỏ qua; câu sai khuôn thì <b>không gửi câu nào</b> và báo câu sai. File lớn được gửi từng đợt nhỏ: nếu máy chủ từ chối giữa chừng, các đợt trước vẫn lưu, nhập lại cả file là được. Môn có sẵn: '
       + mon.map(function (m) { return "<code>" + T(m.ma) + "</code>"; }).join(", ") + ".</p>"
       + '<details class="qkcMau"><summary>Xem khuôn mẫu</summary><pre>' + T(MAU_JSON) + "</pre><p class=\"adminGhiChu\">Bắt buộc: <code>mon</code>, <code>noiDung</code>, <code>dapAn</code> (2-6), <code>dung</code> (vị trí đáp án đúng, đếm từ 0). Không bắt buộc: <code>chuDe</code> + <code>chuDeTen</code> (chủ đề mới tự tạo), <code>lopTu</code>, <code>lopDen</code>, <code>muc</code> (de / vua / kho), <code>loiGiai</code>, <code>hinhChu</code>, <code>maNgoai</code> (mã riêng để nhập lại không trùng), tri thức câu kiểm tra: <code>theNho</code> + <code>manh</code> (mã thẻ + mã mảnh, xem ở 📚 Kho tri thức) <b>hoặc</b> <code>tu</code> (từ tiếng Anh trong 📖 Kho từ vựng). Câu máy sinh có <code>dangSinh</code> mà không ghi tri thức thì máy tự gắn.</p></details>"
       + '<input type="file" id="qkcFile" accept=".json,application/json">'
@@ -646,20 +646,54 @@
     el("qkcNhapJson").addEventListener("click", function () {
       var ds = kiemJson(); if (!ds) return;
       var nut = this; nut.disabled = true;
-      el("qkcKqJson").innerHTML = '<p class="adminDangTai">Đang nhập ' + ds.length + " câu...</p>";
-      goi("kc_cau_hoi_admin_nhap", { p_ds: ds, p_loc: true, p_trung_gan: el("qkcTrungGan").checked }).then(function (kq) {
-        var o = el("qkcKqJson");
-        if (!kq.thanhCong) {
-          o.innerHTML = '<div class="qkcKq loi"><b>❌ ' + T(kq.thongBao) + T(loiKhongCoHam(kq)) + "</b>" + (kq.loi || []).map(function (l) { return "<div>Câu " + l.viTri + ": " + T(l.loi) + "</div>"; }).join("") + "</div>";
-          return;
+      var o = el("qkcKqJson");
+      o.innerHTML = '<p class="adminDangTai">Đang nhập ' + ds.length + " câu...</p>";
+      nhapChiaDot(ds, el("qkcTrungGan").checked, function (xong) {
+        o.innerHTML = '<p class="adminDangTai">Đang nhập: ' + xong + " / " + ds.length + " câu... (đừng đóng trang)</p>";
+      }).then(function (r) {
+        var kq = r.tong, h = "";
+        if (r.dung) {
+          h = '<div class="qkcKq loi"><b>❌ ' + T(r.dung.thongBao) + T(loiKhongCoHam(r.dung)) + "</b>"
+            + (r.dung.loi || []).map(function (l) { return "<div>Câu " + (l.viTri + r.tu) + ": " + T(l.loi) + "</div>"; }).join("")
+            + "<div>Dừng ở đợt câu " + (r.tu + 1) + " - " + r.den + ", đợt này không lưu câu nào. "
+            + (r.tu ? "Trước đó đã xử lý " + r.tu + " câu (thêm " + kq.them + " câu, đã lưu). Sửa xong cứ nhập lại cả file: câu đã vào kho được bỏ qua." : "Chưa lưu câu nào.")
+            + "</div></div>";
+        } else {
+          h = '<div class="qkcKq"><b>✅ Đã thêm ' + kq.them + " câu.</b> Đã có (cùng mã): " + kq.daCo + " · Trùng bỏ qua: " + kq.trung
+            + kq.trungChiTiet.slice(0, 20).map(function (x) { return "<div>↷ Câu " + x.viTri + " giống: " + T(x.giongVoi) + "</div>"; }).join("")
+            + (kq.canhBao.length ? "<div><b>⚠️ " + kq.canhBao.length + " câu có chữ trong nhóm từ cấm (vẫn nhập, admin chịu trách nhiệm):</b></div>"
+              + kq.canhBao.map(function (x) { return "<div>Câu " + x.viTri + " (" + T((x.nhom || []).map(function (n) { return NHOM[n] || n; }).join(", ")) + "): " + T(x.noiDung) + "</div>"; }).join("") : "") + "</div>";
         }
-        o.innerHTML = '<div class="qkcKq"><b>✅ Đã thêm ' + kq.them + " câu.</b> Đã có (cùng mã): " + kq.daCo + " · Trùng bỏ qua: " + kq.trung
-          + (kq.trungChiTiet || []).map(function (t) { return "<div>↷ Câu " + t.viTri + " giống: " + T(t.giongVoi) + "</div>"; }).join("")
-          + ((kq.canhBao || []).length ? "<div><b>⚠️ " + kq.canhBao.length + " câu có chữ trong nhóm từ cấm (vẫn nhập, admin chịu trách nhiệm):</b></div>"
-            + kq.canhBao.map(function (t) { return "<div>Câu " + t.viTri + " (" + T((t.nhom || []).map(function (n) { return NHOM[n] || n; }).join(", ")) + "): " + T(t.noiDung) + "</div>"; }).join("") : "") + "</div>";
-        taiMon();
+        o.innerHTML = h;
+        if (kq.them) taiMon();
       });
     });
+  }
+  // KC_10C: máy chủ chỉ cho mỗi lệnh chạy vài giây, gửi cả trăm câu một lúc thì bị huỷ (statement timeout, 267 câu đã hỏng)
+  // => gửi từng đợt; đợt nào vẫn quá giờ thì chia đôi rồi gửi lại. Gửi lại an toàn: đợt hỏng không lưu gì, câu đã có được bỏ qua.
+  var DOT_NHAP = 40, DOT_NHO_NHAT = 5;
+  function nhapChiaDot(ds, trungGan, tienDo) {
+    var tong = { them: 0, daCo: 0, trung: 0, trungChiTiet: [], canhBao: [] }, co = DOT_NHAP;
+    function dot(tu) {
+      if (tu >= ds.length) return Promise.resolve({ tong: tong });
+      var den = Math.min(tu + co, ds.length);
+      return goi("kc_cau_hoi_admin_nhap", { p_ds: ds.slice(tu, den), p_loc: true, p_trung_gan: trungGan }).then(function (kq) {
+        if (!kq.thanhCong) {
+          if (/timeout|timed out/i.test(kq.thongBao || "") && co > DOT_NHO_NHAT) {
+            co = Math.max(DOT_NHO_NHAT, Math.floor(co / 2));
+            return dot(tu);
+          }
+          return { tong: tong, dung: kq, tu: tu, den: den };
+        }
+        tong.them += kq.them | 0; tong.daCo += kq.daCo | 0; tong.trung += kq.trung | 0;
+        ["trungChiTiet", "canhBao"].forEach(function (k) {
+          (kq[k] || []).forEach(function (x) { tong[k].push(Object.assign({}, x, { viTri: x.viTri + tu })); }); // vị trí tính theo cả file
+        });
+        tienDo(den);
+        return dot(den);
+      });
+    }
+    return dot(0);
   }
   function kiemJson() {
     var o = el("qkcKqJson"), nut = el("qkcNhapJson"), ds, loi = [];
@@ -916,3 +950,4 @@
 // 17/11/2026 - BƯỚC: KC_06E5 (nhãn ✏️ Bé gửi dù Cô Cú góp ý / ⚠️ Cô Cú thấy vi phạm; dòng AI hiện gợi ý sửa)
 // 17/11/2026 - BƯỚC: KC_07 (ẩn ô don.* trong ⚙️ Cấu hình: sửa ở 🗄️ Dung lượng dữ liệu)
 // 18/11/2026 - BƯỚC: KC_06C2 (nhãn / lọc / gắn tri thức: thẻ + mảnh hoặc từ; gắn nhiều câu; JSON theNho / manh / tu)
+// 29/11/2026 - BƯỚC: KC_10C (nhập câu JSON gửi từng đợt: file vài trăm câu bị máy chủ huỷ vì quá giờ)
