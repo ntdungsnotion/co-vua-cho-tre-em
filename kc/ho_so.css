@@ -61,7 +61,7 @@
 .hsNho td { font-weight: 700; font-size: 1.15rem; }
 
 .hsKhoi .hsNut { display: flex; flex-wrap: wrap; gap: 8px; }
-.hsNut a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border-radius: 999px;
+.hsNut a, .hsNut button { border: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border-radius: 999px;
   background: var(--mau-chinh-nhat, #efe9ff); color: var(--mau-chinh-dam, #4b2fb3); font-weight: 700; text-decoration: none; }
 .hsTrong, .hsPhu { color: var(--mau-chu-nhat, #77708f); font-size: 0.9rem; }
 
