@@ -3,8 +3,8 @@
 // CHỨC NĂNG: Quản trị › 👥 Tài khoản (Thiet_Ke_Tai_Khoan.md mục 5, repo riêng):
 //   - Danh sách mọi tài khoản (bé, phụ huynh, quản trị): tìm theo tên đăng nhập / tên hiển thị, lọc vai + trạng thái,
 //     đếm, cảnh báo tên trùng hoa thường, phân trang ở máy chủ (RPC kc_tk_admin_ds).
-//   - Bấm một tài khoản: khối tài khoản (kc_tk_admin_xem: vai, phiên, liên kết, ghi chú) + với bé thì hồ sơ chi tiết
-//     cũ (#khoiChiTietTre của admin_NC.js, dùng lại mã, chuyển vào đây) + khu thao tác cuối hồ sơ (sửa tên hiển thị,
+//   - Bấm một tài khoản: khối tài khoản (kc_tk_admin_xem: vai, phiên, liên kết, ghi chú) + với bé thì khối hồ sơ
+//     (#khoiChiTietTre: thẻ 🙂 Hồ sơ chung của qt_ho_so.js + thẻ bảng chi tiết của admin_NC.js, chuyển vào đây) + khu thao tác cuối hồ sơ (sửa tên hiển thị,
 //     ghi chú quản trị: kc_tk_admin_sua) + 📜 nhật ký của tài khoản (kc_tk_admin_nhat_ky).
 //   - Khu thao tác còn có 🔑 đặt lại mật khẩu (bé / phụ huynh; gõ tay hoặc tạo mật khẩu dễ nhớ, hiện một lần:
 //     kc_tk_admin_dat_mk) + 🚪 đăng xuất mọi máy (kc_tk_admin_dang_xuat; trên chính mình thì giữ máy đang dùng).
@@ -689,6 +689,7 @@
       dsHienTai.forEach(function (d) { if (d.tenDangNhap === ten) d.tenHienThi = ph.tenHienThi; });
       veDanhSach();
       moLaiKhoiTk(ten);
+      if (window.KC_QT_HO_SO) window.KC_QT_HO_SO.taiLai(ten);   // KC_00D2-H3: hồ sơ bé hiện tên hiển thị mới
       taiNhatKy($("tkNhatKyMot"), ten, 1, false);
       nkTrang = 1; taiNhatKy($("tkNhatKyTatCa"), null, 1, false);
     });

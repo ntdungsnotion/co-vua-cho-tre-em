@@ -97,6 +97,16 @@
 /* Hồ sơ bé trong màn Tài khoản: tên + avatar đã ở khối tài khoản phía trên */
 #tkChoHoSoBe #htAvatarVaTen { display: none; }
 
+/* KC_00D2-H3: hồ sơ chung (ho_so.css) nhúng trong thẻ 🙂 Hồ sơ. Số cột theo bề ngang CỘT HỒ SƠ, không theo màn hình */
+#htHoSo { container-type: inline-size; }
+#htHoSo .hsKhoi h3 { margin: 0 0 10px; }
+@container (max-width: 759px) {
+  #htHoSoVe.hoSo { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  #htHoSoVe.hoSo .hsCot { display: contents; }
+  #htHoSoVe .hsKhoi { padding: 14px; }
+  #htHoSoVe .hsPhai { flex-direction: column; align-items: flex-end; gap: 2px; }
+}
+
 /* Hẹp (< 1024px): một màn một lúc */
 @media (max-width: 1023px) {
   .tkKhung.dangXem .tkCotDs, #manhinh-taikhoan.tkDangXem .tkDuoi { display: none; }
@@ -106,4 +116,5 @@
   .tkKhung { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
   .tkCotDs { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
   .tkVe { display: none; }
+  #tkChoHoSoBe .htThanhTieuMuc { flex-wrap: wrap; }   /* KC_00D2-H3: máy tính thấy đủ các thẻ, không phải kéo ngang */
 }

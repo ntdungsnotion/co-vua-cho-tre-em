@@ -4,6 +4,8 @@
 //   9 man hinh: Vat Pham | Doi Thuong | Y Tuong | Cau Hinh Chung |
 //               Cap Do May | Loi Dong Vien | Giong Doc | Ho So Tre | Don Kho Anh
 // BUOC: NC_06A-2 (nang cap tu NC_09B) - NGAY: 12/07/2026 21:00
+// CAP NHAT: 30/11/2026 - BUOC: KC_00D2-H3: chi phan ho so 1 be: mo vao the "Ho so" chung (kc/qt_ho_so.js), the "Qua & kim
+//   cuong" bo cac o trung voi khoi tai khoan (kim cuong trong kho, vai, ngay tao, lan choi cuoi, phu huynh).
 // CAP NHAT: 28/11/2026 23:xx - BUOC: KC_00D2-C1: bo danh sach "Ho So Cac Be" (gop vao 👥 Tai khoan, kc/qt_tai_khoan.js);
 //   adminMoHoSoTre khong tu chuyen man hinh (qt_tai_khoan.js boc ham).
 // CAP NHAT: 28/11/2026 - BUOC: KC_00D2-R: Ho So Tre goi lay_ho_so BAN QUAN TRI qua adminGoiRpc (may chu kiem ma phien
@@ -1873,8 +1875,8 @@ function adminChonTieuMucHoSo(ten) {
 function adminMoHoSoTre(ten) {
   var khoi = adminEl("khoiChiTietTre");
   khoi.style.display = "block";
-  adminChonTieuMucHoSo("chung");
-  adminEl("tieuDeChiTietTre").textContent = "📄 Hồ Sơ Chi Tiết: " + ten + " — đang tải...";
+  adminChonTieuMucHoSo("hoso");   // KC_00D2-H3: the ho so chung do kc/qt_ho_so.js ve
+  adminEl("tieuDeChiTietTre").textContent = "🙂 Hồ sơ: " + ten + " — đang tải bảng chi tiết...";
   adminEl("htAvatarVaTen").innerHTML = "";
   ["htLuoiTheChung", "htLuoiTheCoVua", "htLuoiTheSanTu"].forEach(function (id) { adminEl(id).innerHTML = ""; });
   ["htChungCanSql", "htSanTuCanSql"].forEach(function (id) { adminEl(id).style.display = "none"; });
@@ -1892,7 +1894,7 @@ function adminMoHoSoTre(ten) {
     var thieuSql = adminLaThieuHamSql(chung);
     if (!hsCoVua && !hsChung) {
       adminXuLyLoi(chung && !thieuSql ? chung : coVua);
-      adminEl("tieuDeChiTietTre").textContent = "📄 Hồ Sơ Chi Tiết: " + ten + " — không tải được.";
+      adminEl("tieuDeChiTietTre").textContent = "🙂 Hồ sơ: " + ten + " — không tải được bảng chi tiết.";
       return;
     }
     if (!hsChung && !thieuSql) adminXuLyLoi(chung);
@@ -1916,7 +1918,7 @@ function adminVeChiTietTre(ten, hsChung, hsCoVua, thieuSql) {
   var tt = (hsCoVua && hsCoVua.thongTin) || {};
   var c = hsChung || {};
   var tenBe = c.tenDangNhap || tt.tenDangNhap || ten;
-  adminEl("tieuDeChiTietTre").textContent = "📄 Hồ Sơ Chi Tiết: " + tenBe;
+  adminEl("tieuDeChiTietTre").textContent = "🙂 Hồ sơ: " + tenBe;
 
   // Dau trang: avatar + ten (chung) - QUY TAC NHAN DIEN URL (HUONG DAN 4.6)
   var av = c.avatarDaChon || tt.avatarDaChon || "";
@@ -1927,21 +1929,14 @@ function adminVeChiTietTre(ten, hsChung, hsCoVua, thieuSql) {
 
   // ---------- TIEU MUC: THONG TIN CHUNG ----------
   var kcTuKiem = c.kimCuongTuKiem || {};
-  var phuHuynh = (c.phuHuynh || []).map(function (p) { return adminThoat(p.tenDangNhap); }).join(", ");
-  var tenVaiTro = { tre: "Bé", phu_huynh: "Phụ huynh", admin: "Quản trị" };
-  var diemSo = (c.diemSo !== undefined) ? c.diemSo : tt.diemSo;
+  // KC_00D2-H3: kim cuong, vai, ngay tao, lan choi cuoi, phu huynh da co o khoi tai khoan phia tren (qt_tai_khoan.js)
   adminEl("htLuoiTheChung").innerHTML =
-    adminTheThongTin("Kim cương trong kho", (diemSo || 0) + " 💎") +
     (hsChung ? (
       adminTheThongTin("Tự kiếm hôm nay", (kcTuKiem.homNay || 0) + " / " + (kcTuKiem.tranNgay || 0) + " 💎") +
       adminTheThongTin("Tổng tự kiếm", (kcTuKiem.tongCong || 0) + " 💎") +
       adminTheThongTin("Quà chưa nhận",
         adminOQuaChuaNhan((c.quaTang || []).filter(function (q) { return !q.daNhan; }).length,
-          ((hsCoVua && hsCoVua.lichSuDoiQua) || []).filter(function (ls) { return ls.loai === "qua" && ls.trangThai === "cho_trao"; }).length)) +
-      adminTheThongTin("Tài khoản", adminThoat(tenVaiTro[c.vaiTro] || c.vaiTro || "")) +
-      adminTheThongTin("Ngày tạo", c.ngayTao ? adminDinhDangGio(c.ngayTao) : "—") +
-      adminTheThongTin("Lần chơi cuối", c.lanChoiCuoi ? adminDinhDangGio(c.lanChoiCuoi) : "—") +
-      adminTheThongTin("Phụ huynh", phuHuynh || "chưa liên kết")
+          ((hsCoVua && hsCoVua.lichSuDoiQua) || []).filter(function (ls) { return ls.loai === "qua" && ls.trangThai === "cho_trao"; }).length))
     ) : "");
   if (thieuSql) {
     adminEl("htChungCanSql").innerHTML = ADMIN_TIN_CAN_SQL_KC00D1B;

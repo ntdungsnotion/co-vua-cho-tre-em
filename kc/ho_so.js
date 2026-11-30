@@ -1,12 +1,14 @@
 // ================================================================
 // FILE: kc/ho_so.js
 // CHỨC NĂNG: HỒ SƠ CỦA CON (một hồ sơ, nhiều cách xem). Hai phần:
-//   (1) window.KC_HO_SO.ve(khung, duLieu): VẼ hồ sơ từ kết quả RPC kc_ho_so_xem (dùng chung, không tự gọi máy chủ).
+//   (1) window.KC_HO_SO.ve(khung, duLieu[, tuyChon]): tuyChon chỉ dùng khi NHÚNG vào trang khác (Quản trị, qt_ho_so.js):
+//       { nhung: true (bỏ liên kết rời trang), nutDong: { <mã ứng dụng>: [[thẻ con, chữ]] }, nutKhoi: { hoc, qua } }.
+//       VẼ hồ sơ từ kết quả RPC kc_ho_so_xem (dùng chung, không tự gọi máy chủ).
 //       duLieu.nguoiXem = 'be' (có nút vào chơi / cửa hàng / nhận quà) | 'phu_huynh' | 'admin' (chỉ xem).
 //   (2) Trang ho_so_NC.html: ho_so_NC.html (hồ sơ của mình) hoặc ho_so_NC.html?be=<tên> (phụ huynh liên kết / quản trị).
 //   Khối: nhân vật · 🧭 Hành trình của con · 📚 Học và ghi nhớ · 🎁 Quà · 👪 Phụ huynh (chỉ quản trị có).
 //   Nội dung chưa có cách xếp hạng ghi "..." và dồn về cuối. Hồ sơ không tự tính hạng (máy chủ lấy từ bảng xếp hạng).
-// BƯỚC: KC_00D2-H2 · NGÀY: 29/11/2026
+// BƯỚC: KC_00D2-H2 · NGÀY: 29/11/2026 · KC_00D2-H3 · NGÀY: 30/11/2026 (nhúng vào Quản trị)
 // SQL: repo riêng SQL/supabase_kc00d2_h2_ho_so.sql
 // PHỤ THUỘC: ho_so.css; phần trang: kc_config.js, kc_api.js (kcGoiRpc), kc_auth.js (sự kiện kcSanSang, kcMatPhien).
 // ================================================================
@@ -99,7 +101,18 @@
     return !!((x.thuHang && x.thuHang.coNguon) || (x.danhHieu && x.danhHieu.coNguon));
   }
 
-  function veDong(x, laBe) {
+  /** Nút mở thẻ con của trang đang nhúng hồ sơ */
+  function nutTrangCon(ds) {
+    return (ds || []).map(function (n) {
+      return '<button type="button" data-trang-con="' + thoat(n[0]) + '">' + thoat(n[1]) + " ›</button>";
+    });
+  }
+  function hangNutCon(ds) {
+    var nut = nutTrangCon(ds);
+    return nut.length ? '<p class="hsNut">' + nut.join("") + "</p>" : "";
+  }
+
+  function veDong(x, laBe, tc) {
     var t = x.tomTat, th = x.thuHang, dh = x.danhHieu;
     var loi = !!(t && t.loi);
     var daChoi = !!(t && t.daChoi);
@@ -121,27 +134,28 @@
     if (!daChoi && t && !loi) ghi.push(laBe ? "Con chưa chơi. Vào chơi thử nhé!" : "Chưa chơi.");
     var nut = [];
     if (laBe && x.lienKet) nut.push('<a href="' + thoat(x.lienKet) + '">Vào ' + thoat(x.ten) + " ›</a>");
-    if (th && th.coNguon) nut.push('<a href="xephang_NC.html#ud-th">🏆 Xem bảng ›</a>');
+    if (th && th.coNguon && !tc.nhung) nut.push('<a href="xephang_NC.html#ud-th">🏆 Xem bảng ›</a>');
+    nut = nut.concat(nutTrangCon(tc.nutDong && tc.nutDong[x.ma]));
     return '<details class="hsDong" data-ma="' + thoat(x.ma) + '"><summary><span class="hsTenDong"><span class="hsHinh" aria-hidden="true">' +
       thoat(x.bieuTuong) + "</span>" + thoat(x.ten) + '</span><span class="hsPhai">' + phai.join("") + "</span></summary>" +
       '<div class="hsMo">' + trong + ghi.map(function (g) { return "<p>" + g + "</p>"; }).join("") +
       (nut.length ? '<p class="hsNut">' + nut.join("") + "</p>" : "") + "</div></details>";
   }
 
-  function veHanhTrinh(d, laBe) {
+  function veHanhTrinh(d, laBe, tc) {
     var ds = d.hanhTrinh, trong;
     if (!Array.isArray(ds)) trong = KHOI_LOI;
     else if (!ds.length) trong = '<p class="hsTrong">Chưa có nội dung nào.</p>';
     else {
       trong = ds.filter(coXep).concat(ds.filter(function (x) { return !coXep(x); }))
-        .map(function (x) { return veDong(x, laBe); }).join("") +
+        .map(function (x) { return veDong(x, laBe, tc); }).join("") +
         '<p class="hsPhu">Bấm một dòng để xem thêm.</p>';
     }
     return khoi("hsHanhTrinh", "🧭 " + (laBe ? "Hành trình của con" : "Hành trình"), trong);
   }
 
   // ---------- học và ghi nhớ ----------
-  function veHoc(d, laBe) {
+  function veHoc(d, laBe, tc) {
     var mon;
     if (!Array.isArray(d.monHoc)) mon = KHOI_LOI;
     else if (!d.monHoc.length) mon = '<p class="hsTrong">' + (laBe ? "Con trả lời câu hỏi môn nào thì danh hiệu môn đó hiện ở đây." : "Chưa trả lời câu hỏi môn nào.") + "</p>";
@@ -160,7 +174,7 @@
           return '<tr><th scope="row">' + (LOAI_NHO[g.loai] || thoat(g.loai)) + "</th><td>" + so(g.daNho) + "</td><td>" + so(g.dangLuyen) + "</td></tr>";
         }).join("") + "</tbody></table>";
     }
-    return khoi("hsHoc", "📚 Học và ghi nhớ", "<h4>Danh hiệu môn học</h4>" + mon + "<h4>🧠 Ghi nhớ</h4>" + nho);
+    return khoi("hsHoc", "📚 Học và ghi nhớ", "<h4>Danh hiệu môn học</h4>" + mon + "<h4>🧠 Ghi nhớ</h4>" + nho + hangNutCon(tc.nutKhoi && tc.nutKhoi.hoc));
   }
 
   // ---------- quà ----------
@@ -168,7 +182,7 @@
     if (!ds.length) return "";
     return "<h4>" + tieuDe + '</h4><ul class="hsSo">' + ds.map(ve).join("") + "</ul>";
   }
-  function veQua(d, laBe) {
+  function veQua(d, laBe, tc) {
     var q = d.qua, trong;
     if (!q || q.loi) trong = KHOI_LOI;
     else {
@@ -180,18 +194,19 @@
       if (q.soDaNhan) trong += '<p class="hsPhu">Đã nhận ' + so(q.soDaNhan) + " món quà tặng.</p>";
       if (laBe) trong += '<p class="hsNut"><a href="cuahang_NC.html">🛍️ Vào Cửa Hàng ›</a></p>';
     }
-    return khoi("hsQua", "🎁 Quà", trong);
+    return khoi("hsQua", "🎁 Quà", trong + hangNutCon(tc.nutKhoi && tc.nutKhoi.qua));
   }
 
-  function ve(khung, d) {
+  function ve(khung, d, tuyChon) {
+    var tc = tuyChon || {};
     var laBe = d.nguoiXem === "be";
     var phuHuynh = Array.isArray(d.phuHuynh)
       ? khoi("hsPhuHuynh", "👪 Phụ huynh liên kết", d.phuHuynh.length
         ? "<p>" + d.phuHuynh.map(thoat).join(", ") + "</p>" : '<p class="hsTrong">Chưa liên kết.</p>')
       : "";
     khung.classList.add("hoSo");
-    khung.innerHTML = '<div class="hsCot">' + veNhanVat(d) + veHoc(d, laBe) + "</div>" +
-      '<div class="hsCot">' + veHanhTrinh(d, laBe) + veQua(d, laBe) + phuHuynh + "</div>";
+    khung.innerHTML = '<div class="hsCot">' + veNhanVat(d) + veHoc(d, laBe, tc) + "</div>" +
+      '<div class="hsCot">' + veHanhTrinh(d, laBe, tc) + veQua(d, laBe, tc) + phuHuynh + "</div>";
   }
 
   window.KC_HO_SO = { ve: ve };

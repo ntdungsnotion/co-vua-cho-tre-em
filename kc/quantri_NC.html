@@ -7,6 +7,8 @@
 
   <!-- ================================================================
        FILE: quantri_NC.html
+       CẬP NHẬT: 30/11/2026 - BƯỚC: KC_00D2-H3: 👥 Tài khoản › bấm một bé: thẻ 🙂 Hồ sơ (đúng hồ sơ bé thấy: ho_so.js +
+       qt_ho_so.js) thay khối "Hồ Sơ Chi Tiết"; bảng dài cũ là các thẻ cạnh bên; bỏ thẻ "sắp có".
        CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-D4: 👥 Tài khoản › 🗑️ xóa cả tài khoản có dữ liệu (phải khóa trước).
        CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-D3: 👥 Tài khoản › 🗑️ xóa tài khoản chưa có dữ liệu.
        CẬP NHẬT: 29/11/2026 - BƯỚC: KC_00D2-C2: 👥 Tài khoản › 🔑 đặt lại mật khẩu + 🚪 đăng xuất mọi máy.
@@ -95,6 +97,7 @@
   <link rel="stylesheet" href="kc_hoc_cua_be.css"> <!-- KC_03B3 -->
   <link rel="stylesheet" href="qt_trinh_do.css"> <!-- KC_08F1 -->
   <link rel="stylesheet" href="qt_tai_khoan.css"> <!-- KC_00D2-C1 -->
+  <link rel="stylesheet" href="ho_so.css"> <!-- KC_00D2-H3: hồ sơ của con, dùng chung với trang bé -->
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -1606,21 +1609,27 @@
     <div id="tkNguonHoSoBe" hidden>
       <!-- Chi tiết 1 bé -->
       <div class="adminKhoi" id="khoiChiTietTre" style="display:none;">
-        <h3 id="tieuDeChiTietTre">📄 Hồ Sơ Chi Tiết</h3>
+        <h3 id="tieuDeChiTietTre">🙂 Hồ sơ của bé</h3>
         <div id="htAvatarVaTen" style="margin-bottom:10px;"></div>
 
         <!-- Thanh tiểu mục: mỗi nút mở .htTieuMuc cùng data-tieumuc -->
         <div class="htThanhTieuMuc" role="tablist">
-          <button class="htNutTieuMuc dangChon" data-tieumuc="chung" type="button">🌟 Thông tin chung</button>
+          <button class="htNutTieuMuc dangChon" data-tieumuc="hoso" type="button">🙂 Hồ sơ</button>
+          <button class="htNutTieuMuc" data-tieumuc="chung" type="button">🎁 Quà &amp; 💎</button>
           <button class="htNutTieuMuc" data-tieumuc="covua" type="button">♟️ Cờ Vua</button>
           <button class="htNutTieuMuc" data-tieumuc="santu" type="button">🐱 Giải Cứu Mèo Con</button>
           <button class="htNutTieuMuc" data-tieumuc="ghinho" type="button">📒 Sổ ghi nhớ</button>
           <button class="htNutTieuMuc" data-tieumuc="hocthe" type="button">🎓 Học &amp; thẻ nhớ</button>
-          <button class="htNutTieuMuc" data-tieumuc="khac" type="button">🎯 Thử Thách · 📚 Học Tập · 🧭 Khám Phá</button>
         </div>
 
-        <!-- TIỂU MỤC: THÔNG TIN CHUNG (cả app) -->
-        <div class="htTieuMuc" data-tieumuc="chung">
+        <!-- KC_00D2-H3: HỒ SƠ CHUNG, đúng hồ sơ bé thấy (ho_so.js + qt_ho_so.js) -->
+        <div class="htTieuMuc" data-tieumuc="hoso">
+          <p class="adminGhiChu">Đúng hồ sơ bé đang thấy (bản chỉ xem). Bảng dài nằm ở các thẻ bên cạnh.</p>
+          <div id="htHoSo"><div id="htHoSoVe"></div></div>
+        </div>
+
+        <!-- TIỂU MỤC: QUÀ + KIM CƯƠNG (cả app) -->
+        <div class="htTieuMuc" data-tieumuc="chung" style="display:none;">
           <div class="adminLuoiThe" id="htLuoiTheChung"></div>
           <div id="htChungCanSql" class="adminGhiChu htCanSql" style="display:none;"></div>
 
@@ -1722,14 +1731,6 @@
         <!-- KC_03B3: TIỂU MỤC HỌC & THẺ NHỚ (lớp, thẻ riêng, nhạy cảm, giao thẻ; kc_hoc_cua_be.js) -->
         <div class="htTieuMuc" data-tieumuc="hocthe" style="display:none;">
           <div id="htHocThe"><p class="adminGhiChu">Chọn một bé để xem.</p></div>
-        </div>
-
-        <!-- TIỂU MỤC: CÁC LĨNH VỰC SẮP CÓ -->
-        <div class="htTieuMuc" data-tieumuc="khac" style="display:none;">
-          <p class="adminGhiChu">
-            🎯 <strong>Thử Thách</strong>, 📚 <strong>Học Tập</strong>, 🧭 <strong>Khám Phá</strong>: sắp có.
-            Mỗi lĩnh vực khi làm xong sẽ có tiểu mục riêng ở đây (thử thách đã làm, bài đã học...).
-          </p>
         </div>
       </div>
     </div>
@@ -2010,6 +2011,8 @@
   <script src="qt_xep_hang.js"></script>    <!-- KC_00D2-H1: 🏆 Bảng xếp hạng (bật / tắt cột, tài khoản được xếp) -->
 
   <script src="qt_ghi_nho.js"></script>      <!-- KC_03A: tiểu mục 📒 Sổ ghi nhớ trong 👦 Hồ sơ các bé -->
+  <script src="ho_so.js"></script>          <!-- KC_00D2-H3: bộ vẽ hồ sơ của con (chung với ho_so_NC.html) -->
+  <script src="qt_ho_so.js"></script>       <!-- KC_00D2-H3: thẻ 🙂 Hồ sơ của một bé trong 👥 Tài khoản; sau qt_ghi_nho.js -->
   <script src="qt_dt_sap_co.js"></script>    <!-- các mục đặt chỗ trước -->
 </body>
 </html>
