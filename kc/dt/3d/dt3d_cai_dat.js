@@ -20,7 +20,7 @@
 
 const phanTram = v => Math.round(v * 100);
 
-export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh }) {
+export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong }) {
   const nen = document.createElement("div");
   nen.className = "d3CaiDat"; nen.hidden = true;
   nen.innerHTML = '<div class="d3CaiDatHop d3Khung" role="dialog" aria-modal="true" aria-labelledby="d3CaiDatTen">'
@@ -103,10 +103,23 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh }) {
   }
   for (const m of MUC) ruot.appendChild(m.k);
   ruot.appendChild(cl);
+  // TC_D12C2: ghi công tác giả hình 3D (giấy phép CC BY bắt buộc), danh sách ở sổ du_lieu/linh.json `ghiCong`
+  const gc = document.createElement("section");
+  gc.className = "d3CdMuc"; gc.dataset.muc = "ghi_cong"; gc.hidden = true;
+  ruot.appendChild(gc);
+  const veGhiCong = () => {
+    const ds = typeof ghiCong === "function" ? ghiCong() || [] : [];
+    gc.hidden = !ds.length;
+    if (!ds.length) return;
+    const e = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    gc.innerHTML = '<div class="d3CdHang"><span class="d3CdTen"><b>ℹ️ Nguồn hình</b><small>'
+      + ds.map(g => e(g.vat) + ": " + e(g.tacGia) + " (" + e(g.giayPhep) + ")").join(" · ") + "</small></span></div>";
+  };
 
   let truoc = null;
   function mo() {
     for (const m of MUC) m.ve();
+    veGhiCong();
     truoc = document.activeElement; nen.hidden = false; nut.setAttribute("aria-expanded", "true");
     const dau = nen.querySelector("[data-cd=dong]"); if (dau) dau.focus();
   }
@@ -123,3 +136,4 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh }) {
   for (const ev of ["pointerdown", "pointerup", "wheel"]) nen.addEventListener(ev, e => e.stopPropagation());
   return { mo, dong, dangMo: () => !nen.hidden };
 }
+// 01/12/2026 - BƯỚC: TC_D12C2 (mục ℹ️ Nguồn hình: ghi công tác giả hình 3D, opt.ghiCong)

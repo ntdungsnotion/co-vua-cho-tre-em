@@ -48,6 +48,7 @@ import { taoTruBanDo } from "./dt3d_tru.js"; // TC_D06C2g: trụ phòng thủ (0
 import { taoNongDan } from "./dt3d_nong_dan.js"; // TC_D06C5: nút tìm nông dân rảnh + báo nông dân bị tấn công
 import "../dt_tuong.js"; // TC_D05C0a: sổ tướng chung (window.KC_DT_TUONG): danh sách tướng tải nền
 import { taoTuongBanDo } from "./dt3d_tuong_ban_do.js"; // TC_D05C0b2: Thủ lĩnh trên bản đồ là tướng thật
+import { taoLinhThat } from "./dt3d_linh_that.js"; // TC_D12C2: lính người thật
 import { taoChay } from "./dt3d_chay.js"; // TC_D06C7e: công trình bị đánh cháy nhỏ / cháy to
 import { ganOnSauTran } from "./dt3d_on_sau_tran.js"; // TC_D34B: ôn bắt buộc sau trận
 
@@ -135,6 +136,15 @@ const ctx = taoCanh(vungVe, { nhe: NHE });
 const tuongBd = soTuong && glbDongTacTuong ? taoTuongBanDo({ ctx, so: soTuong, dongTac: glbDongTacTuong, cauHinh, nhe: NHE,
   taiTep: tep => taiGlb(duongDan("../mo_hinh/" + tep), baoTai) }) : null;
 const hoSoTuong = (hoSo, thoiKy) => Object.assign({ thoiKy: thoiKy || "do_da" }, hoSo);
+// TC_D12C2: lính người thật (dt3d_linh_that.js, sổ du_lieu/linh.json). Không chặn màn tải: lính chưa có file thì chưa hiện,
+// tải xong mới hiện (luật tải nền, không hình tạm). Đồ hoạ Nhẹ: không dựng, lính chibi KayKit.
+let linhThat = null;
+const linhSan = NHE ? Promise.resolve(null) : Promise.all([
+  fetch(duongDan("../du_lieu/linh.json"), { cache: "no-cache" }).then(r => r.json()),
+  taiGlb(duongDan("../mo_hinh/dong_tac_linh.glb"), baoTai)
+]).then(([so, dongTac]) => (linhThat = taoLinhThat({ ctx, so, dongTac, nhe: NHE, cauHinh, taiTep: tep => taiGlb(duongDan("../mo_hinh/" + tep), baoTai) })))
+  .catch(e => { console.warn("Chưa tải được lính người thật, dùng chibi", e); return null; });
+const linhBan = NHE ? null : (loai, thoiKy) => linhThat ? linhThat.cua(loai, thoiKy) : linhSan.then(l => (l ? l.cua(loai, thoiKy) : null));
 const tuongBe = tuongBd ? await tuongBd.choBe(hoSoTuong(be.hoSo, be.thoiKy)) : null; // { glb, mau } | null (KayKit)
 let soByte = 0; for (const k in tienTai) soByte += tienTai[k][1];
 ctx.moiKhung(dt => lang.capNhat(dt)); // lõi chạy trước, các phần vẽ theo sau
@@ -177,7 +187,8 @@ if (VUNG) {
   const mayChu = GAME ? taoMayChuThat() : null; // trang thử ?vung: máy chủ giả trên máy
   try {
     vung = await vaoThungLung({ ctx, cam, lang, banDo, cauHinh, diaHinh, boNv, dk, uiDk, be: { ...be, ten: be.ten || "khach" }, themNongDan, $, baoGoiY, kho, mayChu, capNhatKho: () => capNhatKho(),
-      tuongBe: tuongBe || undefined, tuongBan: tuongBd ? hoSo => tuongBd.cua(hoSo, false) : null }); // TC_D05C0b2: Thủ lĩnh bé + bạn là tướng thật
+      tuongBe: tuongBe || undefined, tuongBan: tuongBd ? hoSo => tuongBd.cua(hoSo, false) : null, // TC_D05C0b2: Thủ lĩnh bé + bạn là tướng thật
+      linhBan }); // TC_D12C2: lính người thật
   } catch (e) { chuTai.textContent = e.lyDo || "Chưa vào được làng. Tải lại trang nhé!"; throw e; }
   dvTl = vung.dvTl; hTl = vung.hTl;
   congTrinhVe.datNguoiQuaCong(vung.dsDvBan); // TC_D06C7a: người của bạn đi qua cổng thì cổng mở
@@ -264,7 +275,8 @@ setTimeout(async () => {
         "postprocessing/ShaderPass.js", "postprocessing/MaskPass.js", "shaders/CopyShader.js", "shaders/LuminosityHighPassShader.js", "shaders/OutputShader.js"].map(f => duongDan(TV + f)),
       ...["../thu_tran_dau.html", "../dt_tran_dau.js", "../dt_quai.js", "../dt_ve_quai.js", "../dt_nguon_kho.js", "../dt_chon_cau_td.js", "../../chung/trinh_do.js", "../../chung/am_thanh.js", "../../chung/kho_tieng.js", "../du_lieu/cau_hinh_tran_dau.json", "../du_lieu/cau_hinh_am_thanh.json",
         "../dt_tuong.js", "../du_lieu/tuong.json", "../du_lieu/ky_nang.json", "../du_lieu/hieu_ung.json"].map(duongDan),
-      ...tepKhac.map(moHinh) // TC_D05C0a: mọi tướng còn lại trong sổ
+      ...tepKhac.map(moHinh), // TC_D05C0a: mọi tướng còn lại trong sổ
+      ...(linhThat ? linhThat.tepCanTai().map(moHinh) : []) // TC_D12C2: lính người thật (bé chưa có nhà sinh vẫn thấy lính bé khác)
     ].filter(Boolean));
   } catch (e) { /* tải sẵn hỏng: vào trận sẽ tải */ }
   setTimeout(() => { dangTaiSan = false; }, 3000);
@@ -397,7 +409,8 @@ lang.nghe(su => { if (su.loai === "cat") capNhatKho(); });
 // TC_D06D3: nút ⚙️ Cài đặt (nhạc nền, âm thanh trận đấu, chất lượng game) thay nút "✨ Đồ họa" cũ ở thanh dưới
 // TC_D06D7: điện thoại tự vào toàn màn hình ở cú chạm đầu (⛶ Bật / Tắt trong Cài đặt)
 const tmh = $("d3CaiDat") ? taoToanManHinh() : null;
-const caiDat = $("d3CaiDat") ? taoCaiDat({ nut: $("d3CaiDat"), am: amChon, doHoa, luuDoHoa, tmh }) : null;
+const caiDat = $("d3CaiDat") ? taoCaiDat({ nut: $("d3CaiDat"), am: amChon, doHoa, luuDoHoa, tmh,
+  ghiCong: () => (linhThat ? linhThat.so.ghiCong : null) }) : null; // TC_D12C2: ℹ️ Nguồn hình (CC BY)
 if (GAME) {
   for (const id of ["d3DoiHinh", "d3ThuTran", "d3Tua", "d3ThemNd", "d3LamLai"]) $(id).hidden = true; // nút thử: chỉ trang thử
 } else if (VUNG) {
@@ -484,6 +497,7 @@ window.__dt3d = { fps: 0, lenhVe: 0, tamGiac: 0, taiMs: 0, soByte, doHoa, soNong
   nhinVe: (x, z) => cam.nhinVe(x, z),
   zoom: z => cam.datZoom(z),
   lang, // kịch bản thử đọc / chỉnh trạng thái lõi (vd làm cạn nhanh một cây)
+  boNv, // TC_D12C2: kịch bản thử đếm lính người thật / chibi
   chonDv: id => { const h = boNv.dsHinh.find(k => k.dv.idMayChu === id || k.dv === dvTl && id === 'tl'); dk.chon(h || null); return !!h; }, // TC_D06C2d: thử chọn người
   vung: vung && vung.moc, // thung lũng thật
   quai: quaiBd && quaiBd.moc, // TC_D06A: quái trên bản đồ
@@ -541,3 +555,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (Thủ lĩnh trên bản đồ là tướng thật: màn tải chờ sổ tướng + bộ động tác + tướng của bé;
 //              dt3d_tuong_ban_do.js; tải nền theo thứ tự bé -> bạn cùng vùng -> còn lại; móc __dt3d.tuongTl / hinhTl)
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (cỡ nông dân = cauHinh.banDo.nongDan.co; móc __dt3d.coNongDan cho kịch bản thử)
+// 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: linh.json + dong_tac_linh.glb không chặn màn tải, linhBan cho Thung Lũng, tải nền file lính, ℹ️ Nguồn hình, __dt3d.boNv)
