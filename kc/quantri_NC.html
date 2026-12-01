@@ -41,6 +41,8 @@
                  xem trước nội dung theo 9 khuôn + mảnh nhớ (qt_kho_tri_thuc.js/.css, kc_the_nho_khuon.js, SQL KC_03B1).
        CẬP NHẬT: 12/11/2026 - KC_03B2: "📚 Kho tri thức" thêm ➕ Thêm thẻ / 📥 Nhập nhiều thẻ (JSON), ✏️ Sửa, 🙈 Ẩn; KIỂM TRÙNG
                  trước khi lưu (qt_the_nho_soan.js, SQL KC_03B2).
+       CẬP NHẬT: 01/12/2026 - TC_D12C1: Đấu Trường mục "🪖 Quân" (qt_dt_quan.js/.css, lõi dt/dt_quan.js + dt/dt_quan_mo_phong.js):
+                 chỉ số / khắc / giá / nhà sinh của quân, chỉ số thật theo tộc-cấp-thời kỳ, ▶ Xem thử 200 trận (SQL TC_D12C1).
        CẬP NHẬT: 17/11/2026 - KC_07: mục "🗄️ Dung lượng dữ liệu" (Quản trị chung): dung lượng từng bảng, máy chủ tự dọn dữ liệu cũ
                  mỗi đêm 3 giờ, nút Dọn ngay, số ngày giữ từng loại (qt_don_du_lieu.js/.css, SQL KC_07).
        CẬP NHẬT: 12/11/2026 - KC_06C: mục "❓ Kho câu hỏi" (Quản trị chung): duyệt / sửa / loại / xoá câu (từng câu + hàng loạt),
@@ -90,6 +92,7 @@
   <link rel="stylesheet" href="kc_style.css">
   <link rel="stylesheet" href="qt_kho_tu.css">
   <link rel="stylesheet" href="qt_dau_truong.css"> <!-- TC_D18A -->
+  <link rel="stylesheet" href="qt_dt_quan.css"> <!-- TC_D12C1: 🪖 Quân -->
   <link rel="stylesheet" href="qt_kho_cau.css"> <!-- KC_06C -->
   <link rel="stylesheet" href="qt_don_du_lieu.css"> <!-- KC_07 -->
   <link rel="stylesheet" href="qt_kho_tieng.css"> <!-- KC_09B1 -->
@@ -1992,6 +1995,9 @@
   <script src="qt_dt_tai_khoan.js"></script> <!-- 👤 Tài khoản -->
   <script src="dt/dt_tuong.js"></script>     <!-- TC_D05C0c: sổ tướng (kiểm trước khi lưu) -->
   <script src="qt_dt_tuong.js"></script>     <!-- TC_D05C0c: 🛡️ Tướng -->
+  <script src="dt/dt_quan.js"></script>      <!-- TC_D12C1: lõi chỉ số quân -->
+  <script src="dt/dt_quan_mo_phong.js"></script> <!-- TC_D12C1: mô phỏng ▶ Xem thử -->
+  <script src="qt_dt_quan.js"></script>      <!-- TC_D12C1: 🪖 Quân -->
   <script src="kc_hoc_cua_be.js"></script>   <!-- KC_03B3: khối Học của con dùng chung -->
   <script src="qt_chinh_phuc.js"></script>  <!-- KC_03C6: 🏆 Chinh phục 30 câu -->
   <script src="tt_tri_thuc/tt_toc_do_am.js"></script>

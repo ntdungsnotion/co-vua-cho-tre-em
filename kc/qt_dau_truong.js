@@ -13,7 +13,8 @@
 //   - TC_D05F (21/11/2026): nhóm 🔊 Âm thanh = file thứ 4 dt/du_lieu/cau_hinh_am_thanh.json (độ to chung, nhạc theo bối cảnh,
 //     mỗi tiếng / MỖI CHIÊU một khối: có kêu, độ to, file thu thật, chồng / thay, ▶ nghe thử bằng dt/3d/dt3d_am_thanh.js).
 // BƯỚC: TC_D18A - NGÀY: 10/11/2026; KC_06B2 11/11/2026 (nhãn Tụ lực lúc chờ chấm); TC_D05F 21/11/2026 (nhóm Âm thanh);
-//   KC_09B1 21/11/2026 (nhóm 🔊 Âm thanh thay bằng khung CÂY NỘI DUNG dùng chung với 🎵 Kho tiếng, qt_kho_tieng.js)
+//   KC_09B1 21/11/2026 (nhóm 🔊 Âm thanh thay bằng khung CÂY NỘI DUNG dùng chung với 🎵 Kho tiếng, qt_kho_tieng.js);
+//   TC_D12C1 01/12/2026 (nhóm 🪖 Quân số thô; báo / nghe sự kiện kcDtCauHinhDaLuu với mục 🪖 Quân)
 // PHỤ THUỘC: qt_dt_khung.js (QDT: mục này gắn vào khung, vỏ màn hình dựng ở QDT.dangKyMuc bên dưới), ../admin_NC.js, quantri_NC.js,
 //   dt/dt_cau_hinh.js (KC_DT_CAU_HINH: tron, khac), qt_dau_truong.css; SQL repo_rieng SQL/supabase_tc_d18a_thong_so.sql.
 // ================================================================
@@ -38,6 +39,7 @@ QD.NHOM = [
   { ma: "congtrinh", ten: "🏠 Công trình", the: [["cau_hinh", "congTrinh", { moiCon: true }]], bang: ["kc_dt_loai_cong_trinh"] },
   { ma: "quai", ten: "👾 Quái & đồ rơi", the: [["cau_hinh", "quaiBanDo"], ["cau_hinh_tran_dau", "quai"]], bang: ["kc_dt_loai_quai", "kc_dt_vat_pham"] },
   { ma: "tru", ten: "🏹 Trụ, phá & sửa nhà", the: [["cau_hinh", "tru"], ["cau_hinh", "muaCau"], ["cau_hinh", "sua"], ["cau_hinh", "chay"], ["cau_hinh", "thuVien"]] },
+  { ma: "quan", ten: "🪖 Quân (số thô)", the: [["cau_hinh", "quan"], ["cau_hinh", "camHoa"]] }, // TC_D12C1: bảng đủ ở mục 🪖 Quân (qt_dt_quan.js)
   { ma: "tran", ten: "⚔️ Trận đấu", the: [["cau_hinh_tran_dau", "*"]] },
   { ma: "trinhdo", ten: "🎓 Độ khó câu hỏi", the: [["cau_hinh_trinh_do", "*"]] },
   { ma: "khac", ten: "🧩 Số khác", the: [["cau_hinh", "*"]] },
@@ -49,7 +51,7 @@ QD.NHOM = [
 QD.GHI_CHU = {
   "cau_hinh.lang": ["_ghiChu", "_ghiChuKhamPha", "_ghiChuVangMat"], "cau_hinh.xay": ["_ghiChuXay"], "cau_hinh.kho": ["_ghiChuKho"],
   "cau_hinh.danSo": ["_ghiChuDanSo"], "cau_hinh.banDo": ["_ghiChuBanDo"], "cau_hinh.congTrinh": ["_ghiChuCongTrinh", "_ghiChuRuong", "_ghiChuChoi"],
-  "cau_hinh.quaiBanDo": ["_ghiChuQuaiBanDo"], "cau_hinh.tru": ["_ghiChuTru", "_ghiChuMauCongTrinh", "_ghiChuDanh"],
+  "cau_hinh.quaiBanDo": ["_ghiChuQuaiBanDo"], "cau_hinh.quan": ["_ghiChuQuan"], "cau_hinh.camHoa": ["_ghiChuCamHoa"], "cau_hinh.tru": ["_ghiChuTru", "_ghiChuMauCongTrinh", "_ghiChuDanh"],
   "cau_hinh.muaCau": ["_ghiChuMuaCau"], "cau_hinh.sua": ["_ghiChuSua"], "cau_hinh.chay": ["_ghiChuSua"],
   "cau_hinh_tran_dau.*": ["_ghiChu", "_ghiChuSatThuong"], "cau_hinh_tran_dau.thoiGian": ["_ghiChuLuot"], "cau_hinh_tran_dau.latBaiGiay": ["_ghiChuLatBai"], "cau_hinh_tran_dau.tuLuc": ["_ghiChuTuLuc"],
   "cau_hinh_tran_dau.satThuong": ["_ghiChuSatThuong"], "cau_hinh_tran_dau.luatChan": ["_ghiChuChan"], "cau_hinh_tran_dau.thuLinh": ["_ghiChuThuLinh"],
@@ -215,6 +217,12 @@ window.addEventListener("kcAmThanhDaLuu", function (su) {
   if (!ch || !QD.daTai || !QD.md.cau_hinh_am_thanh) return;
   QD.daLuu.cau_hinh_am_thanh = qdChep(ch); QD.ht.cau_hinh_am_thanh = qdChep(ch);
   if (!QD.dangLuu && qdSoChuaLuu() === 0) qdTai(); // không có ô khác đang sửa: đọc lại để 🕘 Lịch sử có lần lưu này
+});
+
+// TC_D12C1: mục 🪖 Quân (qt_dt_quan.js) lưu file cau_hinh -> đọc lại nếu ở đây không có ô đang sửa
+window.addEventListener("kcDtCauHinhDaLuu", function (su) {
+  if (su.detail && su.detail.tu === "thongso") return;
+  if (QD.daTai && !QD.dangLuu && qdSoChuaLuu() === 0) qdTai();
 });
 
 function qdTai() {
@@ -644,6 +652,7 @@ function qdLuu() {
     QD.dangLuu = false;
     qdEl("qdLuu").textContent = "💾 Lưu";
     if (!loiDs.length) qdEl("qdGhiChuLuu").value = "";
+    window.dispatchEvent(new CustomEvent("kcDtCauHinhDaLuu", { detail: { tu: "thongso" } })); // TC_D12C1: mục 🪖 Quân đọc lại
     return qdTai();
   }).then(function () {
     // phần lưu hỏng: giữ lại các ô chưa lưu để sửa tiếp (phần lưu được đã nạp lại từ máy chủ)
