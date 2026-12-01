@@ -11,7 +11,7 @@
 // BƯỚC: TC_D02A
 // NGÀY: 23/10/2026
 // ================================================================
-import { taoCanh, docDoHoa } from "./dt3d_canh.js";
+import { taoCanh, docDoHoa, luuDoHoa } from "./dt3d_canh.js";
 import { taoCamera } from "./dt3d_camera.js";
 import { taiGlb, taoBoMoHinh } from "./dt3d_mo_hinh.js";
 import { taoDiaHinh } from "./dt3d_dia_hinh.js";
@@ -136,15 +136,26 @@ async function dungQuan() {
   thanh.className = "xKhung"; thanh.id = "xQuan";
   thanh.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px";
   const nut = (chu, fn) => { const b = document.createElement("button"); b.textContent = chu; b.style.cssText = "min-height:40px;padding:4px 10px;border-radius:8px;border:1px solid #ffc24b;background:#1f2f6b;color:#fff6dc;font:inherit"; b.onclick = fn; thanh.appendChild(b); return b; };
-  const datTrangThai = (tt, chay) => { for (const dv of dsDv) { dv.duong = tt === "di" ? [{}] : []; dv.chay = !!chay; dv.trangThai = tt === "danh" ? "danh" : "dung"; } };
+  let ttCuoi = ["dung", false];
+  const datTrangThai = (tt, chay) => { ttCuoi = [tt, chay]; for (const dv of dsDv) { dv.duong = tt === "di" ? [{}] : []; dv.chay = !!chay; dv.trangThai = tt === "danh" ? "danh" : "dung"; } };
   nut("🧍 Đứng", () => datTrangThai("dung"));
   nut("🚶 Đi", () => datTrangThai("di"));
   nut("🏃 Chạy", () => datTrangThai("di", true));
   nut("⚔️ Đánh", () => datTrangThai("danh"));
   nut("🎉 Reo", () => { for (const h of boNv.dsHinh) boNv.reo(h, 2.5); });
-  nut("➕ 30 lính", () => { for (let i = 0; i < 30; i++) them(LOAI[i % 3], "do_da", 3 + (i % 10) * 1.6, 11 + Math.floor(i / 10) * 1.6); $("xSoLinh").textContent = dsDv.length + " lính"; });
+  // 02/12/2026: bấm nhiều lần tới 240 lính (8 người chơi × 30, người dùng chốt), lính mới xếp tiếp hàng sau, cùng động tác đang chọn
+  const TOI_DA = 240;
+  nut("➕ 30 lính", async () => {
+    const dau = dsDv.length, so = Math.min(30, TOI_DA + 7 - dau);
+    const ds = [];
+    for (let i = 0; i < so; i++) { const n = dau - 7 + i; ds.push(them(LOAI[n % 3], "do_da", 2 + (n % 15) * 1.5, 11 + Math.floor(n / 15) * 1.5)); }
+    $("xSoLinh").textContent = dsDv.length + " lính";
+    await Promise.all(ds); datTrangThai(...ttCuoi);
+  });
   const ts = so.tienSu === "meshy" ? "tripo" : "meshy";
   nut("Tiền sử: " + (so.tienSu === "meshy" ? "Meshy" : "Tripo") + " → " + (ts === "meshy" ? "Meshy" : "Tripo"), () => { qs.set("tienSu", ts); location.search = qs.toString(); });
+  const nhe0 = docDoHoa() === "nhe"; // điện thoại màn nhỏ, điểm ảnh dày tự vào Nhẹ (dt3d_canh.js) -> nút đổi để xem lính người thật
+  nut("Đồ hoạ: " + (nhe0 ? "🪶 Nhẹ → ✨ Đẹp" : "✨ Đẹp → 🪶 Nhẹ"), () => { luuDoHoa(nhe0 ? "dep" : "nhe"); location.reload(); });
   const dem = document.createElement("span"); dem.id = "xSoLinh"; dem.textContent = dsDv.length + " lính"; dem.style.alignSelf = "center"; thanh.appendChild(dem);
   document.body.appendChild(thanh);
   window.__xemQuan = { boNv, lt, dsDv, datTrangThai, them, so, cam };
@@ -158,3 +169,4 @@ ctx.batDau(cam.camera);
 // 23/10/2026 19:00 - BƯỚC: TC_D02A
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (cỡ nông dân = cauHinh.banDo.nongDan.co)
 // 01/12/2026 - BƯỚC: TC_D12C2 (phần 🪖 Quân: lính người thật, Tripo / Meshy, động tác, 30 lính, FPS; tham số chỉnh nhanh xoay_ / yen / cuoi / gan)
+// 02/12/2026 05:xx - BƯỚC: TC_D12C2 (nút Đồ hoạ Nhẹ ⇄ Đẹp; ➕30 lính xếp tiếp hàng tới 240 lính = 8 người chơi × 30)

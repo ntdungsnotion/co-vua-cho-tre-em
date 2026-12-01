@@ -13,7 +13,7 @@
 //   taoCoTapHop(ctx, diaHinh) -> { dat(id, x, z), bo(id) }
 //   taoBangNhaSinh(o) -> { tt(ct, tt) (điền ô trái + nút), dangTapHop() }
 //     o = { mayChu, ten, lang, cauHinh, cauHinhTranDau, be, baoGoiY, nhanKho, kho(), dk, khiDoi(ct) }
-// BƯỚC: TC_D12C3 - NGÀY: 01/12/2026
+// BƯỚC: TC_D12C3 - NGÀY: 01/12/2026 (sửa 02/12/2026 TC_D12C2: ngựa khối chạy chân + quay theo người, người cưỡi ngồi)
 // ================================================================
 import * as THREE from "three";
 
@@ -29,14 +29,48 @@ export function hoSoLinh(NV, loai, chungLoai, so) {
 const coNgua = loai => !!(HINH_TAM[loai] && HINH_TAM[loai].ngua);
 // Ngựa khối (kị binh): thân, cổ, đầu, 4 chân, đuôi; người ngồi cao lên
 const vlNgua = new THREE.MeshLambertMaterial({ color: "#7a4e2a" }), vlBom = new THREE.MeshLambertMaterial({ color: "#3a2616" });
+// 02/12/2026 (người dùng: "ngựa không thấy chuyển động; kị binh thì người ngồi, đánh còn ngựa đi"): ngựa quay theo người, 4 chân
+// đong đưa theo quãng đường thật (đứng yên thì chân thẳng), thân nhấp nhô; người ngồi (đùi đưa ra trước, gối gập) — dt3d_nhan_vat.js
+// gọi h.sauCapNhat(dt) sau mỗi khung và cho người cưỡi dùng Idle thay Walking / Running (ngựa đi, người không bước).
+const GOC_DUI = 1.35, GOC_GOI = 1.5, DANG = 0.55, BUOC = 0.9, CAO_YEN = 0.24; // radian; BUOC = quãng đường (ô) một nhịp chân
 export function themNgua(h) {
   if (!h || !h.vo || !h.goc) return;
-  const g = new THREE.Group(), hop = (r, c, s, vl, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(r, c, s), vl); m.position.set(x, y, z); m.castShadow = true; return m; };
-  g.add(hop(0.26, 0.26, 0.7, vlNgua, 0, 0.42, 0), hop(0.16, 0.34, 0.16, vlNgua, 0, 0.62, 0.36), hop(0.14, 0.14, 0.3, vlNgua, 0, 0.78, 0.5), hop(0.05, 0.22, 0.12, vlBom, 0, 0.72, 0.28));
-  for (const [x, z] of [[-0.09, -0.26], [0.09, -0.26], [-0.09, 0.26], [0.09, 0.26]]) g.add(hop(0.07, 0.32, 0.07, vlNgua, x, 0.16, z));
-  const duoi = hop(0.06, 0.3, 0.06, vlBom, 0, 0.42, -0.4); duoi.rotation.x = 0.5; g.add(duoi);
-  h.vo.add(g); h.ngua = g;
-  h.goc.position.y += 0.32;
+  const g = new THREE.Group(), than = new THREE.Group(), hop = (r, c, s, vl, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(r, c, s), vl); m.position.set(x, y, z); m.castShadow = true; return m; };
+  than.add(hop(0.26, 0.26, 0.7, vlNgua, 0, 0.42, 0), hop(0.16, 0.34, 0.16, vlNgua, 0, 0.62, 0.36), hop(0.14, 0.14, 0.3, vlNgua, 0, 0.78, 0.5), hop(0.05, 0.22, 0.12, vlBom, 0, 0.72, 0.28));
+  const duoi = hop(0.06, 0.3, 0.06, vlBom, 0, 0.42, -0.4); duoi.rotation.x = 0.5; than.add(duoi);
+  const chan = [];
+  for (const [x, z] of [[-0.09, -0.26], [0.09, -0.26], [-0.09, 0.26], [0.09, 0.26]]) { // khớp háng ở trên, chân thõng xuống
+    const p = new THREE.Group(); p.position.set(x, 0.32, z); p.add(hop(0.07, 0.32, 0.07, vlNgua, 0, -0.16, 0)); g.add(p); chan.push(p);
+  }
+  g.add(than); h.vo.add(g); h.ngua = g;
+  h.goc.position.y += CAO_YEN;
+  const ten = n => h.goc.getObjectByName(n) || h.goc.getObjectByName(n.replace(".", ""));
+  const xuong = ["upperleg.l", "upperleg.r", "lowerleg.l", "lowerleg.r"].map(ten);
+  const nghi = xuong.map(x => x && x.quaternion.clone()), q = new THREE.Quaternion(), e = new THREE.Euler();
+
+  let pha = 0, cu = null;
+  h.sauCapNhat = dt => {
+    g.rotation.y = h.goc.rotation.y;
+    const p = h.vo.position, d = cu ? Math.hypot(p.x - cu.x, p.z - cu.z) : 0; cu = { x: p.x, z: p.z };
+    const dv = h.dv, vMin = dv && dv.duong && dv.duong.length ? (dv.chay ? 1.6 : 0.8) : 0; // đang có lệnh đi mà chưa nhích (trang xem thử) vẫn bước
+    const v = Math.max(vMin, dt > 0 ? Math.min(d / dt, 8) : 0);
+    h.vNgua = (h.vNgua || 0) + (v - (h.vNgua || 0)) * Math.min(1, dt * 8);
+    const dang = Math.min(1, h.vNgua / 0.3); // 0 đứng yên -> 1 đang đi
+    pha += h.vNgua * dt / BUOC * Math.PI * 2;
+    const bien = 0.55 * dang;
+    chan[0].rotation.x = chan[3].rotation.x = Math.sin(pha) * bien; // chéo cặp: trái sau + phải trước
+    chan[1].rotation.x = chan[2].rotation.x = -Math.sin(pha) * bien;
+    than.position.y = Math.abs(Math.sin(pha)) * 0.035 * dang;
+    h.goc.position.y = CAO_YEN + than.position.y;
+    // người ngồi: ghi đè xương chân sau động tác KayKit
+    for (let i = 0; i < 2; i++) {
+      const u = xuong[i], l = xuong[i + 2];
+      const k = h.thamNgua || {}; // trang xem thử chỉnh góc (radian): { dui, goi, dang }
+      const dui = k.dui != null ? k.dui : GOC_DUI, goi = k.goi != null ? k.goi : GOC_GOI, da = k.dang != null ? k.dang : DANG;
+      if (u) { e.set(-dui, 0, i ? -da : da); u.quaternion.copy(nghi[i]).multiply(q.setFromEuler(e)); }
+      if (l) { e.set(goi, 0, 0); l.quaternion.copy(nghi[i + 2]).multiply(q.setFromEuler(e)); }
+    }
+  };
 }
 export function quayNgua(h) { if (h && h.ngua && h.goc) h.ngua.rotation.y = h.goc.rotation.y; }
 export const laNgua = coNgua;

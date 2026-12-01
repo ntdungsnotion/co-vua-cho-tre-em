@@ -152,12 +152,19 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
   // TC_D12C3: CUNG (hình tạm của cung binh tới TC_D12C2): cánh cung cong + dây, cầm ở chỗ cầm rìu một tay
   function taoCung(riu) {
     const g = riu.geometry; g.computeBoundingBox();
-    const kt = g.boundingBox.getSize(new THREE.Vector3()), L = Math.max(kt.x, kt.y, kt.z) * 1.6;
-    const nhom = new THREE.Group();
-    const canh = new THREE.Mesh(new THREE.TorusGeometry(L / 2, L * 0.03, 5, 12, Math.PI * 0.85), vl("#7a4a22"));
-    canh.rotation.z = Math.PI / 2 + Math.PI * 0.075; canh.position.x = -L * 0.12;
-    const day = new THREE.Mesh(new THREE.CylinderGeometry(L * 0.006, L * 0.006, L * 0.95, 4), vl("#e8e0c8")); day.position.x = -L * 0.12 - L * 0.04;
-    canh.castShadow = !nhe; nhom.add(canh, day);
+    // 02/12/2026 (người dùng: "vũ khí cách bàn tay quá xa"): trước đây tay cầm ở TÂM vòng cung; nay chỗ cầm (giữa cánh cung) ở
+    // đúng chỗ cầm rìu, dây cung dọc theo cán rìu (trục dài nhất), cánh cung cong ra phía trước
+    const kt = g.boundingBox.getSize(new THREE.Vector3());
+    const truc = kt.x >= kt.y && kt.x >= kt.z ? "x" : (kt.y >= kt.z ? "y" : "z");
+    const L = kt[truc] * 2.1, R = L / (2 * Math.sin(Math.PI / 4)), sau = R * (1 - Math.cos(Math.PI / 4)); // cung 90°, dài L
+    const nhom = new THREE.Group(), trong = new THREE.Group();
+    const canh = new THREE.Mesh(new THREE.TorusGeometry(R, L * 0.03, 5, 12, Math.PI / 2), vl("#7a4a22"));
+    canh.rotation.z = -Math.PI / 4; canh.position.x = -R; // giữa cung ở gốc toạ độ, hai đầu lên / xuống, cong về +x
+    const day = new THREE.Mesh(new THREE.CylinderGeometry(L * 0.006, L * 0.006, L, 4), vl("#e8e0c8")); day.position.x = -sau;
+    canh.castShadow = !nhe; trong.add(canh, day);
+    const huong = new THREE.Vector3(); huong[truc] = 1;
+    trong.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), huong);
+    nhom.add(trong);
     nhom.position.copy(riu.position); nhom.quaternion.copy(riu.quaternion); nhom.scale.copy(riu.scale);
     riu.parent.add(nhom); nhom.visible = false;
     return nhom;
@@ -354,7 +361,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       if (dv.viec) h.monCa = dv.viec.loai === "bai_ca"; // nhớ nguồn cuối để biết Lương thực là cá hay trái cây
       const lam = dv.trangThai === "lam" && dv.viec && dv.viec.trangThai !== "mam" && VIEC[dv.viec.loai]; // TC_D03B2: lúa chưa chín thì đứng chờ
       if (h.reo > 0 && !dv.duong.length) { h.reo -= dt; datDongTac(h, "Cheer"); } // reo mừng (dựng lều xong)
-      else if (dv.duong.length) datDongTac(h, dv.chay ? "Running_A" : "Walking_A");
+      else if (dv.duong.length) datDongTac(h, h.ngua ? "Idle" : dv.chay ? "Running_A" : "Walking_A"); // kị binh chibi: ngựa đi, người ngồi
       else if (lam) datDongTac(h, lam.dongTac, false, nhipLam && nhipLam(dv.viec.loai)); // 1 nhát = 1 tài nguyên
       else if (dv.trangThai === "xay") datDongTac(h, "Interact"); // dựng nhà (TC_D02B2b)
       else if (dv.trangThai === "danh") datDongTac(h, "1H_Melee_Attack_Slice_Diagonal", false, NHIP_DANH); // TC_D06C1: Thủ lĩnh bạn đang đánh quái
@@ -373,6 +380,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     }
     h.vo.position.set(dv.x, diaHinh.doCaoDi(dv.x, dv.z), dv.z);
     h.tron.update(dt);
+    if (h.sauCapNhat) h.sauCapNhat(dt); // kị binh chibi: ngựa chạy chân + người ngồi (dt3d_linh.js themNgua)
   }
 
   return {
@@ -393,3 +401,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 01/12/2026 - BƯỚC: TC_D12C3 (lính tạm: vaiTro = mã loại quân, hoSo.mauLinh / vuKhiLinh (gay | xien | cung | null) / coLinh; taoCung)
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (gậy gỗ taoGay theo chỗ cầm rìu hai tay; h.vuKhiTran cho dien; opt.coNongDan = cỡ nông dân)
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: tao(dv có laLinh, ..., tuong) với kq.bd = dt3d_linh_that.js; tocChan theo hình; mức hoạt ảnh theo từng bộ dựng)
+// 02/12/2026 05:xx - BƯỚC: TC_D12C2 (sửa sau khi người dùng xem: cung chibi cầm đúng giữa cánh cung; kị binh chibi gọi h.sauCapNhat, người cưỡi Idle khi đi)
