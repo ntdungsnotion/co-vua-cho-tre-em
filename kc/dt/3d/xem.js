@@ -18,6 +18,8 @@ import { taoDiaHinh } from "./dt3d_dia_hinh.js";
 import { taoCongTrinh } from "./dt3d_cong_trinh.js";
 import { taoTaiNguyen } from "./dt3d_tai_nguyen.js";
 import { taoBoNhanVat } from "./dt3d_nhan_vat.js";
+import { taoLinhThat } from "./dt3d_linh_that.js"; // TC_D12C2
+import { hoSoLinh, themNgua, laNgua } from "./dt3d_linh.js"; // TC_D12C2: chibi (Nhẹ)
 
 const NV = window.KC_NV, LANG = window.KC_DT_LANG;
 const $ = id => document.getElementById(id);
@@ -68,6 +70,11 @@ if (phan === "tai_nguyen") {
   lang = LANG.taoLang({ banDo, cauHinh, chungLoai: "nhan" });
   ghiChu = "Hàng sau: Thủ lĩnh Nhân / Quỷ / Tiên. Hàng giữa: nông dân mang Gỗ (bó củi trên lưng), Đá, Vàng, cá, trái cây. Hàng trước: đang chặt cây, đào mỏ, bắt cá, hái quả.";
   camX = 8.5; camZ = 6.2; zoom = 1.75;
+} else if (phan === "quan") {
+  banDo = banDoNho({ rong: 24, cao: 18, suoi: { rong: 2.2, diem: [[-30, -30], [-29, -30]] } });
+  lang = LANG.taoLang({ banDo, cauHinh, chungLoai: "nhan" });
+  ghiChu = "Hàng sau: lính Đồ đá (bộ binh rìu đá, cung binh, kị binh, thầy hồi máu). Hàng trước: lính các đời sau. Nút dưới: đổi người tiền sử, động tác, thêm 30 lính.";
+  camX = 10; camZ = 7.5; zoom = 1.55;
 } else {
   banDo = banDoThu;
   lang = LANG.taoLang({ banDo, cauHinh, chungLoai: "nhan" });
@@ -90,6 +97,59 @@ if (phan === "nhan_vat") {
   boNv.tao(dv(12.4, 7.5, { huongMuon: huong + Math.PI, mang: { loai: "go", so: 10 } }), "nong_dan", NV.hoSoNongDan("nhan", 9)); // quay lưng: thấy bó củi
   ctx.moiKhung(dt => boNv.capNhat(dt));
 }
+if (phan === "quan") await dungQuan();
+// TC_D12C2: lính người thật (dt3d_linh_that.js) + so sánh Tripo / Meshy, động tác, 30 lính, FPS. Đồ hoạ Nhẹ: chibi KayKit.
+async function dungQuan() {
+  const qs = new URLSearchParams(location.search);
+  const so = await fetch(duongDan("../du_lieu/linh.json"), { cache: "no-cache" }).then(r => r.json());
+  if (qs.get("tienSu")) so.tienSu = qs.get("tienSu");
+  // chỉnh nhanh khi soi: ?xoay_riu_da=0,90,0 · ?yen=0,0.55,0 (chỉ trang này, không lưu)
+  for (const [k, v] of qs) {
+    if (k.startsWith("xoay_") && so.vuKhi[k.slice(5)]) so.vuKhi[k.slice(5)].xoay = v.split(",").map(Number);
+    if (k.startsWith("nam_") && so.vuKhi[k.slice(4)]) so.vuKhi[k.slice(4)].nam = +v;
+    if (k === "yen") for (const n of Object.values(so.ngua)) n.yen = v.split(",").map(Number);
+    if (k === "daiNgua") for (const n of Object.values(so.ngua)) n.dai = +v;
+    if (k === "cuoi") { const [tay, dui, dang, goi] = v.split(",").map(Number); for (const n of Object.values(so.ngua)) n.theCuoi = { tay, dui, dang, goi }; }
+  }
+  const nhe = docDoHoa() === "nhe";
+  const glbNv = await taiGlb(duongDan("../mo_hinh/nhan_vat.glb"));
+  const dongTac = nhe ? null : await taiGlb(duongDan("../mo_hinh/" + so.dongTac));
+  const lt = nhe ? null : taoLinhThat({ ctx, so, dongTac, nhe, cauHinh, taiTep: tep => taiGlb(duongDan("../mo_hinh/" + tep)) });
+  const boNv = taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, { coNongDan: () => ((cauHinh.banDo || {}).nongDan || {}).co });
+  ctx.moiKhung(dt => boNv.capNhat(dt));
+  const huong = Math.atan2(cam.huong.x, cam.huong.z);
+  const dsDv = [];
+  let soVe = 0;
+  async function them(loai, thoiKy, x, z) {
+    const dv = { laLinh: true, ten: loai, vaiTro: loai, x, z, huongMuon: huong, trangThai: "dung", duong: [], viec: null, mang: { loai: null, so: 0 }, chay: false, ranh: false };
+    const tuong = lt ? lt.cua(loai, thoiKy) : undefined;
+    const h = boNv.tao(dv, loai, hoSoLinh(NV, loai, "nhan", soVe++), tuong);
+    if (!tuong && laNgua(loai)) themNgua(h);
+    dsDv.push(dv);
+    if (tuong && tuong.then) await tuong;
+    return h;
+  }
+  const LOAI = ["bo_binh", "cung_binh", "ki_binh", "thay_hoi_mau"];
+  await Promise.all([...LOAI.map((l, k) => them(l, "do_da", 5 + k * 3, 5)), ...LOAI.slice(0, 3).map((l, k) => them(l, "do_sat", 6.5 + k * 3, 8.5))]);
+  // nút điều khiển
+  const thanh = document.createElement("div");
+  thanh.className = "xKhung"; thanh.id = "xQuan";
+  thanh.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px";
+  const nut = (chu, fn) => { const b = document.createElement("button"); b.textContent = chu; b.style.cssText = "min-height:40px;padding:4px 10px;border-radius:8px;border:1px solid #ffc24b;background:#1f2f6b;color:#fff6dc;font:inherit"; b.onclick = fn; thanh.appendChild(b); return b; };
+  const datTrangThai = (tt, chay) => { for (const dv of dsDv) { dv.duong = tt === "di" ? [{}] : []; dv.chay = !!chay; dv.trangThai = tt === "danh" ? "danh" : "dung"; } };
+  nut("🧍 Đứng", () => datTrangThai("dung"));
+  nut("🚶 Đi", () => datTrangThai("di"));
+  nut("🏃 Chạy", () => datTrangThai("di", true));
+  nut("⚔️ Đánh", () => datTrangThai("danh"));
+  nut("🎉 Reo", () => { for (const h of boNv.dsHinh) boNv.reo(h, 2.5); });
+  nut("➕ 30 lính", () => { for (let i = 0; i < 30; i++) them(LOAI[i % 3], "do_da", 3 + (i % 10) * 1.6, 11 + Math.floor(i / 10) * 1.6); $("xSoLinh").textContent = dsDv.length + " lính"; });
+  const ts = so.tienSu === "meshy" ? "tripo" : "meshy";
+  nut("Tiền sử: " + (so.tienSu === "meshy" ? "Meshy" : "Tripo") + " → " + (ts === "meshy" ? "Meshy" : "Tripo"), () => { qs.set("tienSu", ts); location.search = qs.toString(); });
+  const dem = document.createElement("span"); dem.id = "xSoLinh"; dem.textContent = dsDv.length + " lính"; dem.style.alignSelf = "center"; thanh.appendChild(dem);
+  document.body.appendChild(thanh);
+  window.__xemQuan = { boNv, lt, dsDv, datTrangThai, them, so, cam };
+  if (qs.get("gan")) { const [x, z, zm] = qs.get("gan").split(",").map(Number); camX = x; camZ = z; zoom = zm; }
+}
 cam.nhinVe(camX, camZ); cam.datZoom(zoom);
 $("xGhiChu").textContent = ghiChu;
 ctx.khiDo(so => { $("xFps").textContent = so.fps + " khung/giây · " + so.lenhVe + " lệnh vẽ"; window.__xem.fps = so.fps; });
@@ -97,3 +157,4 @@ window.__xem = { xong: true, fps: 0, phan };
 ctx.batDau(cam.camera);
 // 23/10/2026 19:00 - BƯỚC: TC_D02A
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (cỡ nông dân = cauHinh.banDo.nongDan.co)
+// 01/12/2026 - BƯỚC: TC_D12C2 (phần 🪖 Quân: lính người thật, Tripo / Meshy, động tác, 30 lính, FPS; tham số chỉnh nhanh xoay_ / yen / cuoi / gan)

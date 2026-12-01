@@ -117,9 +117,35 @@ export function taoBoTuong(ctx, dongTac) {
     return new THREE.AnimationClip("DungTay", T[2], tracks);
   }
 
+  // TC_D12C2: thế NGỒI NGỰA của kị binh (người thật): dựng từ tư thế chữ T như dungDangTay: tay hạ cầm cương,
+  // đùi đưa ra trước + dạng ra hai bên, cẳng chân gập xuống. Góc ở cau hinh của mẫu (hoSo.theCuoi = true dùng mặc định).
+  function theCuoi(goc, g) {
+    g = Object.assign({ tay: 62, dui: 78, dang: 24, goi: 88 }, typeof g === "object" ? g : {});
+    const clip = dungDangTay(goc, g.tay);
+    goc.updateWorldMatrix(true, true);
+    const qGoc = new THREE.Quaternion(); goc.getWorldQuaternion(qGoc); qGoc.invert();
+    const quay = (xuong, r) => {
+      const qw = new THREE.Quaternion(); xuong.getWorldQuaternion(qw); qw.premultiply(qGoc);
+      return xuong.quaternion.clone().multiply(qw.clone().invert().multiply(r).multiply(qw));
+    };
+    const rad = THREE.MathUtils.degToRad, X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+    const thay = new Map();
+    for (const [ben, dau] of [["Left", 1], ["Right", -1]]) {
+      const dui = goc.getObjectByName("mixamorig" + ben + "UpLeg"), cang = goc.getObjectByName("mixamorig" + ben + "Leg");
+      if (!dui || !cang) continue;
+      const rDui = new THREE.Quaternion().setFromAxisAngle(Z, rad(dau * g.dang)).multiply(new THREE.Quaternion().setFromAxisAngle(X, rad(-g.dui)));
+      thay.set(dui.name, quay(dui, rDui));
+      thay.set(cang.name, quay(cang, new THREE.Quaternion().setFromAxisAngle(X, rad(g.goi))));
+    }
+    const tracks = clip.tracks.filter(t => !thay.has(t.name.split(".")[0]));
+    for (const [ten, q] of thay) tracks.push(new THREE.QuaternionKeyframeTrack(ten + ".quaternion", [0], q.toArray()));
+    return new THREE.AnimationClip("Cuoi", clip.duration, tracks);
+  }
+
   function tao(glb, hoSo, cao) {
     const goc = nhanBanXuong(glb.scene);
-    const bang = Object.assign({}, KIEU, BO_DONG_TAC[hoSo.boDongTac] || {});
+    // TC_D12C2: lính đưa bảng kiểu -> động tác riêng (sổ du_lieu/linh.json qua dt3d_linh_that.js) thay KIEU / BO_DONG_TAC
+    const bang = hoSo.bangRieng ? Object.assign({}, hoSo.bangRieng) : Object.assign({}, KIEU, BO_DONG_TAC[hoSo.boDongTac] || {});
     const vlPhatSang = [];
     goc.traverse(o => {
       if (!o.isMesh) return;
@@ -141,7 +167,8 @@ export function taoBoTuong(ctx, dongTac) {
       boNhoClip.set(glb, ds);
     }
     const clip = boNhoClip.get(glb);
-    if (clip.DungTay) bang.nghi = { clip: "DungTay", lap: true };
+    if (hoSo.theCuoi && !clip.Cuoi) clip.Cuoi = theCuoi(goc, hoSo.theCuoi);
+    if (clip.DungTay && !hoSo.bangRieng) bang.nghi = { clip: "DungTay", lap: true };
     if (hoSo.dungTran && clip[hoSo.dungTran]) bang.dung = { clip: hoSo.dungTran, lap: true };
     const tron = new THREE.AnimationMixer(goc), dt = {};
     for (const k in clip) dt[k] = tron.clipAction(clip[k]);
@@ -171,3 +198,4 @@ export function taoBoTuong(ctx, dongTac) {
 // 29/10/2026 23:40 - BƯỚC: TC_D05B1
 // 25/11/2026 - BƯỚC: TC_D05C0a (KIEU_TOC -> BO_DONG_TAC chọn theo dongTac.bo của mẫu tướng, không theo tộc)
 // 25/11/2026 - BƯỚC: TC_D05C0b1 (kiểu di / chay: động tác Walking / Running mới trong dong_tac_tuong.glb)
+// 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật dùng chung: hoSo.bangRieng = bảng kiểu -> động tác của sổ lính; hoSo.theCuoi = thế ngồi ngựa dựng bằng mã)

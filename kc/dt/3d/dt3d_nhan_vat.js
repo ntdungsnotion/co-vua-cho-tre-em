@@ -193,8 +193,9 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
   // TC_D05C0b2: tuong = tướng thật của sổ tướng cho Thủ lĩnh (dt3d_tuong_ban_do.js):
   //   bỏ trống -> KayKit như cũ; { glb, mau } -> tướng thật ngay; Promise<{ glb, mau } | { hoSo } | null> -> CHƯA HIỆN, xong mới hiện
   //   ({ hoSo } / null = KayKit theo hồ sơ đó / hồ sơ ban đầu, vd mẫu không có file, chế độ Nhẹ). Không hiện hình tạm rồi đổi (LUAT_DAU_TRUONG.md luật 4).
+  //   TC_D12C2: lính cũng đi đường này: kq.bd = bộ dựng lính thật (dt3d_linh_that.js) thay opt.tuongBd.
   function tao(dv, vaiTro, hoSo, tuong) {
-    if (vaiTro !== "thu_linh" || !tuong || !opt.tuongBd) return taoKayKit(dv, vaiTro, hoSo);
+    if (!tuong || (vaiTro === "thu_linh" ? !opt.tuongBd : !dv.laLinh)) return taoKayKit(dv, vaiTro, hoSo);
     const vo = new THREE.Group(), trung = new THREE.Mesh(hinhTrung, vlTrung);
     vo.add(trung); vo.position.set(dv.x, diaHinh.doCaoDi(dv.x, dv.z), dv.z); ctx.canh.add(vo);
     const h = { dv, vaiTro, vo, goc: null, trung, tron: null, dt: {}, dongTac: null, huong: dv.huongMuon, vuKhi: {}, vuKhiMacDinh: null, doMang: null, monDangHien: null, dien: null,
@@ -203,7 +204,8 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     const gan = kq => {
       if (!dsHinh.includes(h)) return; // đã bỏ trong lúc chờ
       if (kq && kq.glb) {
-        const t = opt.tuongBd.tao(kq.glb, kq.mau);
+        h.bd = kq.bd || opt.tuongBd;
+        const t = h.bd.tao(kq.glb, kq.mau);
         h.goc = new THREE.Group(); h.goc.add(t.vo); vo.add(h.goc); h.tuong = t; h.maTuong = kq.mau.ma;
       } else { // KayKit (kq.hoSo: hồ sơ biết muộn, vd giới của bạn): dựng bằng hàm cũ rồi chuyển phần hình vào vỏ này
         const k = taoKayKit(dv, vaiTro, (kq && kq.hoSo) || hoSo); xoa(k);
@@ -278,7 +280,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
   // TC_D05C0b2: Thủ lĩnh là tướng thật (dt3d_tuong.js): kiểu động tác theo việc; Đi / Chạy tua theo tốc độ thật để chân
   // không trượt (tocChan: ô / giây của động tác ở tướng cao 1 ô, cau_hinh.json banDo.tuongThat);hoạt ảnh theo mức xa gần (muc).
   function capNhatTuong(h, dt) {
-    const dv = h.dv, t = h.tuong, TB = opt.tuongBd;
+    const dv = h.dv, t = h.tuong, TB = h.bd || opt.tuongBd;
     const truoc = h.vo.position.x, truocZ = h.vo.position.z;
     h.vo.position.set(dv.x, diaHinh.doCaoDi(dv.x, dv.z), dv.z);
     const v = dt > 0 ? Math.hypot(dv.x - truoc, dv.z - truocZ) / dt : 0;
@@ -293,7 +295,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     if (h.reo > 0 && !dv.duong.length) { h.reo -= dt; kieu = "mung"; }
     else if (dv.duong.length) {
       kieu = dv.chay ? "chay" : "di";
-      const chan = TB.tocChan(kieu) * t.cao;
+      const chan = t.tocChan ? t.tocChan(kieu) : TB.tocChan(kieu) * t.cao; // TC_D12C2: lính / ngựa tự biết tốc chân
       heSo = chan > 0 ? Math.max(0.6, Math.min(2.2, h.vTb / chan)) : 1;
     } else if (dv.trangThai === "danh") kieu = "danh";
     else kieu = "nghi"; // đứng thả lỏng (bộ không có thì đứng thường)
@@ -324,12 +326,17 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     cam.updateMatrixWorld(); maNhin.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); khoiNhin.setFromProjectionMatrix(maNhin);
     cam.getWorldDirection(huongCam);
     const k = huongCam.y < -1e-3 ? -cam.position.y / huongCam.y : 0, tx = cam.position.x + huongCam.x * k, tz = cam.position.z + huongCam.z * k;
-    const dayDu = opt.tuongBd.muc().dayDu;
-    const xa = ds.map(h => { cauNhin.center.copy(h.vo.position); cauNhin.center.y += 0.8;
-      return { h, trong: h.vo.visible && khoiNhin.intersectsSphere(cauNhin), d: h.dv.laBan ? Math.hypot(h.vo.position.x - tx, h.vo.position.z - tz) : -1 }; })
-      .sort((a, b) => a.d - b.d);
-    let du = 0;
-    for (const x of xa) x.h.muc = !x.trong ? 2 : du++ < dayDu ? 0 : 1;
+    // TC_D12C2: mỗi bộ dựng (tướng / lính) một hạn mức dayDu riêng
+    const nhom = new Map();
+    for (const h of ds) { const bd = h.bd || opt.tuongBd; if (!nhom.has(bd)) nhom.set(bd, []); nhom.get(bd).push(h); }
+    for (const [bd, dsBd] of nhom) {
+      const dayDu = bd ? bd.muc().dayDu : 8;
+      const xa = dsBd.map(h => { cauNhin.center.copy(h.vo.position); cauNhin.center.y += 0.8;
+        return { h, trong: h.vo.visible && khoiNhin.intersectsSphere(cauNhin), d: h.dv.laBan ? Math.hypot(h.vo.position.x - tx, h.vo.position.z - tz) : -1 }; })
+        .sort((a, b) => a.d - b.d);
+      let du = 0;
+      for (const x of xa) x.h.muc = !x.trong ? 2 : du++ < dayDu ? 0 : 1;
+    }
   }
 
   function capNhatMot(h, dt) {
@@ -370,7 +377,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 
   return {
     dsHinh, tao, xoa,
-    capNhat(dt) { if (opt.tuongBd) xepMuc(dt); for (const h of dsHinh) capNhatMot(h, dt); },
+    capNhat(dt) { xepMuc(dt); for (const h of dsHinh) capNhatMot(h, dt); }, // TC_D12C2: cả khi chỉ có lính thật
     reo(h, giay) { h.reo = giay || 2.5; },
     themDongTac(clip) { clipTran = clip; for (const h of dsHinh) if (h.tron) for (const c of clip) if (!h.dt[c.name]) h.dt[c.name] = h.tron.clipAction(c); },
     dien(h, ds, khiDoi, khiXong, huong) {
@@ -385,3 +392,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 //              Đi / Chạy tua theo tốc độ thật; mức hoạt ảnh theo khung hình, tối đa dayDu tướng chạy đủ)
 // 01/12/2026 - BƯỚC: TC_D12C3 (lính tạm: vaiTro = mã loại quân, hoSo.mauLinh / vuKhiLinh (gay | xien | cung | null) / coLinh; taoCung)
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (gậy gỗ taoGay theo chỗ cầm rìu hai tay; h.vuKhiTran cho dien; opt.coNongDan = cỡ nông dân)
+// 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: tao(dv có laLinh, ..., tuong) với kq.bd = dt3d_linh_that.js; tocChan theo hình; mức hoạt ảnh theo từng bộ dựng)

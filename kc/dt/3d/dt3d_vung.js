@@ -309,6 +309,8 @@ export async function vaoThungLung(the) {
   // TC_D12C3: LÍNH của bé: máy chủ sinh ở nhà sinh (cả lúc vắng). Chưa đi lại / đánh (TC_D12C4): vẽ như đơn vị chỉ đọc
   // (không vào lõi, không nhận lệnh), chỗ ở tính vào dân số qua lang.datDanThem. Hình tạm: dt3d_linh.js (thay ở TC_D12C2).
   const linhMinh = new Map(); // id máy chủ -> { d, dv, h }
+  // TC_D12C2: kị binh vẽ chibi (Nhẹ, hoặc hình thật hỏng) thì thêm ngựa khối; hình thật đã có ngựa
+  const nguaKhiChibi = (h, loai, lt) => { if (!laNgua(loai)) return; if (!lt) themNgua(h); else if (lt.then) lt.then(kq => { if (!kq || !kq.glb) themNgua(h); }, () => themNgua(h)); };
   let soLinhVe = 0;
   function nhanLinh(d, moi) {
     if (linhMinh.has(d.id)) return linhMinh.get(d.id);
@@ -316,8 +318,10 @@ export async function vaoThungLung(the) {
     const dv = { laBan: true, laLinh: true, cuaMinh: true, chu: d.chu, vaiTro: d.loai, bienThe: d.bienThe || null, ten: tenLinh(d.loai), x: p.x, z: p.z,
       huongMuon: Math.atan2(cam.camera ? cam.camera.position.x - p.x : 0, cam.camera ? cam.camera.position.z - p.z : 1), duong: [], trangThai: "dung", viec: null,
       mang: { loai: null, so: 0 }, ranh: false, chay: false };
-    const h = boNv.tao(dv, d.loai, hoSoLinh(NV, d.loai, lang.chungLoai, soLinhVe++));
-    if (laNgua(d.loai)) themNgua(h);
+    // TC_D12C2: đồ hoạ Đầy đủ = lính người thật (the.linhBan -> dt3d_linh_that.js); Nhẹ / không có hình = chibi KayKit
+    const lt = the.linhBan ? the.linhBan(d.loai, be.thoiKy) : undefined;
+    const h = boNv.tao(dv, d.loai, hoSoLinh(NV, d.loai, lang.chungLoai, soLinhVe++), lt);
+    nguaKhiChibi(h, d.loai, lt);
     if (moi) boNv.reo(h, 2);
     const b = { d, dv, h };
     linhMinh.set(d.id, b);
@@ -371,9 +375,11 @@ export async function vaoThungLung(the) {
       x: d.x, z: d.z, huongMuon: 0, duong: [], trangThai: "dung", viec: null, mang: { loai: null, so: 0 }, ranh: false, chay: false };
     // TC_D05C0b2: Thủ lĩnh bạn = tướng thật của sổ tướng (chế độ Nhẹ: KayKit đúng giới); chưa biết hồ sơ / chưa có file thì CHƯA HIỆN
     const tuong = laTl && the.tuongBan ? hoSoTlBan(d.chu, cl).then(hs => Promise.resolve(the.tuongBan(hs)).then(kq => kq || { hoSo: NV.chuanHoa({ chungLoai: hs.chungLoai, gioi: hs.gioi }) })) : undefined;
+    // TC_D12C2: lính của bạn: hình theo thời kỳ của chủ (biết qua kc_dt_thu_linh_vung)
+    const linh = laLinh && the.linhBan ? hoSoTlBan(d.chu, cl).then(hs => the.linhBan(d.loai, hs.thoiKy)) : undefined;
     const h = boNv.tao(dv, laTl ? "thu_linh" : laLinh ? d.loai : "nong_dan", laTl ? NV.chuanHoa({ chungLoai: cl, gioi: hoSoTl(d.chu, cl).gioi })
-      : laLinh ? hoSoLinh(NV, d.loai, cl, soNdBan++) : NV.hoSoNongDan(cl, soNdBan++), tuong);
-    if (laLinh && laNgua(d.loai)) themNgua(h);
+      : laLinh ? hoSoLinh(NV, d.loai, cl, soNdBan++) : NV.hoSoNongDan(cl, soNdBan++), tuong || linh);
+    if (laLinh) nguaKhiChibi(h, d.loai, linh);
     h.vo.visible = false;
     return { d, dv, h };
   }
@@ -1267,3 +1273,4 @@ export async function vaoThungLung(the) {
 // 26/11/2026 - BƯỚC: TC_D06D6 (menu Xây chỉ biểu tượng; chạm 1 lần xem trước ở ô trái: hình + tài nguyên cần + chỉ số; chạm lại mới chọn chỗ)
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (Thủ lĩnh bé + bạn là tướng thật: the.tuongBe / the.tuongBan; RPC thuLinhVung -> giới / đời bạn;
 //              thuLinhCua, hoSoBan cho trận công trình + tải nền; moc.ban có tuong / cho / kieu / gioi)
+// 01/12/2026 - BƯỚC: TC_D12C2 (lính của bé + bạn: the.linhBan -> lính người thật theo thời kỳ chủ; chibi + ngựa khối khi Nhẹ / hình hỏng)
