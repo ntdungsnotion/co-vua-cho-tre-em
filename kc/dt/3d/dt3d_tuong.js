@@ -168,6 +168,17 @@ export function taoBoTuong(ctx, dongTac) {
     }
     const clip = boNhoClip.get(glb);
     if (hoSo.theCuoi && !clip.Cuoi) clip.Cuoi = theCuoi(goc, hoSo.theCuoi);
+    // 02/12/2026 (người dùng: "kỵ binh đánh, lính cần cầm thương đâm"): CuoiDanh = nửa trên của động tác đánh (vd DamGiao)
+    // + hông, chân của thế ngồi Cuoi (người vẫn ngồi yên trên yên)
+    //   Ngồi yên cũng cầm thương ở thế thủ = khung đầu của động tác đánh (cùng một cách cầm, nên một góc gắn thương đúng cả hai)
+    if (clip.Cuoi && hoSo.cuoiDanh && clip[hoSo.cuoiDanh] && !clip.CuoiDanh) {
+      const duoi = /(Hips|UpLeg|Leg|Foot|ToeBase|Toe_End)$/, tenX = t => t.name.split(".")[0];
+      const tren = clip[hoSo.cuoiDanh].tracks.filter(t => !duoi.test(tenX(t)));
+      const coTren = new Set(tren.map(t => t.name)), chan = clip.Cuoi.tracks.filter(t => !coTren.has(t.name));
+      clip.CuoiDanh = new THREE.AnimationClip("CuoiDanh", clip[hoSo.cuoiDanh].duration, [...tren, ...chan]);
+      const dau = tren.map(t => { const n = t.getValueSize(); return new t.constructor(t.name, [0], Array.from(t.values.slice(0, n))); });
+      clip.Cuoi = new THREE.AnimationClip("Cuoi", clip.Cuoi.duration, [...dau, ...chan]);
+    }
     if (clip.DungTay && !hoSo.bangRieng) bang.nghi = { clip: "DungTay", lap: true };
     if (hoSo.dungTran && clip[hoSo.dungTran]) bang.dung = { clip: hoSo.dungTran, lap: true };
     const tron = new THREE.AnimationMixer(goc), dt = {};
@@ -191,7 +202,9 @@ export function taoBoTuong(ctx, dongTac) {
       if (f) f();
     });
     dien("dung");
-    return { vo, goc, cao, vlPhatSang, dien, capNhat(d) { tron.update(d); }, dangDien: () => kieuDang };
+    // doDai(kieu): giây của động tác kiểu đó (02/12/2026: lính đánh chờ hết động tác mới nhát mới — CungBan 5 giây)
+    const doDai = kieu => { const k = bang[kieu]; const c = k && clip[k.clip]; return c ? c.duration / (k.toc || 1) : 0; };
+    return { vo, goc, cao, vlPhatSang, dien, doDai, capNhat(d) { tron.update(d); }, dangDien: () => kieuDang };
   }
   return { tao };
 }
@@ -199,3 +212,4 @@ export function taoBoTuong(ctx, dongTac) {
 // 25/11/2026 - BƯỚC: TC_D05C0a (KIEU_TOC -> BO_DONG_TAC chọn theo dongTac.bo của mẫu tướng, không theo tộc)
 // 25/11/2026 - BƯỚC: TC_D05C0b1 (kiểu di / chay: động tác Walking / Running mới trong dong_tac_tuong.glb)
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật dùng chung: hoSo.bangRieng = bảng kiểu -> động tác của sổ lính; hoSo.theCuoi = thế ngồi ngựa dựng bằng mã)
+// 02/12/2026 06:xx - BƯỚC: TC_D12C2 (hoSo.cuoiDanh: CuoiDanh = nửa trên động tác đánh + chân thế ngồi, Cuoi = thế thủ khung đầu; doDai(kieu))
