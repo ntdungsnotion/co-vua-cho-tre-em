@@ -308,7 +308,9 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     else kieu = "nghi"; // đứng thả lỏng (bộ không có thì đứng thường)
     if (h.dien) kieu = h.kieu; // trang thử đang diễn động tác trận của tướng (nút ⚔️, dt3d_thu.js): giữ nguyên
     else if (kieu === "danh") { // Thủ lĩnh bạn đánh quái: mỗi NHIP_DANH giây một nhát (quái chớp cùng nhịp)
-      if (h.kieu !== "danh" || (h.danhCon -= dt) <= 0) { t.dien("chem"); h.danhCon = NHIP_DANH; }
+      if (h.kieu !== "danh" || (h.danhCon -= dt) <= 0) { // lính: chờ hết động tác (cung bắn 5 giây) mới nhát mới
+        t.dien("chem"); h.danhCon = dv.laLinh && t.doDai ? Math.max(NHIP_DANH, t.doDai("chem")) : NHIP_DANH;
+      }
     } else if (kieu !== h.kieu) t.dien(kieu);
     h.kieu = kieu;
     // mức hoạt ảnh: 0 gần = mỗi khung; 1 vừa = 1/3 khung; 2 xa / ngoài khung / bị ẩn = dừng
@@ -417,3 +419,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: tao(dv có laLinh, ..., tuong) với kq.bd = dt3d_linh_that.js; tocChan theo hình; mức hoạt ảnh theo từng bộ dựng)
 // 02/12/2026 05:xx - BƯỚC: TC_D12C2 (sửa sau khi người dùng xem: cung chibi cầm đúng giữa cánh cung; kị binh chibi gọi h.sauCapNhat, người cưỡi Idle khi đi)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (catKhung: lính / nông dân ngoài màn hình ẩn h.goc, KayKit khỏi tua; đo 240/400/800 lính)
+// 02/12/2026 06:xx - BƯỚC: TC_D12C2 (lính đánh: chờ hết động tác đánh mới nhát mới)

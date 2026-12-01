@@ -93,6 +93,67 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     xuong.add(vatTheGioi);
   }
 
+  // ---- vũ khí BÁM HAI TAY (02/12/2026, người dùng: "cung phải để dọc, dây cung kéo vào trong lòng lính"; "kỵ binh đánh,
+  // lính cần cầm thương đâm"): gắn cứng vào một xương tay thì cổ tay xoay theo động tác làm vũ khí lệch. Thay vào đó mỗi lần
+  // tua động tác đặt lại vũ khí theo vị trí hai lòng bàn tay (trong hệ toạ độ người, gốc người đã co theo cỡ):
+  //   huong "tay_kia": giáo / thương nằm trên đường từ tay cầm tới tay kia (như cầm lưỡi lê hai tay)
+  //   cung: thân cung luôn DỌC ở tay cầm cung, mặt cong quay theo hướng ngắm (ngực -> tay cầm cung, nằm ngang);
+  //         dây cung: giữa dây bám tay kéo khi tay ấy ở sau thân cung (đang giương) + mũi tên; không thì dây thẳng.
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), qA = new THREE.Quaternion(), mA = new THREE.Matrix4(), TRUC_Y = new THREE.Vector3(0, 1, 0);
+  function tim(goc, ten) { return goc.getObjectByName("mixamorig" + ten) || goc.getObjectByName("mixamorig:" + ten); }
+  function long(goc, ben, ra) { // lòng bàn tay (giữa cổ tay và gốc ngón giữa), toạ độ trong goc
+    const a = tim(goc, ben + "Hand"), b = tim(goc, ben + "HandMiddle1");
+    (b || a).updateWorldMatrix(true, false);
+    a.getWorldPosition(ra); if (b) ra.add(b.getWorldPosition(vC)).multiplyScalar(0.5);
+    return goc.worldToLocal(ra);
+  }
+  function ganHaiTay(nguoi, vk) {
+    const goc = nguoi.goc, s = goc.scale.x || 1, benCam = vk.tay === "trai" ? "Left" : "Right", benKia = benCam === "Left" ? "Right" : "Left";
+    if (!tim(goc, benCam + "Hand") || !tim(goc, benKia + "Hand")) return null;
+    const pCam = new THREE.Vector3(), pKia = new THREE.Vector3(), huong = new THREE.Vector3(0, 0, 1);
+    let vat, capNhat;
+    if (vk.dung === "cung") {
+      const L = vk.dai || 0.62, d = L * 0.13, vl = vlMau(vk.mau || "#8a5a2b");
+      vat = new THREE.Group();
+      const cong = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -L / 2, -d), new THREE.Vector3(0, 0, d), new THREE.Vector3(0, L / 2, -d));
+      vat.add(new THREE.Mesh(new THREE.TubeGeometry(cong, 12, L * 0.022, 5), vl));
+      const day = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, L / 2, -d), new THREE.Vector3(0, 0, -d), new THREE.Vector3(0, -L / 2, -d)]);
+      vat.add(new THREE.Line(day, new THREE.LineBasicMaterial({ color: "#efe6cf" })));
+      const ten = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: "#5a3a1c" }));
+      vat.add(ten);
+      const pDay = day.attributes.position, pTen = ten.geometry.attributes.position, nguc = new THREE.Vector3();
+      capNhat = () => {
+        long(goc, benCam, pCam); long(goc, benKia, pKia);
+        const ng = tim(goc, "Spine2"); ng.updateWorldMatrix(true, false); goc.worldToLocal(ng.getWorldPosition(nguc));
+        vA.subVectors(pCam, nguc).setY(0);
+        if (vA.lengthSq() * s * s > 0.0025) huong.copy(vA.normalize()); // tay cầm cung đưa ra xa ngực: hướng ngắm
+        vat.position.copy(pCam);
+        mA.makeBasis(vB.crossVectors(TRUC_Y, huong).normalize(), TRUC_Y, huong); vat.quaternion.setFromRotationMatrix(mA);
+        // tay kéo trong hệ của cung (đơn vị thế giới)
+        vC.subVectors(pKia, pCam).multiplyScalar(s).applyQuaternion(qA.copy(vat.quaternion).invert());
+        const keo = vC.z < -d * 0.3 && vC.z > -L * 0.9 && Math.abs(vC.y) < L * 0.3 && Math.abs(vC.x) < L * 0.3;
+        if (keo) pDay.setXYZ(1, vC.x, vC.y, vC.z); else pDay.setXYZ(1, 0, 0, -d);
+        pDay.needsUpdate = true;
+        ten.visible = keo;
+        if (keo) { pTen.setXYZ(0, vC.x, vC.y, vC.z); pTen.setXYZ(1, 0, 0, d + L * 0.12); pTen.needsUpdate = true; }
+      };
+    } else {
+      vat = dungVuKhi(Object.assign({}, vk, { xoay: [0, 0, 0] }));
+      if (!vat) return null;
+      capNhat = () => {
+        long(goc, benCam, pCam); long(goc, benKia, pKia);
+        vA.subVectors(pKia, pCam);
+        if (vA.lengthSq() * s * s > 0.0025) huong.copy(vA.normalize()); // hai tay quá gần: giữ hướng cũ
+        vat.position.copy(pCam); vat.quaternion.setFromUnitVectors(TRUC_Y, huong);
+      };
+    }
+    vat.scale.setScalar(1 / s); // vật dựng theo ô thế giới, người đã co
+    vat.traverse(c => { if (c.isMesh) { c.castShadow = !nhe; c.frustumCulled = false; } else if (c.isLine) c.frustumCulled = false; });
+    goc.add(vat);
+    capNhat();
+    return capNhat;
+  }
+
   // ---- ngựa: mỗi con một bản sao xương + bộ trộn động tác riêng
   function dungNgua(cfg) {
     const g = daCo.get(cfg.tep);
@@ -120,10 +181,14 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
   // ---- dựng một lính
   function tao(glb, m) {
     const l = m.l, bang = {};
-    for (const [kieu, clip] of Object.entries(so.bo[l.bo] || {})) bang[kieu] = clip === "@cuoi" ? { clip: "Cuoi", lap: true } : { clip, lap: LAP.has(kieu) };
-    const nguoi = boTuong.tao(glb, { bangRieng: bang, theCuoi: m.ngua ? (m.ngua.theCuoi || true) : false }, l.cao || 0.95);
+    for (const [kieu, clip] of Object.entries(so.bo[l.bo] || {}))
+      bang[kieu] = clip === "@cuoi" ? { clip: "Cuoi", lap: true } : clip === "@cuoiDanh" ? { clip: "CuoiDanh", lap: false } : { clip, lap: LAP.has(kieu) };
+    const nguoi = boTuong.tao(glb, { bangRieng: bang, theCuoi: m.ngua ? (m.ngua.theCuoi || true) : false, cuoiDanh: l.cuoiDanh }, l.cao || 0.95);
     ctx.canh.remove(nguoi.vo);
-    if (m.vk) { const v = dungVuKhi(m.vk); if (v) ganTay(nguoi.goc, m.vk.tay === "trai" ? "LeftHand" : "RightHand", v); }
+    if (m.vk && (m.vk.dung === "cung" || m.vk.huong === "tay_kia")) { // bám hai tay, đặt lại sau mỗi lần tua động tác
+      const theoTay = ganHaiTay(nguoi, m.vk);
+      if (theoTay) { const cn = nguoi.capNhat; nguoi.capNhat = d => { cn(d); theoTay(); }; }
+    } else if (m.vk) { const v = dungVuKhi(m.vk); if (v) ganTay(nguoi.goc, m.vk.tay === "trai" ? "LeftHand" : "RightHand", v); }
     if (!m.ngua) return Object.assign(nguoi, { tocChan: k => (k === "chay" ? S.tocChay : S.tocDi) * nguoi.cao });
     // kị binh: ngựa + người trên yên
     const vo = new THREE.Group(), ngua = dungNgua(m.ngua);
@@ -132,8 +197,9 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     nguoi.vo.position.set(yen[0], yen[1], yen[2]); vo.add(nguoi.vo);
     return {
       vo, goc: nguoi.goc, cao: nguoi.cao + yen[1],
-      dien(kieu, khiXong) { ngua.dien(kieu); nguoi.dien("dung"); if (khiXong) setTimeout(khiXong, 600); },
-      capNhat(d) { ngua.capNhat(d); nguoi.capNhat(d); },
+      // đánh: ngựa đứng / đi tiếp, người ngồi đâm thương (CuoiDanh); kiểu khác người ngồi yên
+      dien(kieu, khiXong) { ngua.dien(kieu === "chem" ? "dung" : kieu); nguoi.dien(kieu === "chem" ? "chem" : "dung"); if (khiXong) setTimeout(khiXong, 600); },
+      capNhat(d) { ngua.capNhat(d); nguoi.capNhat(d); }, doDai: k => nguoi.doDai(k),
       tocChan: k => (k === "chay" ? S.tocNguaPhi : S.tocNguaDi) * (m.ngua.dai || 1.25)
     };
   }
@@ -147,3 +213,4 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
   return lt;
 }
 // 01/12/2026 - BƯỚC: TC_D12C2 (tạo mới)
+// 02/12/2026 06:xx - BƯỚC: TC_D12C2 (vũ khí bám hai tay: giáo huong tay_kia, cung dọc + dây kéo theo tay kia + mũi tên; kị binh đánh = người đâm thương, ngựa đứng)
