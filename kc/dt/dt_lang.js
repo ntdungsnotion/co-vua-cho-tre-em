@@ -110,6 +110,9 @@
   // Chỗ ở công trình loại này cho (Lều trại 5, Nhà ở 3); loại đơn vị chiếm chỗ ở (danSo.tinh: nông dân, lính sau)
   const choOCt = (chFull, loai) => ((chFull && chFull.congTrinh && chFull.congTrinh[loai]) || {}).choO || 0;
   const chiemCho = (chFull, vaiTro) => ((chFull && chFull.danSo && chFull.danSo.tinh) || ["nong_dan"]).includes(vaiTro);
+  // TC_D12C3: chỗ ở MỘT đơn vị chiếm (nông dân 1; lính quan.loai.*.choO: kị 2, xe 3; loại không trong danSo.tinh: 0) - dt_nha_sinh.js choODv
+  const choODv = (chFull, vaiTro) => (!chiemCho(chFull, vaiTro) ? 0
+    : (chFull && chFull.quan && chFull.quan.loai && chFull.quan.loai[vaiTro] && typeof chFull.quan.loai[vaiTro].choO === "number") ? chFull.quan.loai[vaiTro].choO : 1);
   // TC_D03B2: RUỘNG (mẫu congTrinh.ruong.ruong). Giai đoạn một ruộng đã xong ở giờ t (ms), ct = { trongLuc, gatLuc }:
   // "mam" lúa đang lớn | "chin" gặt được | "bai" gặt hết, chờ trồng lại | "co" bãi quá coSauGiay giây: mất ruộng.
   // Dùng chung lõi + máy chủ giả; SQL y hệt (kc_dt_giai_doan_ruong).
@@ -892,7 +895,9 @@
       return s;
     }
     // TC_D03B1: dân số (đơn vị chiếm chỗ ở: nông dân) / chỗ ở (công trình đã xong của bé: Lều 5 + Nhà ở 3 mỗi nhà)
-    const danSo = () => donVi.filter(d => chiemCho(CHF, d.vaiTro)).length;
+    // TC_D12C3: + lính của bé (vẽ riêng, không vào lõi: dt3d_vung.js datDanThem) theo chỗ ở từng loại
+    let danThem = null;
+    const danSo = () => donVi.reduce((s, d) => s + choODv(CHF, d.vaiTro), 0) + (danThem ? danThem() : 0);
     function choO() {
       let s = 0;
       for (const c of congTrinh) if (dungDuoc(c)) s += choOCt(CHF, c.loai);
@@ -966,13 +971,13 @@
       tuaNhanh(ms) { lechGio += ms; xuLyHen(); },
       get chungLoai() { return chungLoai; }, datChungLoai(cl) { if (CH.sucMang[cl] != null) chungLoai = cl; }, sucMang,
       nghe(f) { nghe.push(f); },
-      themDonVi, boDonVi, dungDanh, thoiDanh, lenhDi, giaoViec, lenhCat, capNhat, xuLyHen, nguonGanNhat, nguonSatBen, coKe, dangSong, sucChua, danSo, choO,
+      themDonVi, boDonVi, dungDanh, thoiDanh, lenhDi, giaoViec, lenhCat, capNhat, xuLyHen, nguonGanNhat, nguonSatBen, coKe, dangSong, sucChua, danSo, choO, datDanThem: f => { danThem = f || null; },
       duocXay, conLam, tocDoXay: (ct, n) => tocDoXay(CHF, ct, n),
       nguonTaiO: (x, y) => nguonO.get(chiSo(x, y)) || null
     };
   }
 
-  goc.KC_DT_LANG = { taoLang, taoNgauNhien, chonCo, GIO_MS, tocDoXay, duocXay, conLam, sucChuaCt, nhanCat, choOCt, chiemCho, mauRuong, giaiDoanRuong, sanLuongRuong };
+  goc.KC_DT_LANG = { taoLang, taoNgauNhien, chonCo, GIO_MS, tocDoXay, duocXay, conLam, sucChuaCt, nhanCat, choOCt, chiemCho, choODv, mauRuong, giaiDoanRuong, sanLuongRuong };
 })(typeof window !== "undefined" ? window : globalThis);
 // 28/10/2026 19:05 - BƯỚC: TC_D03B2; 04/11/2026 23:xx - TC_D06C2b (boDonVi, dungDanh / thoiDanh: nông dân đánh quái)
 // 05/11/2026 - BƯỚC: TC_D06C2d (boO: trả ô công trình bị phá hủy về đất trống)

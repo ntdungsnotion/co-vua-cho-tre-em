@@ -212,8 +212,17 @@
     chua_leu: () => "Chưa có Lều trại.",
     // TC_D03B2: trồng lại ruộng trên bãi đã gặt
     chua_gat: () => "Ruộng chưa gặt xong.",
-    het_bai: () => "Bãi đã thành cỏ."
+    het_bai: () => "Bãi đã thành cỏ.",
+    // TC_D12C3: nhà sinh lính (giọng chuyên nghiệp: lý do + số)
+    chua_mo: ten => "Chưa mở" + (TEN_TK[ten] ? " (từ " + TEN_TK[ten] + ")" : ten ? " (" + ten + ")" : "") + ".",
+    can_co: ten => "Cần " + (ten || "nhà khác") + " trước.",
+    khong_sinh: () => "Nhà này không sinh loại quân đó.",
+    hong: () => "Công trình đã sụp rồi.",
+    khong_hang: () => "Hàng sinh trống.",
+    o_tap_hop: () => "Chỗ này không đặt cờ tập hợp được.",
+    chua_xong: () => "Nhà chưa dựng xong."
   };
+  const TEN_TK = { do_da: "Đồ đá", do_dong: "Đồ đồng", do_sat: "Đồ sắt", de_quoc: "Đế quốc" }; // TC_D12C3
   function oXayDuoc(the, x, y) {
     const l = the.lang;
     const khong = (ma, ten) => ({ duoc: false, ma, lyDo: LY_DO[ma](ten) });
