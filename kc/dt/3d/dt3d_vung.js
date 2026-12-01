@@ -68,13 +68,15 @@
 // ================================================================
 import { taoVeSuong } from "./dt3d_suong_mu.js";
 import { taoSoiDat, taoVeLanhDia } from "./dt3d_o_xay.js";
+import { hoSoLinh, themNgua, laNgua, taoCoTapHop, taoBangNhaSinh } from "./dt3d_linh.js"; // TC_D12C3
 
 const BD = window.KC_DT_BAN_DO, MC = window.KC_DT_MAY_CHU, NV = window.KC_NV, KC_LANG = window.KC_DT_LANG;
 const VIEC_DAU = ["cay", "cay", "bui_trai_cay"]; // nông dân vừa ra: 2 người chặt cây, 1 người hái trái cây
 // Menu "🔨 Xây" (TC_D02C): thứ tự nút, biểu tượng. TC_D03B1: 4 kho riêng + Nhà ở
 const MENU_XAY = [["tuong", "🧱"], ["cong", "🚪"], ["thap_canh", "🗼"], ["tru_ten", "🏹"], ["nha_o", "🏠"], ["ruong", "🌾"], // TC_D06C2g: + Trụ tên
   ["kho_go", "📦🪵"], ["kho_da", "📦🪨"], ["kho_vang", "📦🟡"], ["vua_luong_thuc", "📦🍖"], // 23/11/2026 KC_03C2: kho vàng mỏ 🟡
-  ["choi_hai_luom", "🧺"], ["choi_mo", "⛏️"]]; // TC_D03B2: + Ruộng; TC_D03C: + 2 chòi
+  ["choi_hai_luom", "🧺"], ["choi_mo", "⛏️"], // TC_D03B2: + Ruộng; TC_D03C: + 2 chòi
+  ["trai_bo_binh", "🛡️"], ["bai_tap_ban", "🎯"], ["chuong_ngua", "🐎"], ["tram_xa", "⚕️"], ["xuong_cong_thanh", "⚙️"]]; // TC_D12C3: nhà sinh lính
 const LA_KHO = { kho_go: "go", kho_da: "da", kho_vang: "vang", vua_luong_thuc: "luong_thuc" }; // kho -> loại tài nguyên chứa
 const LA_CHOI = { choi_hai_luom: "🧺", choi_mo: "⛏️" }; // TC_D03C: chòi = chỗ cất (congTrinh.*.cat), không thêm sức chứa
 
@@ -83,6 +85,11 @@ export async function vaoThungLung(the) {
   const CB = cauHinh.banDo, CT = cauHinh.congTrinh, W = banDo.rong, H = banDo.cao;
   const ten = be.ten, tenChuan = String(ten).trim().toLowerCase();
   const R = CT.leu.rong, S = CT.leu.sau;
+  // TC_D12C3: nhà sinh lính + lính (dt_nha_sinh.js; cấu hình quan.loai.*)
+  const NS = window.KC_DT_NHA_SINH;
+  const laQuan = l => !!(cauHinh.quan && cauHinh.quan.loai && cauHinh.quan.loai[l]);
+  const laNhaSinhL = l => !!NS && NS.laNhaSinh(cauHinh, l);
+  const tenLinh = l => { const L = (cauHinh.quan && cauHinh.quan.loai[l]) || {}; return (L.tenThoiKy && L.tenThoiKy[be.thoiKy || "do_da"]) || L.ten || l; };
   // Phá hủy công trình của mình (Codex TC_D06C1; TC_D06C2d: máy chủ ghi nhận trước, bạn khác thấy mất, tải lại không hiện lại).
   // Máy chủ xoá ngay (không hoàn tài nguyên); máy bé cho công trình sụp dần PHA_HUY_GIAY giây rồi mới bỏ.
   // TC_D06C7c: phá được cả Lều trại của mình (dời làng): bỏ Lều ngay khỏi làng (nút 🏕️ Dựng lều hiện lại, chỗ cất / sức chứa / chỗ ở
@@ -97,6 +104,7 @@ export async function vaoThungLung(the) {
     if (!kq.ok) { baoGoiY("❌ " + kq.lyDo); return false; }
     ct.phaHuyLuc = lang.bayGio();
     if (ct === leuBe) { leuBe = null; leuMo = false; hang = kq.hang || null; nhanKho(kq.kho); }
+    else if (kq.kho && ct.hangSinh) { nhanKho(kq.kho); ct.hangSinh = null; } // TC_D12C3: lính đang chờ sinh được hoàn
     setTimeout(() => { if (lang.congTrinh.includes(ct)) lang.boCongTrinh(ct); capNhatNut(); }, PHA_HUY_GIAY * 1000);
     return true;
   };
@@ -194,7 +202,8 @@ export async function vaoThungLung(the) {
     const ct = lang.themCongTrinh(Object.assign({ id: c.id, chu: c.chu, cuaMinh: c.chu === tenChuan, loai: c.loai, x: c.x, y: c.y, rong: c.rong, sau: c.sau, xong: !!c.xongLuc,
       giayXay: (CT[c.loai] || CT.leu).giayXay, cap: c.cap || 1, tienDo: Number.isFinite(c.tienDo) ? c.tienDo : 0, xayLuc: c.xayLuc }, // TC_D03A: tiến độ máy chủ giữ
       c.loai === "ruong" && Number.isFinite(c.trongLuc) ? ruongMc(c) : {}, // TC_D03B2: lúa theo máy chủ
-      truMc(c))); // TC_D06C2g: máu, đống gạch, câu của trụ
+      truMc(c), // TC_D06C2g: máu, đống gạch, câu của trụ
+      laNhaSinhL(c.loai) ? { hangSinh: c.hangSinh || null, tapHop: c.tapHop || null } : {})); // TC_D12C3
     if (c.chu !== tenChuan) ctBan.set(c.id, ct);
     else if (c.loai === "leu") leuBe = ct;
     apHong(ct); // TC_D06C7b: rào đã sụp không tính lãnh địa
@@ -228,6 +237,10 @@ export async function vaoThungLung(the) {
   function dongBoCongTrinh(ds) {
     const con = new Set(), conMinh = new Set();
     for (const c of ds || []) {
+      if (c.chu === tenChuan && laNhaSinhL(c.loai)) { // TC_D12C3: hàng sinh + ⛳ theo máy chủ (vừa đổi ở máy này thì chờ một lúc)
+        const ct = lang.congTrinh.find(x => x.id === c.id);
+        if (ct && Date.now() - (ct.hangDoiLuc || 0) > 2500) { ct.hangSinh = c.hangSinh || null; ct.tapHop = c.tapHop || null; }
+      }
       if (c.chu === tenChuan && CT[c.loai] && (CT[c.loai].tru || (CT[c.loai].danh && (c.hongLuc != null || c.mau != null || c.soCau != null)))) { // TC_D06C7d: + số câu riêng
         // TC_D06C2g: trụ của mình: máu / đống gạch / câu theo máy chủ; TC_D06C7b: công trình của mình bị bé khác đánh (máu, đống gạch)
         conMinh.add(c.id);
@@ -293,6 +306,38 @@ export async function vaoThungLung(the) {
   }
   for (const d of vao.donVi) if (d.loai === "nong_dan") nhanNongDan(d);
 
+  // TC_D12C3: LÍNH của bé: máy chủ sinh ở nhà sinh (cả lúc vắng). Chưa đi lại / đánh (TC_D12C4): vẽ như đơn vị chỉ đọc
+  // (không vào lõi, không nhận lệnh), chỗ ở tính vào dân số qua lang.datDanThem. Hình tạm: dt3d_linh.js (thay ở TC_D12C2).
+  const linhMinh = new Map(); // id máy chủ -> { d, dv, h }
+  let soLinhVe = 0;
+  function nhanLinh(d, moi) {
+    if (linhMinh.has(d.id)) return linhMinh.get(d.id);
+    const p = viTriCua(d);
+    const dv = { laBan: true, laLinh: true, cuaMinh: true, chu: d.chu, vaiTro: d.loai, bienThe: d.bienThe || null, ten: tenLinh(d.loai), x: p.x, z: p.z,
+      huongMuon: Math.atan2(cam.camera ? cam.camera.position.x - p.x : 0, cam.camera ? cam.camera.position.z - p.z : 1), duong: [], trangThai: "dung", viec: null,
+      mang: { loai: null, so: 0 }, ranh: false, chay: false };
+    const h = boNv.tao(dv, d.loai, hoSoLinh(NV, d.loai, lang.chungLoai, soLinhVe++));
+    if (laNgua(d.loai)) themNgua(h);
+    if (moi) boNv.reo(h, 2);
+    const b = { d, dv, h };
+    linhMinh.set(d.id, b);
+    return b;
+  }
+  for (const d of vao.donVi) if (laQuan(d.loai)) nhanLinh(d, false);
+  if (lang.datDanThem) lang.datDanThem(() => { let n = 0; for (const b of linhMinh.values()) n += KC_LANG.choODv(cauHinh, b.d.loai); return n; });
+  function dongBoLinh(ds) {
+    if (!Array.isArray(ds)) return;
+    const con = new Set(), moi = {};
+    for (const d of ds) {
+      if (d.chu !== tenChuan || !laQuan(d.loai)) continue;
+      con.add(d.id);
+      if (!linhMinh.has(d.id)) { nhanLinh(d, true); moi[d.loai] = (moi[d.loai] || 0) + 1; }
+    }
+    for (const [id, b] of linhMinh) if (!con.has(id)) { boNv.xoa(b.h); linhMinh.delete(id); }
+    const ten2 = Object.keys(moi).map(l => "+" + moi[l] + " " + ((cauHinh.quan.loai[l] || {}).bieuTuong || "") + " " + tenLinh(l));
+    if (ten2.length) { baoGoiY(ten2.join(" · ") + " · 👥 " + lang.danSo() + "/" + lang.choO() + "."); capNhatNut(); }
+  }
+
   // ---------------- Bạn trong thung lũng (TC_D02B3b) ----------------
   // Quân bạn KHÔNG vào lõi (không soi sương của mình, không chắn đường, không nhận lệnh): mỗi người
   // một "đơn vị đọc" cho bộ vẽ nhân vật, vị trí tính lại mỗi khung từ lệnh cuối máy chủ trả.
@@ -321,12 +366,14 @@ export async function vaoThungLung(the) {
     return new Promise(ok => setTimeout(ok, doi)).then(() => (tlVung.has(String(chu).toLowerCase()) ? null : hoiThuLinh())).then(() => hoSoTl(chu, cl));
   }
   function themBan(d) {
-    const laTl = d.loai === "thu_linh", cl = d.chungLoai || "nhan";
-    const dv = { laBan: true, chu: d.chu, vaiTro: d.loai, ten: (laTl ? "Thủ lĩnh" : "Nông dân") + " của " + d.chu,
+    const laTl = d.loai === "thu_linh", cl = d.chungLoai || "nhan", laLinh = laQuan(d.loai); // TC_D12C3: lính của bạn
+    const dv = { laBan: true, laLinh, chu: d.chu, vaiTro: d.loai, bienThe: d.bienThe || null, ten: (laTl ? "Thủ lĩnh" : laLinh ? tenLinh(d.loai) : "Nông dân") + " của " + d.chu,
       x: d.x, z: d.z, huongMuon: 0, duong: [], trangThai: "dung", viec: null, mang: { loai: null, so: 0 }, ranh: false, chay: false };
     // TC_D05C0b2: Thủ lĩnh bạn = tướng thật của sổ tướng (chế độ Nhẹ: KayKit đúng giới); chưa biết hồ sơ / chưa có file thì CHƯA HIỆN
     const tuong = laTl && the.tuongBan ? hoSoTlBan(d.chu, cl).then(hs => Promise.resolve(the.tuongBan(hs)).then(kq => kq || { hoSo: NV.chuanHoa({ chungLoai: hs.chungLoai, gioi: hs.gioi }) })) : undefined;
-    const h = boNv.tao(dv, laTl ? "thu_linh" : "nong_dan", laTl ? NV.chuanHoa({ chungLoai: cl, gioi: hoSoTl(d.chu, cl).gioi }) : NV.hoSoNongDan(cl, soNdBan++), tuong);
+    const h = boNv.tao(dv, laTl ? "thu_linh" : laLinh ? d.loai : "nong_dan", laTl ? NV.chuanHoa({ chungLoai: cl, gioi: hoSoTl(d.chu, cl).gioi })
+      : laLinh ? hoSoLinh(NV, d.loai, cl, soNdBan++) : NV.hoSoNongDan(cl, soNdBan++), tuong);
+    if (laLinh && laNgua(d.loai)) themNgua(h);
     h.vo.visible = false;
     return { d, dv, h };
   }
@@ -425,6 +472,7 @@ export async function vaoThungLung(the) {
   // TC_D03B1: nông dân Lều trại vừa sinh (máy chủ tạo theo giờ máy chủ) -> thêm vào làng, đứng chờ việc (dấu "!")
   function dongBoMinh(q) {
     if (q.hang !== undefined) hang = q.hang;
+    dongBoLinh(q.donVi); // TC_D12C3
     if (!leuDaNhan) return; // lều vừa xong: nông dân đầu tiên nhận qua leuXong (giao việc đầu)
     let moi = 0;
     for (const d of q.donVi || []) {
@@ -486,6 +534,20 @@ export async function vaoThungLung(the) {
   const TTR = window.KC_DT_TRU_TRAN;
   const soCauMoi = loai => (TTR && TTR.danhDuoc(cauHinh, loai) ? { soCau: TTR.coSan(cauHinh) } : null);
   const cuaMinh = loai => lang.congTrinh.filter(c => c.cuaMinh !== false && c.loai === loai);
+  // TC_D12C3: giới hạn số nhà theo thời kỳ (mảng) + nhà chưa mở (thời kỳ) / cần nhà khác trước (dt_nha_sinh.js, máy chủ kiểm y hệt)
+  const ghCua = m => (NS ? NS.gioiHan(m, be.thoiKy) : typeof m.gioiHan === "number" && m.gioiHan > 0 ? m.gioiHan : null);
+  const mocCua = loai => (NS ? NS.mocNha(cauHinh, loai, be.thoiKy, l => cuaMinh(l).some(c => c.xong)) : null);
+  const khoaNgan = moc => "🔒 " + (moc.ma === "can_co" ? "cần " + ((CT[moc.can] || {}).ten || "") : "từ " + ((BD.TEN_TK || {})[moc.moTu] || moc.moTu));
+  const loiMoc = moc => (moc.ma === "can_co" ? BD.LY_DO.can_co((CT[moc.can] || {}).ten) : BD.LY_DO.chua_mo(moc.moTu));
+  const bangNs = taoBangNhaSinh({ mayChu, ten, lang, cauHinh, be, baoGoiY, nhanKho, kho: () => lang.kho, dk, khiDoi: () => { capNhatNut(); veCoTapHop(); } });
+  if (window.KC_DT_CAU_HINH) Promise.resolve(window.KC_DT_CAU_HINH.tai("cau_hinh_tran_dau", new URL("../du_lieu/cau_hinh_tran_dau.json", import.meta.url)))
+    .then(td => { if (td) bangNs.datCauHinhTranDau(td); }).catch(() => {}); // chỉ số kị trinh sát theo nông dân (cau_hinh_tran_dau)
+  const coTapHop = taoCoTapHop(ctx, the.diaHinh);
+  function veCoTapHop() {
+    const con = new Set();
+    for (const c of lang.congTrinh) if (c.cuaMinh !== false && Array.isArray(c.tapHop)) { con.add(c.id); coTapHop.dat(c.id, c.tapHop[0], c.tapHop[1]); }
+    for (const id of coTapHop.ds()) if (!con.has(id)) coTapHop.bo(id);
+  }
   // Móng nằm giữa chỗ chạm; cổng: 3 x 1, chạm lên tường dọc của mình thì xoay dọc. TC_D03A (góp ý người dùng):
   // nút "🔄 Xoay cổng" / phím R chọn hẳn ngang / dọc (xoayTay); chưa bấm thì tự theo hướng tường.
   let xoayTay = null, oCongXem = null;
@@ -792,6 +854,7 @@ export async function vaoThungLung(the) {
   // Chạm ruộng của mình (không chọn nông dân): dòng báo giai đoạn bằng số + nút "🌱 Trồng lại" khi là bãi đã gặt.
   // Người vừa gặt ruộng thành bãi (dv.ruongCu) đang rảnh thì trồng lại xong tự ra ruộng lại.
   let ruongMo = null;
+  const giayGon = g => (g >= 60 ? Math.floor(g / 60) + "p" + (g % 60 ? g % 60 + "s" : "") : g + "s");
   const giayChu = g => (g >= 60 ? Math.floor(g / 60) + " phút " + (g % 60) + " giây" : g + " giây");
   const conGiay = luc => Math.max(0, Math.ceil((luc - lang.bayGio()) / 1000));
   function loiLua(n) {
@@ -874,9 +937,11 @@ export async function vaoThungLung(the) {
   function ttXay(loai) {
     const m = CT[loai];
     if (!m) return null;
-    const so = m.gioiHan ? cuaMinh(loai).length + "/" + m.gioiHan : null, thieu = thieuGia(m.gia, 1);
-    const dong = [giaChu(m.gia, 1) + (loai === "tuong" ? "/ô" : "") + (thieu ? " ❌" : "")];
-    if (m.giayXay) dong.push("⏱ " + giayChu(m.giayXay));
+    const gh = ghCua(m), so = gh != null ? cuaMinh(loai).length + "/" + gh : null, thieu = thieuGia(m.gia, 1), moc = mocCua(loai);
+    const gon = laNhaSinhL(loai); // TC_D12C3: nhà sinh giá 3 loại -> viết gọn cho vừa khổ 360
+    const dong = [(gon ? Object.keys(m.gia || {}).map(t => m.gia[t] + TN[t].bieuTuong).join(" ") : giaChu(m.gia, 1)) + (loai === "tuong" ? "/ô" : "") + (thieu ? " ❌" : "")];
+
+    if (m.giayXay) dong.push("⏱ " + (gon ? giayGon(m.giayXay) : giayChu(m.giayXay))); // TC_D12C3: nhà sinh giá dài -> giờ gọn
     const phu = [];
     if (TTR && TTR.danhDuoc(cauHinh, loai)) {
       const d = TTR.soDanh(cauHinh, loai, 1);
@@ -890,7 +955,8 @@ export async function vaoThungLung(the) {
     else if (LA_CHOI[loai]) phu.push("cất " + catChu(loai));
     else if (loai === "thap_canh") phu.push("👁️ nhìn xa " + BD.tamNhinCt(CB, "thap_canh", lang.chungLoai) + " ô");
     else if (m.choO) phu.push("+" + m.choO + " chỗ ở");
-    return { anh: BT_XAY[loai] || "🏗️", ten: m.ten + (so ? " · " + so : ""), dong: dong.join(" · "), phu: phu.join(" · ") || null };
+    else if (laNhaSinhL(loai)) phu.push("sinh " + m.sinh.filter(laQuan).map(l => cauHinh.quan.loai[l].bieuTuong + " " + tenLinh(l)).join(", ")); // TC_D12C3
+    return { anh: BT_XAY[loai] || "🏗️", ten: m.ten + (so ? " · " + so : ""), dong: dong.join(" · "), phu: moc ? [khoaNgan(moc)].concat(phu.filter(x => /❤️/.test(x))).join(" · ") : phu.join(" · ") || null }; // TC_D12C3: khoá thay chỉ số
   }
   function chonMenu(loai) {
     if (loai === "xoay") { xoayCong(); return; }
@@ -910,7 +976,9 @@ export async function vaoThungLung(the) {
       baoGoiY(BT_XAY[loai] + " " + m.ten + " · chạm lần nữa để chọn chỗ xây.");
       capNhatNut(); return;
     }
-    if (m.gioiHan && cuaMinh(loai).length >= m.gioiHan) { baoGoiY("❌ " + BD.LY_DO.gioi_han(m.ten) + " (tối đa " + m.gioiHan + ")"); return; }
+    const gh = ghCua(m), moc = mocCua(loai); // TC_D12C3: giới hạn theo thời kỳ, nhà chưa mở / cần nhà khác trước
+    if (gh != null && cuaMinh(loai).length >= gh) { baoGoiY("❌ " + BD.LY_DO.gioi_han(m.ten) + " (tối đa " + gh + ")"); return; }
+    if (moc) { baoGoiY("🔒 " + m.ten + " · " + loiMoc(moc)); return; }
     const thieu = loiThieu(m.gia, 1);
     if (thieu) { baoGoiY(thieu); return; }
     batCheDo(loai);
@@ -947,11 +1015,11 @@ export async function vaoThungLung(the) {
     const hienMenu = xongLeu && menuMo && !cheDo;
     for (const [loai, bt] of MENU_XAY) {
       if (!CT[loai]) { nutXay[loai].hidden = true; continue; } // TC_D06C2g: loại máy chủ chưa mở
-      const m = CT[loai], so = m.gioiHan ? " (" + cuaMinh(loai).length + "/" + m.gioiHan + ")" : "";
+      const m = CT[loai], gh = ghCua(m), so = gh != null ? " (" + cuaMinh(loai).length + "/" + gh + ")" : "";
       nutXay[loai].hidden = !hienMenu;
       if (hienMenu) { // TC_D06D6: chỉ biểu tượng (giá + chỉ số ở ô trái khi chạm); mờ khi chưa xây được, sáng khi đang xem
         datNut(nutXay[loai], bt, m.ten + ", giá " + giaChu(m.gia, 1) + (loai === "tuong" ? " mỗi ô" : "") + so);
-        nutXay[loai].classList.toggle("d3NutMo", !!thieuGia(m.gia, 1) || !!(m.gioiHan && cuaMinh(loai).length >= m.gioiHan));
+        nutXay[loai].classList.toggle("d3NutMo", !!thieuGia(m.gia, 1) || !!(gh != null && cuaMinh(loai).length >= gh) || !!mocCua(loai));
         nutXay[loai].setAttribute("aria-pressed", String(xemXay === loai));
       }
     }
@@ -1016,7 +1084,8 @@ export async function vaoThungLung(the) {
   // Móc cho phần điều khiển: nguồn trong vùng đen không chọn được, lời báo khi đi / khi chọn
   uiDk.thayNguon = n => suong.muc(n.o.x, n.o.y) !== BD.DEN;
   uiDk.loiDi = (dv, o) => (suong.muc(o.x, o.y) === BD.DEN ? "🔭 " + dv.ten + " đi khám phá chỗ tối." : null);
-  uiDk.loiBan = h => "👋 Đây là " + h.dv.ten + ". Con chỉ xem thôi, không ra lệnh cho người của bạn được nhé.";
+  uiDk.loiBan = h => (h.dv.laLinh && h.dv.cuaMinh ? ((cauHinh.quan.loai[h.dv.vaiTro] || {}).bieuTuong || "") + " " + h.dv.ten + " của con." // TC_D12C3
+    : "👋 Đây là " + h.dv.ten + ". Con chỉ xem thôi, không ra lệnh cho người của bạn được nhé.");
   uiDk.loiChon = h => (h.vaiTro === "nong_dan" ? "Chạm cây, mỏ, bãi cá hoặc bụi trái cây để giao việc; chạm chỗ tối để đi khám phá."
     : leuBe ? "Chạm mặt đất để " + h.dv.ten + " đi tới đó." : "Chạm mặt đất để " + h.dv.ten + " đi khám phá. Bấm 🏕️ để chọn chỗ dựng Lều trại.");
 
@@ -1039,6 +1108,7 @@ export async function vaoThungLung(the) {
   // Trang bị đóng băng lâu (thức dậy có khi còn đang ẩn): thôi gửi / hỏi máy chủ (máy chủ sẽ tính bù lúc vắng), hiện lại thì tải lại
   ctx.khiDongBang = () => { daDongBang = true; if (!document.hidden) taiLai(); };
   const taiLai = () => { baoGoiY("⏳ Đang cập nhật phần dân làng làm khi vắng mặt…"); location.reload(); };
+  const hoiLinh = new Set(); // TC_D12C3
   ctx.moiKhung(dt => {
     if ((demSoi += dt) >= 0.2) { demSoi = 0; soiLai(); capNhatLd(); }
     if ((demLuu += dt) >= CB.chuKyLuuKhamPha) { demLuu = 0; luuKhamPha(); }
@@ -1048,12 +1118,19 @@ export async function vaoThungLung(the) {
     if ((demGui += dt) >= CB.chuKyGui) { demGui = 0; chuKy(); }
     veBan();
     if ((demNut += dt) >= 0.5) {
-      demNut = 0; capNhatNut();
+      demNut = 0; capNhatNut(); veCoTapHop(); // TC_D12C3
       if (leuMo && $("d3GoiY").textContent.startsWith("🏕️ Lều trại")) baoGoiY(loiLeu()); // đếm giây sinh; không đè lời báo khác
       if (ruongMo && $("d3GoiY").textContent.startsWith("🌾 Ruộng ·")) baoGoiY(loiRuong(ruongMo)); // TC_D03B2: đếm giây chín / thành cỏ
     }
     // TC_D03B1: tới giờ người đầu hàng ra (giờ máy chủ) -> hỏi lại máy chủ ngay để nhận nông dân mới
     if (hang && !dangHoi && hoiSinh !== hang.batDau && mayChu.gio() >= hang.batDau + SINH.giay * 1000) { hoiSinh = hang.batDau; chuKy(); }
+    // TC_D12C3: tới giờ lính đầu hàng của một nhà sinh ra -> hỏi lại máy chủ (mỗi đơn vị một lần; đang chờ chỗ ở thì thôi)
+    if (!dangHoi) for (const c of lang.congTrinh) {
+      const hs = c.cuaMinh !== false && c.hangSinh;
+      if (!hs || hs.cho || !hs.ds || !hs.ds.length) continue;
+      const k = c.id + ":" + hs.batDau;
+      if (!hoiLinh.has(k) && mayChu.gio() >= hs.batDau + hs.ds[0].s * 1000) { hoiLinh.add(k); chuKy(); break; }
+    }
     if (leuBe && !leuBe.xong && dvTl.trangThai === "xay" && (demXay += dt) >= 0.25) { demXay = 0; baoGoiY("🔨 " + dvTl.ten + " đang dựng Lều trại… " + Math.round(leuBe.tienDo * 100) + "%"); }
   });
   addEventListener("pagehide", roiTrang);
@@ -1084,8 +1161,9 @@ export async function vaoThungLung(the) {
     const day = (v.day || []).filter(t => TN[t]).map(t => "Kho " + TN[t].ten + " đầy");
     const sinh = v.sinh > 0 ? "+" + v.sinh + " nông dân" : ""; // TC_D03B1: hàng sinh ở lều chạy cả lúc vắng
     const gat = v.gat > 0 ? v.gat + " Ruộng gặt xong" : ""; // TC_D03B2
-    if (!thu.length && !xong.length && !day.length && !sinh && !gat) return null;
-    return "⏳ Khi vắng mặt (" + tg + "): " + [thu.join(" · "), sinh, xong.length ? "hoàn thành " + xong.join(", ") : "", gat, day.join(", ")].filter(Boolean).join(" · ") + ".";
+    const linh = Object.keys(v.linh || {}).filter(l => v.linh[l] > 0).map(l => "+" + v.linh[l] + " " + ((cauHinh.quan && cauHinh.quan.loai[l]) || {}).bieuTuong).join(" · "); // TC_D12C3
+    if (!thu.length && !xong.length && !day.length && !sinh && !gat && !linh) return null;
+    return "⏳ Khi vắng mặt (" + tg + "): " + [thu.join(" · "), sinh, linh, xong.length ? "hoàn thành " + xong.join(", ") : "", gat, day.join(", ")].filter(Boolean).join(" · ") + ".";
   }
   function batDau() {
     dk.chon(hTl);
@@ -1134,7 +1212,15 @@ export async function vaoThungLung(the) {
       return null;
     },
     dongXem() { if (leuMo || ruongMo) { leuMo = false; ruongMo = null; capNhatNut(); } },
+    // TC_D12C3: bảng nhà sinh ở thanh dưới (nhà của mình đã xong, chưa sập); ô xem lính của mình / của bạn
+    nhaSinh: (ct, tt) => (ct.cuaMinh !== false && ct.xong && ct.hongLuc == null && ct.phaHuyLuc == null && laNhaSinhL(ct.loai) ? bangNs.tt(ct, tt) : tt),
+    ttLinh: dv => ({ anh: ((cauHinh.quan && cauHinh.quan.loai[dv.vaiTro]) || {}).bieuTuong || "🪖",
+      ten: dv.ten, dong: dv.bienThe && cauHinh.quan.loai[dv.vaiTro].bienThe ? (cauHinh.quan.loai[dv.vaiTro].bienThe[dv.bienThe] || {}).ten || "" : "" }),
     moc: {
+      // TC_D12C3: lính của mình, nhà sinh (hàng + ⛳), bảng nhà sinh
+      linh: () => [...linhMinh.values()].map(b => ({ id: b.d.id, loai: b.d.loai, bienThe: b.d.bienThe || null, x: b.dv.x, z: b.dv.z })),
+      nhaSinh: () => lang.congTrinh.filter(c => c.cuaMinh !== false && laNhaSinhL(c.loai)).map(c => ({ id: c.id, loai: c.loai, x: c.x, y: c.y, xong: c.xong, hangSinh: c.hangSinh || null, tapHop: c.tapHop || null })),
+      bangNs, coTapHop: () => coTapHop.ds(),
       cong: vao.cong, lanDau: vao.lanDau, mayChu,
       muc: (x, z) => suong.muc(Math.floor(x), Math.floor(z)), demDaKham: () => suong.demDaKham(),
       soiDat: (x, y) => BD.oXayDuocVung(theXay("leu"), x, y, R, S),

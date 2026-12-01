@@ -29,6 +29,18 @@ export function taoThanhDuoi($, macDinh) {
     dsNut = ds;
     const khoa = ds.map(n => n.id + "|" + n.chu).join("§");
     if (khoa === khoaNut) return;
+    // TC_D12C3: cùng dãy nút, chỉ đổi chữ (vd % hàng sinh lính) -> sửa tại chỗ, không thay nút (thay liên tục làm mất lần chạm của bé)
+    const cu = [...lenhRieng.children];
+    if (cu.length === ds.length && ds.every((n, i) => cu[i].id === n.id)) {
+      khoaNut = khoa;
+      ds.forEach((n, i) => {
+        const b = cu[i], lop = "d3Nut d3Khung" + (n.lop ? " " + n.lop : "");
+        if (b.className !== lop) b.className = lop;
+        if (b.innerHTML !== n.chu) b.innerHTML = n.chu;
+        b.setAttribute("aria-label", n.nhan || b.textContent);
+      });
+      return;
+    }
     khoaNut = khoa;
     lenhRieng.replaceChildren(...ds.map((n, i) => {
       const b = document.createElement("button");
@@ -65,3 +77,4 @@ export function taoThanhDuoi($, macDinh) {
 }
 // 04/11/2026 - BƯỚC: TC_D06D
 // 26/11/2026 - BƯỚC: TC_D06D6 (xemTruoc: xem trước công trình định xây, giữ nút menu Xây)
+// 01/12/2026 - BƯỚC: TC_D12C3 (cùng dãy nút chỉ đổi chữ thì sửa tại chỗ, không thay nút: % hàng sinh lính đổi liên tục)

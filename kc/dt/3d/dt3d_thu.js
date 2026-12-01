@@ -273,7 +273,8 @@ setTimeout(async () => {
 // ---------------- Thanh điều khiển cuối màn hình (TC_D06D) ----------------
 // Ô "đang xem": thứ vừa chạm (nhà, Lều, ruộng, cây / mỏ, quái); chạm đất / chọn người thì về người đang chọn.
 const TEN_CL = { nhan: "Nhân tộc", quy: "Quỷ tộc", tien: "Tiên tộc" };
-const bieuTuongCt = { leu: "🏕️", tuong: "🧱", cong: "🚪", thap_canh: "🗼", tru_ten: "🏹", nha_o: "🏠", ruong: "🌾", kho_go: "📦", kho_da: "📦", kho_vang: "📦", vua_luong_thuc: "🍖", choi_hai_luom: "🧺", choi_mo: "⛏️" };
+const bieuTuongCt = { leu: "🏕️", tuong: "🧱", cong: "🚪", thap_canh: "🗼", tru_ten: "🏹", nha_o: "🏠", ruong: "🌾", kho_go: "📦", kho_da: "📦", kho_vang: "📦", vua_luong_thuc: "🍖", choi_hai_luom: "🧺", choi_mo: "⛏️",
+  trai_bo_binh: "🛡️", bai_tap_ban: "🎯", chuong_ngua: "🐎", tram_xa: "⚕️", xuong_cong_thanh: "⚙️" }; // TC_D12C3: nhà sinh lính
 const BT_NGUON = { cay: "🌳", mo_da: "🪨", mo_vang: "🟡", mo_sat: "⛓️", bai_ca: "🐟", bui_trai_cay: "🍓", ruong: "🌾" }; // 23/11/2026 KC_03C2: mỏ vàng 🟡 (🪙 là xu vàng ví chung)
 const LAM = { cay: "🪓 Đang chặt cây", mo_da: "⛏️ Đang đào đá", mo_vang: "⛏️ Đang đào vàng", mo_sat: "⛏️ Đang đào sắt", bai_ca: "🎣 Đang bắt cá", bui_trai_cay: "🍓 Đang hái trái cây", ruong: "🌾 Đang gặt lúa" };
 const TRANG_DV = { di: "🚶 Đang đi", dung: "Đứng chờ", toi_viec: "🚶 Đang tới chỗ làm", toi_xay: "🚶 Đang tới chỗ xây", ve_kho: "🎒 Đang mang đồ về kho" };
@@ -281,6 +282,7 @@ const pt = so => Math.round((so || 0) * 100) + "%";
 const tenCt = ct => (cauHinh.congTrinh[ct.loai] || {}).ten || ct.loai;
 const thoiGian = ms => { const p = Math.max(1, Math.ceil(ms / 60000)); return p >= 60 ? Math.floor(p / 60) + " giờ " + (p % 60) + " phút" : p + " phút"; };
 function ttDonVi(h) {
+  if (h.dv.laLinh && vung && vung.ttLinh) { const t = vung.ttLinh(h.dv); if (h.dv.cuaMinh === false || h.dv.laBan && !h.dv.cuaMinh) t.dong = [t.dong, "của " + h.dv.chu].filter(Boolean).join(" · "); return t; } // TC_D12C3
   const dv = h.dv, laTl = h.vaiTro === "thu_linh", xay = dv.trangThai === "xay" && dv.xay;
   const sua = xay && dv.xay.xong && dv.xay.sua; // TC_D06C7e: nông dân đang sửa công trình bị đánh
   const tt = { anh: laTl ? "👑" : "🧑‍🌾", ten: dv.ten, muc: sua ? sua.tienDo || 0 : xay ? dv.xay.tienDo : null };
@@ -328,10 +330,10 @@ function ttCongTrinh(ct) {
   const laLeu = ct.loai === "leu";
   if (vung && vung.duocPhaHuy(ct)) tt.nut.push({ id: "d3PhaHuy", lop: "d3NutPhaHuy", chu: laLeu ? "💥<span class=\"d3Chu\"> Phá Lều</span>" : "✖<span class=\"d3Chu\"> Phá hủy</span>", nhan: laLeu ? "Phá Lều trại để dời làng" : "Phá hủy " + tenCt(ct), bam: () => {
     if (!confirm(laLeu ? "Phá Lều trại để dời làng? Lều sụp dần rồi biến mất sau " + vung.PHA_HUY_GIAY + " giây.\n\nChưa có Lều thì: không sinh được nông dân, nông dân không cất đồ vào Lều, nhà gần Lều mất vòng bảo hộ khi con vắng.\nKho, nông dân, nhà cũ vẫn giữ nguyên. Lều mới dựng MIỄN PHÍ: cho Thủ lĩnh 👑 tới chỗ con thích rồi bấm 🏕️ Dựng lều."
-      : "Phá hủy " + tenCt(ct) + "? Công trình sụp dần rồi biến mất sau " + vung.PHA_HUY_GIAY + " giây, không hoàn lại tài nguyên.")) return;
+      : "Phá hủy " + tenCt(ct) + "? Công trình sụp dần rồi biến mất sau " + vung.PHA_HUY_GIAY + " giây, không hoàn lại tài nguyên." + (ct.hangSinh && ct.hangSinh.ds && ct.hangSinh.ds.length ? "\nLính đang chờ sinh được hoàn tài nguyên." : ""))) return;
     vung.phaHuy(ct).then(ok => { if (ok) baoGoiY(laLeu ? "💥 Lều trại đang sụp. Cho Thủ lĩnh 👑 đi tới chỗ con thích rồi bấm 🏕️ Dựng lều để dời làng (miễn phí)." : "💥 " + tenCt(ct) + " đang sụp dần."); });
   } });
-  return tt;
+  return vung && vung.nhaSinh ? vung.nhaSinh(ct, tt) : tt; // TC_D12C3: bảng nhà sinh lính
 }
 function ttNguon(n) {
   if (!lang.dangSong(n) && n.trangThai !== "mam") return null; // cạn rồi
@@ -532,6 +534,7 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 21/11/2026 - BƯỚC: KC_09A (tải sẵn chung/am_thanh.js cho trang trận)
 // 25/11/2026 - BƯỚC: TC_D05C0a (sổ tướng: tải nền tướng của bé + MỌI tướng của sổ; trang trận xin được tuong / ky_nang / hieu_ung; be.thoiKy)
 // 25/11/2026 - BƯỚC: TC_D06D4 (điện thoại viết số tài nguyên gọn từ 10.000: 12,3K / 2,5M)
+// 01/12/2026 - BƯỚC: TC_D12C3 (bảng nhà sinh lính ở thanh dưới: vung.nhaSinh; ô xem lính: vung.ttLinh)
 // 26/11/2026 - BƯỚC: TC_D06D6 (ô đang xem gọn: nông dân chỉ ❤️; Thủ lĩnh ❤️ + công / thủ / nhanh / pháp; móc xemXay cho menu Xây)
 // 26/11/2026 - BƯỚC: TC_D06D6c (thu gọn thanh trên / dưới trên điện thoại: dt3d_thu_gon.js; chạm thứ có thông số thì thanh dưới mở tạm)
 // 26/11/2026 - BƯỚC: TC_D06D8 (công trình đang sụp giữ dòng đếm ngược; nối uiDk.boXem)

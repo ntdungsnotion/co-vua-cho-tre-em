@@ -20,6 +20,7 @@
 //   TC_D03A: guiLenh gửi thêm xay (id công trình đang tới xây) + hang (móng xây tiếp); vaoVung trả vang (lời báo
 //     vắng mặt), layQuanh: congTrinh[].tienDo (tiến độ máy chủ giữ).
 //   TC_D03B1: sinhNongDan(ten) (xếp hàng sinh nông dân ở Lều trại); vaoVung / layQuanh trả hang, vang.sinh;
+//   TC_D12C3: xepLinh(ten, id, loai, so, bienThe), huyLinh(ten, id, viTri), diemTapHop(ten, id, x, z) (nhà sinh lính; vang.linh);
 //     lỗi chỗ ở / hàng chờ đầy thành câu có số.
 //   TC_D03B2: trongLai(ten, id) (trồng lại ruộng trên bãi đã gặt); layQuanh congTrinh[] của
 //     ruộng có trongLuc / con / gatLuc; vaoVung vang.gat (số ruộng gặt hết lúc vắng mặt).
@@ -82,10 +83,13 @@
     const tenTrongLyDo = kq => (kq.loaiNguon ? tenNguon(kq.loaiNguon)
       : kq.thieu ? ((CH.lang.taiNguyen[kq.thieu] || {}).ten || "tài nguyên").toLowerCase()
         : kq.loai ? ((CH.congTrinh || {})[kq.loai] || {}).ten : undefined);
+    const lay = (o, ks) => { const r = {}; ks.forEach(k => { if (o[k] != null) r[k] = o[k]; }); return r; };
     const loiCho = kq => {
       const ma = (kq && kq.ma) || "mang";
       if (ma === "cho_o") return BD.LY_DO.cho_o(kq.co, kq.toiDa); // TC_D03B1
       if (ma === "hang_day") return BD.LY_DO.hang_day(kq.toiDa);
+      if (ma === "chua_mo") return BD.LY_DO.chua_mo(kq.moTu || (kq.cap ? "cấp " + kq.cap : "")); // TC_D12C3
+      if (ma === "can_co") return BD.LY_DO.can_co(((CH.congTrinh || {})[kq.can] || {}).ten);
       if (BD.LY_DO[ma]) return BD.LY_DO[ma](tenTrongLyDo(kq));
       return LOI[ma] || LOI.mang;
     };
@@ -125,7 +129,8 @@
       if (!kq || kq.thanhCong !== true) return Object.assign({ ok: false, ma: (kq && kq.ma) || "mang", lyDo: loiCho(kq) },
         kq && kq.chu ? { chu: kq.chu } : null, kq && Number.isFinite(kq.nghiDen) ? { nghiDen: kq.nghiDen } : null, // TC_D06C1: ai đang đánh, giờ hết nghỉ
         kq && Number.isFinite(kq.con) ? { con: kq.con } : null, // TC_D06C2h: trụ còn chờ bấy nhiêu ms mới bắn
-        kq && kq.sua ? { sua: kq.sua } : null); // TC_D06C7e: đang sửa (tiến độ) -> máy bé gửi nông dân tới sửa tiếp
+        kq && kq.sua ? { sua: kq.sua } : null, // TC_D06C7e: đang sửa (tiến độ) -> máy bé gửi nông dân tới sửa tiếp
+        kq ? lay(kq, ["toiDa", "thieu", "gia", "giay", "moTu", "cap", "can"]) : null); // TC_D12C3: chi tiết cho bảng nhà sinh
       return Object.assign({ ok: true }, kq);
     }
 
@@ -142,6 +147,10 @@
       async xayTuong(ten, dsO) { return goi("kc_dt_xay_tuong", { p_o: (dsO || []).map(o => [Math.floor(o[0]), Math.floor(o[1])]) }); },
       async xayXong(ten, id) { return goi("kc_dt_xay_xong", { p_id: id }); },
       async sinhNongDan() { return goi("kc_dt_sinh_nong_dan", {}); }, // TC_D03B1
+      // TC_D12C3: nhà sinh lính (cần SQL TC_D12C3): xếp (trả hang, kho, so), huỷ (hoàn 100 %), ⛳ điểm tập hợp (x null = về cửa nhà)
+      async xepLinh(ten, id, loai, so, bienThe) { return goi("kc_dt_xep_linh", { p_id: id, p_loai: loai, p_so: Math.max(1, Math.floor(so || 1)), p_bien_the: bienThe || null }); },
+      async huyLinh(ten, id, viTri) { return goi("kc_dt_huy_linh", { p_id: id, p_vi_tri: Number.isInteger(viTri) ? viTri : null }); },
+      async diemTapHop(ten, id, x, z) { return goi("kc_dt_diem_tap_hop", { p_id: id, p_x: x == null ? null : Number(x), p_z: z == null ? null : Number(z) }); },
       async trongLai(ten, id) { return goi("kc_dt_trong_lai", { p_id: id }); }, // TC_D03B2
       async phaHuy(ten, id) { return goi("kc_dt_pha_huy", { p_id: id }); }, // TC_D06C2d: cần SQL TC_D06C2d; TC_D06C7c: cả Lều (trả kho, hang)
       async luuKhamPha(ten, chuoi, giu) { return goi("kc_dt_luu_kham_pha", { p_mat_na: chuoi }, giu); },

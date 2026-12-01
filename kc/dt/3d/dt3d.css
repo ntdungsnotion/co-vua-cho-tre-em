@@ -50,6 +50,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
 .d3BangThongTin strong { font-family: "Baloo 2", sans-serif; color: #ffe0a0; font-size: 1.12rem; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .d3BangThongTin span { color: #f7e8c3; font-size: .86rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* TC_D12C3: dòng phụ dài (chỉ số lính + giá) được xuống tối đa 2 dòng thay vì bị cắt "…" */
+#d3BangPhu:not([hidden]) { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .d3BangMuc { height: 8px; margin-top: 3px; border-radius: 4px; background: #2a1d12; border: 1px solid #8a6a3a; overflow: hidden; }
 .d3BangMuc i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3ddc84, #a6f07a); transition: width .25s; }
 /* ô lệnh + ô chung: nút gỗ vuông */
@@ -595,6 +597,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
 /* TC_D06D6 (26/11/2026): menu 🔨 Xây chỉ biểu tượng; nút mờ = chưa xây được (thiếu tài nguyên / đủ giới hạn), vẫn chạm để xem trước */
 .d3Thanh .d3Nut.d3NutMo { opacity: .5; filter: grayscale(.6); }
 .d3Thanh .d3NutMo[aria-pressed="true"] { opacity: .85; }
+/* TC_D12C3: bảng nhà sinh lính: loại đang xem sáng, ô hàng sinh có % nhỏ */
+.d3Thanh .d3Nut.d3NutChon { background: linear-gradient(180deg, #e88a3c, #b55e1f); }
+.d3Thanh .d3Nut.d3NutChon.d3NutMo { opacity: .85; }
+.d3Thanh .d3NutHang { background: #3b3324; }
+.d3NsPt { font-size: .7em; margin-left: 2px; font-weight: 700; }
+.d3NsBt { font-size: .7em; vertical-align: super; }
 [id^="d3Xay_"]:not(#d3Xay_tiep):not(#d3Xay_xoay) { font-size: 1.25rem; }
 @media (max-width: 499px), (max-height: 500px) and (max-device-width: 499px), (max-height: 500px) and (max-device-height: 499px), (max-width: 600px) and (pointer: fine), (max-height: 500px) and (pointer: fine) { [id^="d3Xay_"]:not(#d3Xay_tiep):not(#d3Xay_xoay) { font-size: 1.05rem; padding: 3px 4px; } }
 /* 26/11/2026 - BƯỚC: TC_D06D6 */
