@@ -971,7 +971,7 @@
       tuaNhanh(ms) { lechGio += ms; xuLyHen(); },
       get chungLoai() { return chungLoai; }, datChungLoai(cl) { if (CH.sucMang[cl] != null) chungLoai = cl; }, sucMang,
       nghe(f) { nghe.push(f); },
-      themDonVi, boDonVi, dungDanh, thoiDanh, lenhDi, giaoViec, lenhCat, capNhat, xuLyHen, nguonGanNhat, nguonSatBen, coKe, dangSong, sucChua, danSo, choO, datDanThem: f => { danThem = f || null; },
+      themDonVi, boDonVi, dungDanh, thoiDanh, lenhDi, giaoViec, lenhCat, capNhat, xuLyHen, nguonGanNhat, nguonSatBen, coKe, dangSong, sucChua, danSo, choO, datDanThem: f => { danThem = f || null; }, CHF, // TC_D12C3: CHF = cả cau_hinh (đã trộn Quản trị)
       duocXay, conLam, tocDoXay: (ct, n) => tocDoXay(CHF, ct, n),
       nguonTaiO: (x, y) => nguonO.get(chiSo(x, y)) || null
     };

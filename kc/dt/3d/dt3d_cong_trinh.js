@@ -21,6 +21,7 @@
 //   TC_D06C7b (08/11/2026): mọi công trình bị bé khác đánh sập (ct.hongLuc) thành đống gạch; ô rào sụp: cọc gãy đổ nghiêng
 // LUẬT NỐI: dùng ctx (dt3d_canh.js), moHinh (dt3d_mo_hinh.js), diaHinh.doCao (dt3d_dia_hinh.js),
 //           lang (lõi: congTrinh, sự kiện cong_trinh / xay_xong / bo_cong_trinh).
+//   TC_D12C3 (01/12/2026): nhà sinh lính (taoNhaSinh): Trại bộ binh, Bãi tập bắn, Chuồng ngựa, Trạm Xá, Xưởng công thành.
 // BƯỚC: TC_D02A (tách từ dt_lang_3d.js của TC_D01C); TC_D02B2a (chưa có lều); TC_D02B2b (bé dựng lều);
 //       TC_D02C (tường, cổng, tháp canh); TC_D03B1 (4 kho, nhà ở); TC_D03B2 (ruộng); TC_D03C (chòi)
 // NGÀY: 23/10/2026; 26/10/2026; 27/10/2026; 28/10/2026; 28/10/2026 15:30; 28/10/2026 19:05; 28/10/2026 23:40
@@ -68,6 +69,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
 
   // Công trình bé dựng (TC_D02B2b): móng gỗ (khung 4 cọc + sàn đất nện) + nhà mọc dần theo tiến độ
   const dsCt = new Map(); // id -> { ct, nhom, nha, mong, nay }
+  const laNhaSinh = loai => !!(window.KC_DT_NHA_SINH && lang && lang.CHF && window.KC_DT_NHA_SINH.laNhaSinh(lang.CHF, loai));  // TC_D12C3: congTrinh.*.sinh
   const vlMong = new THREE.MeshLambertMaterial({ color: "#9a7448" }), vlCoc = new THREE.MeshLambertMaterial({ color: "#6b4524" });
   const vlGoSang = new THREE.MeshLambertMaterial({ color: "#8a5a30" }), vlRom = new THREE.MeshLambertMaterial({ color: "#c9a050" });
   const hop = (r, c, s, vl, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(r, c, s), vl); m.position.set(x, y, z); m.castShadow = !nhe; return m; };
@@ -172,6 +174,62 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
     const mai = new THREE.Mesh(new THREE.ConeGeometry(R * 1.35, 1.05, 12), vlRom); mai.position.y = 0.85 + 0.5; mai.castShadow = !nhe; g.add(mai);
     const cua = hop(0.32, 0.55, 0.05, new THREE.MeshBasicMaterial({ color: "#2a1a10" }), 0, 0.3, R * 1.0); g.add(cua);
     g.add(cot(0.04, 0.04, 0.35, vlCoc, 0, 1.95, 0)); // cọc chóp mái
+    g.rotation.y = gocCua;
+    return g;
+  }
+  // TC_D12C3 - NHÀ SINH LÍNH (móng 3 x 3): Trại bộ binh (hàng rào cọc nhọn, nhà dài mái rơm, giá khiên, cờ đỏ), Bãi tập bắn
+  // (rào thấp, 2 bia rơm vòng đỏ trắng, lán nhỏ), Chuồng ngựa (chuồng mái 2 mái, rào quây, đống cỏ khô, máng), Trạm Xá (lều vải
+  // trắng, cờ chữ thập xanh lá, chum thuốc), Xưởng công thành (lán lớn, bánh xe gỗ, khúc gỗ). Theo mã loại nhà (cau_hinh congTrinh.*.sinh).
+  const vlVai = new THREE.MeshLambertMaterial({ color: "#ece6d6", side: THREE.DoubleSide }), vlXanhLa = new THREE.MeshLambertMaterial({ color: "#2f9a4a", side: THREE.DoubleSide });
+  const vlBiaDo = new THREE.MeshLambertMaterial({ color: "#c8362c" }), vlCoKhien = new THREE.MeshLambertMaterial({ color: "#2e5aa8" });
+  function raoCoc(g, r, s, cao, thua) { // hàng rào cọc quanh móng, chừa lối vào phía trước
+    const n = Math.round((r + s) * 2 / thua);
+    for (let i = 0; i < n; i++) {
+      const t = i / n * 2 * (r + s); let x, z;
+      if (t < r) { x = -r / 2 + t; z = -s / 2; } else if (t < r + s) { x = r / 2; z = -s / 2 + (t - r); }
+      else if (t < 2 * r + s) { x = r / 2 - (t - r - s); z = s / 2; } else { x = -r / 2; z = s / 2 - (t - 2 * r - s); }
+      if (z > s / 2 - 0.01 && Math.abs(x) < 0.45) continue; // lối vào
+      g.add(cot(0.045, 0.055, cao, vlCoc, x, cao / 2, z));
+      if (cao > 0.6) g.add(new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 5), vlCoc).translateX(x).translateY(cao + 0.07).translateZ(z));
+    }
+  }
+  function coCam(g, x, z, cao, vl) { g.add(cot(0.025, 0.025, cao, vlCoc, x, cao / 2, z)); const co = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), vl); co.position.set(x + 0.25, cao - 0.2, z); g.add(co); }
+  function taoNhaSinh(ct) {
+    const g = new THREE.Group(), r = ct.rong * 0.92, s = ct.sau * 0.92, L = ct.loai;
+    if (L === "trai_bo_binh") {
+      raoCoc(g, r, s, 0.75, 0.2);
+      g.add(hop(r * 0.62, 0.8, s * 0.4, vlGoSang, 0, 0.4, -s * 0.15));
+      g.add(maiHai(r * 0.7, s * 0.52, 0.65, 0.8).translateZ(-s * 0.15));
+      g.add(hop(0.4, 0.55, 0.04, new THREE.MeshBasicMaterial({ color: "#2a1a10" }), 0, 0.28, -s * 0.15 + s * 0.2 + 0.01));
+      for (let i = 0; i < 3; i++) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 10), i === 1 ? vlBiaDo : vlCoKhien); k.rotation.x = Math.PI / 2; k.position.set(-r * 0.3 + i * 0.34, 0.45, s * 0.2); k.castShadow = !nhe; g.add(k); }
+      g.add(hop(1.1, 0.05, 0.05, vlCoc, -r * 0.3 + 0.34, 0.66, s * 0.18));
+      coCam(g, r * 0.38, -s * 0.38, 1.9, vlCoDo);
+    } else if (L === "bai_tap_ban") {
+      raoCoc(g, r, s, 0.35, 0.3);
+      for (const [x, z] of [[-r * 0.22, -s * 0.28], [r * 0.24, -s * 0.3]]) {
+        g.add(cot(0.04, 0.04, 0.9, vlCoc, x, 0.45, z - 0.08));
+        for (let i = 0; i < 3; i++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.36 - i * 0.12, 0.36 - i * 0.12, 0.08 + i * 0.01, 14), i % 2 ? vlVai : (i ? vlBiaDo : vlRom)); v.rotation.x = Math.PI / 2; v.position.set(x, 0.75, z); g.add(v); }
+      }
+      g.add(hop(r * 0.34, 0.6, s * 0.22, vlGoSang, -r * 0.24, 0.3, s * 0.25), maiHai(r * 0.4, s * 0.3, 0.4, 0.6).translateX(-r * 0.24).translateZ(s * 0.25));
+      for (let i = 0; i < 4; i++) { const t = cot(0.012, 0.012, 0.7, vlCoc, r * 0.2 + i * 0.07, 0.35, s * 0.28); t.rotation.z = 0.15; g.add(t); } // giá tên
+    } else if (L === "chuong_ngua") {
+      raoCoc(g, r, s, 0.45, 0.32);
+      g.add(hop(r * 0.7, 0.85, s * 0.42, vlGoSang, 0, 0.43, -s * 0.2), maiHai(r * 0.8, s * 0.56, 0.6, 0.85).translateZ(-s * 0.2));
+      for (let i = 0; i < 3; i++) g.add(hop(0.04, 0.6, 0.04, vlCoc, -r * 0.2 + i * r * 0.2, 0.3, -s * 0.2 + s * 0.21 + 0.02)); // vách ô chuồng
+      const co = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.42, 10), vlRom); co.rotation.z = Math.PI / 2; co.position.set(r * 0.28, 0.28, s * 0.22); co.castShadow = !nhe; g.add(co);
+      g.add(hop(0.8, 0.18, 0.24, vlCoc, -r * 0.22, 0.12, s * 0.22)); // máng
+    } else if (L === "tram_xa") {
+      const leu = new THREE.Mesh(new THREE.ConeGeometry(r * 0.38, 1.5, 8, 1, true), vlVai); leu.position.y = 0.75; leu.castShadow = !nhe; g.add(leu);
+      g.add(cot(0.035, 0.035, 1.8, vlCoc, 0, 0.9, 0));
+      const cua = new THREE.Mesh(new THREE.CircleGeometry(0.28, 3), new THREE.MeshBasicMaterial({ color: "#3a2a1a" })); cua.position.set(0, 0.26, r * 0.3); cua.rotation.set(-0.35, 0, Math.PI / 2); g.add(cua);
+      const coTram = new THREE.Group(); coTram.add(hop(0.5, 0.32, 0.02, vlVai, 0, 0, 0), hop(0.08, 0.24, 0.03, vlXanhLa, 0, 0, 0.01), hop(0.24, 0.08, 0.03, vlXanhLa, 0, 0, 0.01));
+      g.add(cot(0.025, 0.025, 1.9, vlCoc, r * 0.36, 0.95, -s * 0.3)); coTram.position.set(r * 0.36 + 0.26, 1.7, -s * 0.3); g.add(coTram);
+      for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), vlDat); c.scale.y = 1.25; c.position.set(-r * 0.32 + i * 0.22, 0.15, s * 0.32); c.castShadow = !nhe; g.add(c); }
+    } else { // xưởng công thành (và nhà sinh khác chưa có hình riêng)
+      g.add(hop(r * 0.8, 1.0, s * 0.5, vlGoSang, 0, 0.5, -s * 0.18), maiHai(r * 0.9, s * 0.62, 0.7, 1.0).translateZ(-s * 0.18));
+      const banh = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 12), vlCoc); banh.position.set(r * 0.25, 0.36, s * 0.25); banh.castShadow = !nhe; g.add(banh);
+      for (let i = 0; i < 3; i++) { const k = cot(0.1, 0.1, 1.1, vlCoc, -r * 0.25, 0.1 + i * 0.18, s * 0.2 + (i % 2) * 0.12); k.rotation.z = Math.PI / 2; g.add(k); }
+    }
     g.rotation.y = gocCua;
     return g;
   }
@@ -287,6 +345,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
     nhom.add(mong);
     const nha = ct.loai === "cong" ? taoCong(ct) : ct.loai === "thap_canh" ? taoThap(ct) : /^tru_/.test(ct.loai) ? taoTru(ct) : LA_KHO[ct.loai] ? taoKho(ct) // TC_D06C2g: trụ
       : ct.loai === "nha_o" ? taoNhaO(ct) : ct.loai === "ruong" ? taoRuong(ct) : /^choi_/.test(ct.loai) ? taoChoi(ct)
+      : laNhaSinh(ct.loai) ? taoNhaSinh(ct) // TC_D12C3
       : taoLeu(TI_LEU * Math.min(ct.rong, ct.sau) / 2); // TC_D03B1: kho + nhà ở; TC_D03B2: ruộng; TC_D03C: chòi
     nha.position.y = -0.05; nhom.add(nha);
     nhom.userData.congTrinh = ct;

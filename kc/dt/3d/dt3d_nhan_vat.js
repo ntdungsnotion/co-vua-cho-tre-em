@@ -149,6 +149,19 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     return nhom;
   }
 
+  // TC_D12C3: CUNG (hình tạm của cung binh tới TC_D12C2): cánh cung cong + dây, cầm ở chỗ cầm rìu một tay
+  function taoCung(riu) {
+    const g = riu.geometry; g.computeBoundingBox();
+    const kt = g.boundingBox.getSize(new THREE.Vector3()), L = Math.max(kt.x, kt.y, kt.z) * 1.6;
+    const nhom = new THREE.Group();
+    const canh = new THREE.Mesh(new THREE.TorusGeometry(L / 2, L * 0.03, 5, 12, Math.PI * 0.85), vl("#7a4a22"));
+    canh.rotation.z = Math.PI / 2 + Math.PI * 0.075; canh.position.x = -L * 0.12;
+    const day = new THREE.Mesh(new THREE.CylinderGeometry(L * 0.006, L * 0.006, L * 0.95, 4), vl("#e8e0c8")); day.position.x = -L * 0.12 - L * 0.04;
+    canh.castShadow = !nhe; nhom.add(canh, day);
+    nhom.position.copy(riu.position); nhom.quaternion.copy(riu.quaternion); nhom.scale.copy(riu.scale);
+    riu.parent.add(nhom); nhom.visible = false;
+    return nhom;
+  }
   // TC_D06D9: GẬY GỖ của nông dân trong trận (người dùng 27/11/2026: "2 tay cầm gậy nện từ trên xuống"): đặt cùng chỗ cầm với
   // rìu hai tay (động tác 2H_Melee_Attack_Chop của KayKit cầm hai tay ở cán), cán dài bằng rìu, đầu gậy to hơn (gậy nện)
   function taoGay(riu) {
@@ -207,9 +220,9 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     const goc = nhanBanXuong(glbNv.scene);
     const laThuLinh = vaiTro === "thu_linh";
     const mauDa = NV.BANG.da[hoSo.mauDa], mauToc = NV.BANG.toc[hoSo.mauToc];
-    const anh = anhDaDoiMau(mauDa, mauToc, laThuLinh ? NV.BANG.ao[hoSo.mauAo] : MAU_NONG_DAN[hoSo.chungLoai]);
+    const anh = anhDaDoiMau(mauDa, mauToc, laThuLinh ? NV.BANG.ao[hoSo.mauAo] : hoSo.mauLinh || MAU_NONG_DAN[hoSo.chungLoai]); // TC_D12C3: lính tạm theo màu loại
     let vlRieng = null, xuongDau = null, xuongNguc = null, xuongTay = null;
-    const hien = PHU_KIEN_VAI_TRO[vaiTro], vuKhi = {};
+    const hien = PHU_KIEN_VAI_TRO[vaiTro] || PHU_KIEN_VAI_TRO.nong_dan, vuKhi = {}; // TC_D12C3: lính (vaiTro = mã loại quân) như nông dân
     goc.traverse(o => {
       if (o.isBone && o.name === "head") xuongDau = o;
       if (o.isBone && o.name === "chest") xuongNguc = o;
@@ -222,15 +235,17 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     phuKienChungLoai(xuongDau, hoSo, laThuLinh, mauDa, mauToc);
     if (!laThuLinh && vuKhi["1H_Axe"]) vuKhi.xien = taoXien(vuKhi["1H_Axe"]);
     if (!laThuLinh && vuKhi["2H_Axe"]) vuKhi.gay = taoGay(vuKhi["2H_Axe"]); // TC_D06D9
-    const doMang = laThuLinh ? null : taoDoMang(xuongNguc, xuongTay);
-    goc.scale.setScalar(TI_NV * (laThuLinh ? 1.12 : vaiTro === "nong_dan" ? coNongDan() : 1)); // TC_D06D9: nông dân nhỏ lại cho cân với tướng
+    if (hoSo.vuKhiLinh === "cung" && vuKhi["1H_Axe"]) vuKhi.cung = taoCung(vuKhi["1H_Axe"]); // TC_D12C3
+    if (hoSo.vuKhiLinh !== undefined) for (const k in vuKhi) vuKhi[k].visible = k === hoSo.vuKhiLinh; // TC_D12C3: lính cầm vũ khí loại mình
+    const doMang = laThuLinh || hoSo.vuKhiLinh !== undefined ? null : taoDoMang(xuongNguc, xuongTay);
+    goc.scale.setScalar(TI_NV * (laThuLinh ? 1.12 : vaiTro === "nong_dan" ? coNongDan() : coNongDan() * (hoSo.coLinh || 1))); // TC_D06D9: nông dân nhỏ lại cho cân với tướng; TC_D12C3: lính theo cỡ nông dân
     const vo = new THREE.Group(); vo.add(goc);
     const trung = new THREE.Mesh(hinhTrung, vlTrung); vo.add(trung);
     vo.position.set(dv.x, diaHinh.doCaoDi(dv.x, dv.z), dv.z);
     ctx.canh.add(vo);
     const tron = new THREE.AnimationMixer(goc), dt = {};
     for (const c of [...glbNv.animations, ...clipTran]) dt[c.name] = tron.clipAction(c);
-    const h = { dv, vaiTro, vo, goc, trung, tron, dt, dongTac: null, huong: dv.huongMuon, vuKhi, vuKhiMacDinh: laThuLinh ? null : "1H_Axe", doMang, monDangHien: null, dien: null };
+    const h = { dv, vaiTro, vo, goc, trung, tron, dt, dongTac: null, huong: dv.huongMuon, vuKhi, vuKhiMacDinh: laThuLinh ? null : hoSo.vuKhiLinh !== undefined ? hoSo.vuKhiLinh : "1H_Axe", doMang, monDangHien: null, dien: null };
     trung.userData.hinh = h;
     datDongTac(h, "Idle");
     dsHinh.push(h);
@@ -368,4 +383,5 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 28/10/2026 19:05 - BƯỚC: TC_D03B2; 29/10/2026 - TC_D05; 30/10/2026 17:30 - TC_D06C1 (động tác "danh")
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (Thủ lĩnh tướng thật: tao(..., tuong) qua opt.tuongBd = dt3d_tuong_ban_do.js; chờ tải thì chưa hiện;
 //              Đi / Chạy tua theo tốc độ thật; mức hoạt ảnh theo khung hình, tối đa dayDu tướng chạy đủ)
+// 01/12/2026 - BƯỚC: TC_D12C3 (lính tạm: vaiTro = mã loại quân, hoSo.mauLinh / vuKhiLinh (gay | xien | cung | null) / coLinh; taoCung)
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (gậy gỗ taoGay theo chỗ cầm rìu hai tay; h.vuKhiTran cho dien; opt.coNongDan = cỡ nông dân)

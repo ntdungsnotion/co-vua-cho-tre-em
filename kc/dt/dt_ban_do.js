@@ -324,7 +324,7 @@
     return null;
   }
 
-  goc.KC_DT_BAN_DO = { DEN, MO, SANG, tamNhin, tamNhinCt, taoSuongMu, oXayDuoc, oXayDuocVung, viTriTuLenh, locDonViThayDuoc, timBienKhamPha, LY_DO,
+  goc.KC_DT_BAN_DO = { DEN, MO, SANG, tamNhin, tamNhinCt, taoSuongMu, oXayDuoc, oXayDuocVung, viTriTuLenh, locDonViThayDuoc, timBienKhamPha, LY_DO, TEN_TK,
     LA_RAO, tinhLanhDia, taoBoLanhDia, maHoaLanhDia, giaiMaLanhDia, doanTuong, choCong };
 })(typeof window !== "undefined" ? window : globalThis);
 // 28/10/2026 19:05 - BƯỚC: TC_D03B2 (LY_DO chua_gat / het_bai); 07/11/2026 23:5x - TC_D06C7a (mã hoá lãnh địa máy chủ gửi)
