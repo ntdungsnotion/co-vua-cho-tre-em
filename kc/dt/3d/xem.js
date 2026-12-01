@@ -144,14 +144,17 @@ async function dungQuan() {
   nut("⚔️ Đánh", () => datTrangThai("danh"));
   nut("🎉 Reo", () => { for (const h of boNv.dsHinh) boNv.reo(h, 2.5); });
   // 02/12/2026: bấm nhiều lần tới 240 lính (8 người chơi × 30, người dùng chốt), lính mới xếp tiếp hàng sau, cùng động tác đang chọn
-  const TOI_DA = 240;
-  nut("➕ 30 lính", async () => {
-    const dau = dsDv.length, so = Math.min(30, TOI_DA + 7 - dau);
+  // 02/12/2026 (người dùng: "đo thêm mức 400, 800 lính"): trang thử cho tới 800 (game giữ 240), thêm nút ➕100; hàng 30 lính
+  const TOI_DA = 800;
+  const themNhieu = async soMuon => {
+    const dau = dsDv.length, so = Math.min(soMuon, TOI_DA + 7 - dau);
     const ds = [];
-    for (let i = 0; i < so; i++) { const n = dau - 7 + i; ds.push(them(LOAI[n % 3], "do_da", 2 + (n % 15) * 1.5, 11 + Math.floor(n / 15) * 1.5)); }
+    for (let i = 0; i < so; i++) { const n = dau - 7 + i; ds.push(them(LOAI[n % 3], "do_da", 0 + (n % 30) * 1.3, 11 + Math.floor(n / 30) * 1.3)); }
     $("xSoLinh").textContent = dsDv.length + " lính";
     await Promise.all(ds); datTrangThai(...ttCuoi);
-  });
+  };
+  nut("➕ 30 lính", () => themNhieu(30));
+  nut("➕ 100 lính", () => themNhieu(100));
   const ts = so.tienSu === "meshy" ? "tripo" : "meshy";
   nut("Tiền sử: " + (so.tienSu === "meshy" ? "Meshy" : "Tripo") + " → " + (ts === "meshy" ? "Meshy" : "Tripo"), () => { qs.set("tienSu", ts); location.search = qs.toString(); });
   const nhe0 = docDoHoa() === "nhe"; // điện thoại màn nhỏ, điểm ảnh dày tự vào Nhẹ (dt3d_canh.js) -> nút đổi để xem lính người thật
@@ -170,3 +173,4 @@ ctx.batDau(cam.camera);
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (cỡ nông dân = cauHinh.banDo.nongDan.co)
 // 01/12/2026 - BƯỚC: TC_D12C2 (phần 🪖 Quân: lính người thật, Tripo / Meshy, động tác, 30 lính, FPS; tham số chỉnh nhanh xoay_ / yen / cuoi / gan)
 // 02/12/2026 05:xx - BƯỚC: TC_D12C2 (nút Đồ hoạ Nhẹ ⇄ Đẹp; ➕30 lính xếp tiếp hàng tới 240 lính = 8 người chơi × 30)
+// 02/12/2026 06:xx - BƯỚC: TC_D12C2 (trang thử tới 800 lính, nút ➕100, hàng 30)
