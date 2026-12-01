@@ -208,9 +208,11 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     so, cua, tao, mau,
     tocChan: k => (k === "chay" ? S.tocChay : S.tocDi),
     muc: () => ({ dayDu: mayTinh() ? S.dayDuMayTinh : S.dayDu }),
-    tepCanTai: () => [so.dongTac, ...Object.values(so.nguoi).map(n => n.tep), ...Object.values(so.vuKhi).map(v => v.tep), ...Object.values(so.ngua).map(n => n.tep)].filter(Boolean)
+    // 02/12/2026: chỉ người thật sự dùng ở các thời kỳ (Meshy chỉ để so ở trang xem thử, bé không phải tải)
+    tepCanTai: () => [so.dongTac, ...[...new Set(Object.values(so.thoiKy).map(k => (k === "@tienSu" ? so.tienSu : k)))].map(k => so.nguoi[k] && so.nguoi[k].tep), ...Object.values(so.vuKhi).map(v => v.tep), ...Object.values(so.ngua).map(n => n.tep)].filter(Boolean)
   };
   return lt;
 }
 // 01/12/2026 - BƯỚC: TC_D12C2 (tạo mới)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (vũ khí bám hai tay: giáo huong tay_kia, cung dọc + dây kéo theo tay kia + mũi tên; kị binh đánh = người đâm thương, ngựa đứng)
+// 02/12/2026 06:xx - BƯỚC: TC_D12C2 (người dùng chọn Tripo cho người tiền sử; tải nền chỉ người đang dùng)

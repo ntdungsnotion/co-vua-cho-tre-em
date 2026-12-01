@@ -4,7 +4,7 @@
   "_vuKhi": "vũ khí: tay = tay cầm; huong 'tay_kia' = nằm trên đường tay cầm -> tay kia (giáo, thương); dung 'cung' = cung dọc ở tay cầm, dây bám tay kia (02/12/2026); còn lại gắn cứng xương tay theo dai / nam / xoay",
   "dongTac": "dong_tac_linh.glb",
   "tienSu": "tripo",
-  "_tienSu": "mẫu người cho thời kỳ Đồ đá: 'tripo' (linh_tien_su.glb) hoặc 'meshy' (linh_tien_su_meshy.glb); người dùng xem trên app rồi quyết (01/12/2026)",
+  "_tienSu": "mẫu người cho thời kỳ Đồ đá: 'tripo' (linh_tien_su.glb) hoặc 'meshy' (linh_tien_su_meshy.glb); người dùng CHỌN TRIPO 02/12/2026; bản meshy chỉ còn để so ở trang xem thử (bé không tải)",
   "nguoi": {
     "tripo": { "tep": "linh_tien_su.glb", "ten": "Người tiền sử (Tripo)" },
     "meshy": { "tep": "linh_tien_su_meshy.glb", "ten": "Người tiền sử (Meshy)" },
