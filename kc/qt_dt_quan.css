@@ -1,0 +1,92 @@
+/* ================================================================
+   FILE: kc/qt_dt_quan.css
+   CHỨC NĂNG: Giao diện mục Quản trị › ⚔️ Đấu Trường › 🪖 Quân (qt_dt_quan.js, TC_D12C1).
+   Dùng lại thẻ / chip / thanh lưu / bảng của qt_dau_truong.css (.qdThe, .qdChip, .qdThanhLuu, .qdBang).
+   Điện thoại: mỗi loại quân một thẻ (ô 2 cột), hệ số một cột. Máy tính (>= 900): hệ số 2-3 cột;
+   >= 1280: bảng loại quân thành bảng thật như Excel (cột tên dính trái, cuộn ngang trong thẻ nếu chật).
+   BƯỚC: TC_D12C1 - NGÀY: 01/12/2026
+   ================================================================ */
+.qqChon { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; font-size: 0.9rem; }
+.qqChon:empty { display: none; }
+.qqChon select, .qqThu select, .qqChayThu input { padding: 7px 8px; border: 1px solid var(--mau-vien); border-radius: 8px; font-family: inherit; font-size: 0.9rem; background: #fff; }
+.qqLuoi { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+.qqTheRong { grid-column: 1 / -1; }
+.qqGhi { margin: 0 0 8px; font-size: 0.83rem; color: #5d6b7c; line-height: 1.45; }
+
+/* ô số */
+.qqO { display: flex; flex-direction: column; gap: 2px; min-width: 0; border-radius: 8px; padding: 2px; }
+.qqNhan { font-size: 0.78rem; color: var(--mau-chu-nhat); }
+.qqNhap { width: 100%; box-sizing: border-box; min-height: 36px; padding: 6px 8px; border: 1px solid var(--mau-vien); border-radius: 8px;
+  font-family: inherit; font-size: 0.95rem; background: #fff; }
+.qqO.daSua .qqNhap { background: #fff6d6; border-color: #f0d27a; }
+.qqO.chuaLuu .qqNhap { border: 2px solid var(--mau-chinh); }
+.qqO.loi .qqNhap { border-color: var(--mau-that-bai); background: #fff1f1; }
+.qqMd { font-size: 0.7rem; color: var(--mau-chu-nhat); }
+.qqNd { display: block; font-size: 0.68rem; color: #8a6d00; }
+.qqChung { font-size: 0.72rem; color: var(--mau-chu-nhat); white-space: nowrap; }
+.qqCacO { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+.qqHangO { padding: 6px 0; }
+.qqHangO + .qqHangO { border-top: 1px dashed #eee8fb; }
+.qqTenHang { display: block; font-weight: bold; font-size: 0.88rem; color: var(--mau-chinh-dam); margin-bottom: 4px; }
+
+/* bảng loại quân: điện thoại = thẻ */
+.qqBangLoai td.qqGia { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.qqBangLoai td.qqGia::before { grid-column: 1 / -1; }
+.qqBangLoai tr.qqDongThat { display: block; padding: 0; margin: -6px 0 14px; border: none; }
+.qqBangLoai tr.qqDongThat td { display: block; }
+.qqBangLoai tr.qqDongThat td::before { display: none; }
+.qqThat { font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: var(--mau-chinh-nhat); line-height: 1.5; }
+.qqBangKhac td.qqKhac .qqNhap { font-weight: bold; color: #1d7a3a; }
+.qqBangLoai tr:not(.qqDongThat), .qqBangKhac tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* xem thử */
+.qqHaiBen { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: center; }
+.qqBen { display: grid; gap: 6px; border: 2px solid var(--mau-vien); border-radius: 12px; padding: 8px 10px; margin: 0; min-width: 0; }
+.qqBen legend { font-weight: bold; color: var(--mau-chinh-dam); padding: 0 4px; }
+.qqBen select { width: 100%; min-width: 0; }
+.qqVs { text-align: center; font-weight: bold; color: var(--mau-chu-nhat); }
+.qqChayThu { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0; }
+.qqChayThu label { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; }
+.qqChayThu input { width: 100px; }
+.qqThanhKq { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: #eef1f6; margin: 6px 0 8px; }
+.qqThanhKq .qqA { background: #3b82c4; } .qqThanhKq .qqB { background: #d9534f; } .qqThanhKq .qqHoa { background: #b9c2cf; }
+.qqSoKq { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.qqSoKq b { display: block; }
+.qqSoKq small { color: var(--mau-chu-nhat); font-size: 0.78rem; }
+
+@media (min-width: 600px) {
+  .qqCacO { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qqBangLoai tr:not(.qqDongThat), .qqBangKhac tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .qqBangLoai td.qqGia { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* ----- MÁY TÍNH ----- */
+@media (min-width: 900px) {
+  .qqLuoi { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+  .qqBangLoai tr:not(.qqDongThat), .qqBangKhac tr { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .qqBangLoai td.qqGia { grid-column: span 3; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qqHaiBen { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .qqSoKq { grid-template-columns: 1fr auto 1fr; }
+  .qqSoKq > div:nth-child(2) { text-align: center; } .qqSoKq > div:last-child { text-align: right; }
+}
+@media (min-width: 1280px) {
+  .qqBangLoai tr.qqDongThat { display: table-row; margin: 0; }
+  .qqBangLoai tr.qqDongThat td { display: table-cell; padding: 0 4px 6px; border: none; border-bottom: 2px solid var(--mau-vien); }
+  .qqBangLoai td.qqGia { display: table-cell; }
+  .qqBangLoai td.qqGia .qqO { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; margin: 1px 4px 1px 0; }
+  .qqBangLoai td.qqGia .qqNhap { width: 44px; min-width: 0; }
+  .qqBangLoai td.qqGia .qqO { margin: 1px 2px 1px 0; }
+  .qqBangLoai td.qqGia .qqMd { display: none; }
+  .qqBangLoai .qqNhap, .qqBangKhac .qqNhap { min-width: 0; width: 100%; padding: 4px 4px; min-height: 30px; font-size: 0.86rem; -moz-appearance: textfield; }
+  .qqBangLoai .qqNhap::-webkit-inner-spin-button, .qqBangKhac .qqNhap::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .qqBangLoai { table-layout: fixed; }
+  .qqBangLoai thead th { white-space: normal; line-height: 1.2; font-size: 0.74rem; }
+  .qqBangLoai thead th:first-child { width: 118px; }
+  .qqBangLoai thead th:last-child { width: 168px; }
+  .qqBangLoai td.qqHeSoNd .qqNd { font-size: 0.62rem; line-height: 1.1; }
+  .qqBangLoai th.qdTenHang { white-space: normal; }
+  .qqBangLoai td .qqMd { display: none; }
+  .qqThat { background: transparent; padding: 2px 4px; }
+}
+@media (min-width: 1700px) {
+  .qqLuoi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
