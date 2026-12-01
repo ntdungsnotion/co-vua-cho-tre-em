@@ -50,7 +50,7 @@ export function themNgua(h) {
 
   let pha = 0, cu = null;
   h.sauCapNhat = dt => {
-    g.rotation.y = h.goc.rotation.y;
+    g.rotation.y = h.goc.rotation.y; g.visible = h.goc.visible; // ngoài màn hình thì ẩn cùng người (catKhung)
     const p = h.vo.position, d = cu ? Math.hypot(p.x - cu.x, p.z - cu.z) : 0; cu = { x: p.x, z: p.z };
     const dv = h.dv, vMin = dv && dv.duong && dv.duong.length ? (dv.chay ? 1.6 : 0.8) : 0; // đang có lệnh đi mà chưa nhích (trang xem thử) vẫn bước
     const v = Math.max(vMin, dt > 0 ? Math.min(d / dt, 8) : 0);

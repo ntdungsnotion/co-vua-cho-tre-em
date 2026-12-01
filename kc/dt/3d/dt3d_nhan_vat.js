@@ -323,6 +323,20 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
   let demMuc = 0;
   // Mỗi ~0,25 giây xếp mức cho các tướng (camera bản đồ trực giao: "gần" = gần tâm màn hình). Ngoài khung hình / bị ẩn -> 2 (dừng);
   // trong khung: dayDu tướng gần tâm nhất -> 0 (mỗi khung), còn lại -> 1 (1 / 3 khung). Thủ lĩnh của bé luôn được tính trước.
+  // 02/12/2026 (đo 240 / 400 / 800 lính): hình người tắt frustumCulled (xương động làm khung bao sai) nên trước đây lính NGOÀI
+  // màn hình vẫn vẽ (cả bóng). Mỗi khung: cầu bao quanh vỏ (bán kính BK_CAT, rộng cho ngựa / vũ khí) ngoài khối nhìn -> ẩn h.goc
+  // (không đụng h.vo.visible: game dùng để ẩn lính trong nhà...), KayKit ẩn thì không tua động tác.
+  const khoiCat = new THREE.Frustum(), maCat = new THREE.Matrix4(), cauCat = new THREE.Sphere(new THREE.Vector3(), 1), BK_CAT = 1.6;
+  function catKhung() {
+    const cam = ctx.camera; if (!cam) return;
+    cam.updateMatrixWorld(); maCat.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); khoiCat.setFromProjectionMatrix(maCat);
+    cauCat.radius = BK_CAT;
+    for (const h of dsHinh) {
+      if (!h.goc) continue;
+      cauCat.center.copy(h.vo.position); cauCat.center.y += 0.8;
+      h.goc.visible = khoiCat.intersectsSphere(cauCat);
+    }
+  }
   function xepMuc(dt) {
     if ((demMuc -= dt) > 0) return;
     demMuc = 0.25;
@@ -379,13 +393,13 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       h.goc.rotation.y = h.huong;
     }
     h.vo.position.set(dv.x, diaHinh.doCaoDi(dv.x, dv.z), dv.z);
-    h.tron.update(dt);
+    if (h.goc.visible) h.tron.update(dt); // ngoài màn hình: khỏi tua (catKhung)
     if (h.sauCapNhat) h.sauCapNhat(dt); // kị binh chibi: ngựa chạy chân + người ngồi (dt3d_linh.js themNgua)
   }
 
   return {
     dsHinh, tao, xoa,
-    capNhat(dt) { xepMuc(dt); for (const h of dsHinh) capNhatMot(h, dt); }, // TC_D12C2: cả khi chỉ có lính thật
+    capNhat(dt) { catKhung(); xepMuc(dt); for (const h of dsHinh) capNhatMot(h, dt); }, // TC_D12C2: cả khi chỉ có lính thật
     reo(h, giay) { h.reo = giay || 2.5; },
     themDongTac(clip) { clipTran = clip; for (const h of dsHinh) if (h.tron) for (const c of clip) if (!h.dt[c.name]) h.dt[c.name] = h.tron.clipAction(c); },
     dien(h, ds, khiDoi, khiXong, huong) {
@@ -402,3 +416,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (gậy gỗ taoGay theo chỗ cầm rìu hai tay; h.vuKhiTran cho dien; opt.coNongDan = cỡ nông dân)
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: tao(dv có laLinh, ..., tuong) với kq.bd = dt3d_linh_that.js; tocChan theo hình; mức hoạt ảnh theo từng bộ dựng)
 // 02/12/2026 05:xx - BƯỚC: TC_D12C2 (sửa sau khi người dùng xem: cung chibi cầm đúng giữa cánh cung; kị binh chibi gọi h.sauCapNhat, người cưỡi Idle khi đi)
+// 02/12/2026 06:xx - BƯỚC: TC_D12C2 (catKhung: lính / nông dân ngoài màn hình ẩn h.goc, KayKit khỏi tua; đo 240/400/800 lính)
