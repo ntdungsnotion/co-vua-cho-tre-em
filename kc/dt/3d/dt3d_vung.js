@@ -317,8 +317,10 @@ export async function vaoThungLung(the) {
   // TC_D12C2: kị binh vẽ chibi (Nhẹ, hoặc hình thật hỏng) thì thêm ngựa khối; hình thật đã có ngựa
   const nguaKhiChibi = (h, loai, lt) => { if (!laNgua(loai)) return; if (!lt) themNgua(h); else if (lt.then) lt.then(kq => { if (!kq || !kq.glb) themNgua(h); }, () => themNgua(h)); };
   let soLinhVe = 0;
+  const linhMat = new Set(); // TC_D12C4b: lính vừa hết máu (đã báo máy chủ): lần đồng bộ sau còn thấy thì cũng không vẽ lại
   function nhanLinh(d, moi) {
     if (linhMinh.has(d.id)) return linhMinh.get(d.id);
+    if (linhMat.has(d.id)) return null;
     const p = viTriCua(d), l = d.lenh;
     const dv = lang.themDonVi(d.loai, p.x, p.z, tenLinh(d.loai));
     const cs = chiSoLinh(d.loai, d.bienThe);
@@ -346,7 +348,7 @@ export async function vaoThungLung(the) {
       if (d.chu !== tenChuan || !laQuan(d.loai)) continue;
       con.add(d.id);
       const b = linhMinh.get(d.id);
-      if (!b) { nhanLinh(d, true); moi[d.loai] = (moi[d.loai] || 0) + 1; }
+      if (!b) { if (nhanLinh(d, true)) moi[d.loai] = (moi[d.loai] || 0) + 1; }
       else if (Number.isFinite(d.mau)) b.dv.mau = d.mau;
     }
     for (const [id, b] of linhMinh) if (!con.has(id)) boLinh(id, b);
@@ -1266,6 +1268,16 @@ export async function vaoThungLung(the) {
     quan: {
       dsHinh: () => [...linhMinh.values()].map(b => b.h),
       chiSo: chiSoLinh,
+      Q: QN, // TC_D12C4b: lõi chỉ số quân (sát thương lính / quái)
+      // TC_D12C4b: lính hết máu: rời lõi làng + danh sách lính của bé (không nhận lệnh, không bị chọn), KHÔNG xoá hình (bên gọi cho
+      // hình mờ dần rồi boNv.xoa). -> hình | null
+      mat(dv) {
+        for (const [id, b] of linhMinh) if (b.dv === dv) {
+          linhMinh.delete(id); linhMat.add(id); lang.boDonVi(dv); if (the.khiBoLinh) the.khiBoLinh(dv);
+          capNhatNut(); return b.h;
+        }
+        return null;
+      },
       oVe(dv) {
         const nha = ((cauHinh.quan.loai[dv.vaiTro] || {}).nha) || null;
         let tot = null, kc = Infinity;
@@ -1333,3 +1345,4 @@ export async function vaoThungLung(the) {
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính của bé + bạn: the.linhBan -> lính người thật theo thời kỳ chủ; chibi + ngựa khối khi Nhẹ / hình hỏng)
 // 02/12/2026 - BƯỚC: TC_D12C4a (lính của bé vào lõi làng: đi theo đường + tốc độ riêng, đi tiếp lệnh máy chủ khi tải lại; guiQuan gửi lệnh
 //              theo nhóm mayChu.lenhQuan; soi sáng tamNhinDv; ttLinh có ❤️ ⚔️ 🛡; vung.quan cho dt3d_chon_quan.js; moc.linh + di / kieu)
+// 02/12/2026 - BƯỚC: TC_D12C4b (vung.quan.Q + mat(dv) (lính hết máu rời làng, không vẽ lại))

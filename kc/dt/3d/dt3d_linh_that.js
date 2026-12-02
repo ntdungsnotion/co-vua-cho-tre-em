@@ -18,6 +18,7 @@
 import * as THREE from "three";
 import { clone as nhanBanXuong } from "../../thu_vien/three/utils/SkeletonUtils.js";
 import { taoBoTuong } from "./dt3d_tuong.js";
+import { ganTuiTen } from "./dt3d_mui_ten.js"; // TC_D12C4b
 
 // dự phòng khi cau_hinh.json thiếu banDo.linh (Quản trị sửa được): dayDu = số lính chạy hoạt ảnh mỗi khung (điện thoại / máy tính)
 const MAC_DINH = { dayDu: 16, dayDuMayTinh: 40, tocDi: 0.77, tocChay: 1.58, tocNguaDi: 0.55, tocNguaPhi: 2.2 };
@@ -164,6 +165,7 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
       const ten = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: "#5a3a1c" }));
       vat.add(ten);
       const pDay = day.attributes.position, pTen = ten.geometry.attributes.position, nguc = new THREE.Vector3();
+      let keoTruoc = false; // TC_D12C4b: dây đang kéo -> thả = lúc NHẢ TÊN: gọi nguoi.khiNha(vị trí cung, thế giới) để mũi tên bay ra đúng lúc
       capNhat = () => {
         long(goc, benCam, pCam); long(goc, benKia, pKia);
         const ng = tim(goc, "Spine2"); ng.updateWorldMatrix(true, false); goc.worldToLocal(ng.getWorldPosition(nguc));
@@ -178,6 +180,8 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
         pDay.needsUpdate = true;
         ten.visible = keo;
         if (keo) { pTen.setXYZ(0, vC.x, vC.y, vC.z); pTen.setXYZ(1, 0, 0, d + L * 0.12); pTen.needsUpdate = true; }
+        if (keoTruoc && !keo && nguoi.khiNha) { vat.updateWorldMatrix(true, false); nguoi.khiNha(vat.getWorldPosition(new THREE.Vector3())); }
+        keoTruoc = keo;
       };
     } else {
       vat = dungVuKhi(Object.assign({}, vk, { xoay: [0, 0, 0] }));
@@ -231,6 +235,7 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
       const theoTay = ganHaiTay(nguoi, m.vk);
       if (theoTay) { const cn = nguoi.capNhat; nguoi.capNhat = d => { cn(d); theoTay(); }; }
     } else if (m.vk) { const v = dungVuKhi(Object.assign({}, m.vk, { xoay: [0, 0, 0] })); if (v) ganNamTay(nguoi.goc, m.vk.tay === "trai" ? "Left" : "Right", m.vk, v); }
+    if (l.tuiTen && so.tuiTen) ganTuiTen(tim(nguoi.goc, so.tuiTen.xuong || "Spine2"), so.tuiTen); // TC_D12C4b: túi tên sau lưng cung binh
     if (!m.ngua) return Object.assign(nguoi, { tocChan: k => (k === "chay" ? S.tocChay : S.tocDi) * nguoi.cao });
     // kị binh: ngựa + người trên yên
     const vo = new THREE.Group(), ngua = dungNgua(m.ngua);
@@ -276,3 +281,4 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (người dùng chọn Tripo cho người tiền sử; tải nền chỉ người đang dùng)
 // 02/12/2026 08:xx - BƯỚC: TC_D12C2 (rìu nằm trong nắm tay tính từ xương ngón: ganNamTay; kị binh: người bám xương lưng ngựa khi ngựa nhấp nhô)
 // 02/12/2026 08:5x - BƯỚC: TC_D12C2 (rìu: dời trục cán trong file về gốc, tamCan, người dùng báo rìu vẫn xa tay)
+// 02/12/2026 - BƯỚC: TC_D12C4b (túi tên sau lưng (linh.json tuiTen), khiNha lúc nhả dây cung)

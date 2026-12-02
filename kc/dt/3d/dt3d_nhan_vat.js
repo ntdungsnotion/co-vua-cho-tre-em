@@ -20,6 +20,7 @@
 // ================================================================
 import * as THREE from "three";
 import { clone as nhanBanXuong } from "../../thu_vien/three/utils/SkeletonUtils.js";
+import { ganTuiTen } from "./dt3d_mui_ten.js"; // TC_D12C4b: túi tên chibi
 
 const TI_NV = 0.46; // nhân vật KayKit cao ~2,2 -> ~1 ô (tỉ lệ Đế Chế)
 const PHU_KIEN_VAI_TRO = { thu_linh: ["Barbarian_Hat", "Barbarian_Cape"], nong_dan: ["1H_Axe"] };
@@ -248,6 +249,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     if (hoSo.vuKhiLinh !== undefined) for (const k in vuKhi) vuKhi[k].visible = k === hoSo.vuKhiLinh; // TC_D12C3: lính cầm vũ khí loại mình
     const doMang = laThuLinh || hoSo.vuKhiLinh !== undefined ? null : taoDoMang(xuongNguc, xuongTay);
     goc.scale.setScalar(TI_NV * (laThuLinh ? 1.12 : vaiTro === "nong_dan" ? coNongDan() : coNongDan() * (hoSo.coLinh || 1))); // TC_D06D9: nông dân nhỏ lại cho cân với tướng; TC_D12C3: lính theo cỡ nông dân
+    if (hoSo.tuiTen && xuongNguc) ganTuiTen(xuongNguc, hoSo.tuiTen); // TC_D12C4b: túi tên sau lưng cung binh chibi (sau khi co cỡ: bù đúng tỉ lệ)
     const vo = new THREE.Group(); vo.add(goc);
     const trung = new THREE.Mesh(hinhTrung, vlTrung); vo.add(trung);
     vo.position.set(dv.x, diaHinh.doCaoDi(dv.x, dv.z), dv.z);
@@ -307,7 +309,10 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     } else if (dv.trangThai === "danh") kieu = "danh";
     else kieu = "nghi"; // đứng thả lỏng (bộ không có thì đứng thường)
     if (h.dien) kieu = h.kieu; // trang thử đang diễn động tác trận của tướng (nút ⚔️, dt3d_thu.js): giữ nguyên
-    else if (kieu === "danh") { // Thủ lĩnh bạn đánh quái: mỗi NHIP_DANH giây một nhát (quái chớp cùng nhịp)
+    else if (kieu === "danh" && dv.nhatSo != null) { // TC_D12C4b: lính trong trận đánh quái: mỗi đòn lõi trận báo (dv.nhatSo tăng) = một nhát
+      if (h.kieu !== "danh") t.dien("dung");
+      if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; t.dien("chem"); }
+    } else if (kieu === "danh") { // Thủ lĩnh bạn đánh quái: mỗi NHIP_DANH giây một nhát (quái chớp cùng nhịp)
       if (h.kieu !== "danh" || (h.danhCon -= dt) <= 0) { // lính: chờ hết động tác (cung bắn 5 giây) mới nhát mới
         t.dien("chem"); h.danhCon = dv.laLinh && t.doDai ? Math.max(NHIP_DANH, t.doDai("chem")) : NHIP_DANH;
       }
@@ -380,6 +385,12 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       else if (dv.duong.length) datDongTac(h, h.ngua ? "Idle" : dv.chay ? "Running_A" : "Walking_A"); // kị binh chibi: ngựa đi, người ngồi
       else if (lam) datDongTac(h, lam.dongTac, false, nhipLam && nhipLam(dv.viec.loai)); // 1 nhát = 1 tài nguyên
       else if (dv.trangThai === "xay") datDongTac(h, "Interact"); // dựng nhà (TC_D02B2b)
+      else if (dv.trangThai === "danh" && dv.nhatSo != null) { // TC_D12C4b: lính chibi trong trận: một nhát mỗi đòn lõi trận báo, giữa các nhát đứng thủ
+        const ten = dv.vaiTro === "cung_binh" && h.dt["2H_Ranged_Shoot"] ? "2H_Ranged_Shoot" : "1H_Melee_Attack_Slice_Diagonal";
+        if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; if (h.dongTac === ten) h.dt[ten].reset().play(); else datDongTac(h, ten, true); }
+        else if (h.dongTac === ten && h.dt[ten] && !h.dt[ten].isRunning()) datDongTac(h, h.dt["2H_Melee_Idle"] ? "2H_Melee_Idle" : "Idle");
+        else if (h.dongTac !== ten && !/Idle/.test(h.dongTac || "")) datDongTac(h, h.dt["2H_Melee_Idle"] ? "2H_Melee_Idle" : "Idle");
+      }
       else if (dv.trangThai === "danh") datDongTac(h, "1H_Melee_Attack_Slice_Diagonal", false, NHIP_DANH); // TC_D06C1: Thủ lĩnh bạn đang đánh quái
       else datDongTac(h, "Idle");
       if (h.doMang) {
@@ -420,3 +431,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 02/12/2026 05:xx - BƯỚC: TC_D12C2 (sửa sau khi người dùng xem: cung chibi cầm đúng giữa cánh cung; kị binh chibi gọi h.sauCapNhat, người cưỡi Idle khi đi)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (catKhung: lính / nông dân ngoài màn hình ẩn h.goc, KayKit khỏi tua; đo 240/400/800 lính)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (lính đánh: chờ hết động tác đánh mới nhát mới)
+// 02/12/2026 - BƯỚC: TC_D12C4b (lính trong trận đánh quái: một nhát mỗi đòn lõi báo (dv.nhatSo); túi tên chibi)
