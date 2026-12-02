@@ -941,6 +941,17 @@ export async function taoQuaiBanDo(the) {
       if (lang.donVi.includes(dau)) mayChu.quaiKet(ten, r.id, "rut", null, false, { dv: dau.idMayChu, mau: mauLinh(dau) });
     }
   }
+  // vật liệu riêng cho hình lính sắp mờ (vật liệu dùng chung giữa các lính: mờ chung thì cả đội mờ theo) -> [[vật liệu, độ đục gốc]]
+  function vlMo(h) {
+    const ds = [], daCo = new Map();
+    h.vo.traverse(o => {
+      if (!o.material || o === h.trung) return;
+      const nb = m => { if (!daCo.has(m)) { const k = m.clone(); k.transparent = true; k.depthWrite = false; daCo.set(m, k); ds.push([k, m.opacity == null ? 1 : m.opacity]); } return daCo.get(m); };
+      o.material = Array.isArray(o.material) ? o.material.map(nb) : nb(o.material);
+      o.castShadow = false;
+    });
+    return ds;
+  }
   // lính hết máu: rời đội, báo máy chủ (khoá quái chuyển lính dẫn đầu mới), mờ dần rồi mất
   function linhHet(f, dv) {
     f.linh.delete(dv.id); linhDoi.delete(dv.id); dv.mau = 0; dv.nhatSo = null; soLinhMat++;
@@ -952,7 +963,7 @@ export async function taoQuaiBanDo(the) {
     }
     if (mayChu.mauQuan) mayChu.mauQuan(ten, [{ dv: dv.idMayChu, mau: 0 }], moi ? moi.idMayChu : null);
     const h = QV.mat(dv);
-    if (h) dangMo.push({ h, con: CDQ.moGiay || 1, co: h.vo.scale.x || 1 });
+    if (h) dangMo.push({ h, con: CDQ.moGiay || 1, vl: vlMo(h) });
     if (am && thay(dv) && trongKhung(dv.x, dv.z)) am.chayTron(0);
     the.baoGoiY("💨 " + dv.ten + " · hết máu");
   }
@@ -1081,12 +1092,16 @@ export async function taoQuaiBanDo(the) {
         } else if (e.kieu === "ket") { dongDoi(f, e.thang); break; }
       }
     }
-    // lính hết máu: co lại + chìm dần rồi mất
+    // lính hết máu: MỜ DẦN tại chỗ rồi mất (người dùng 02/12/2026: "mờ dần rồi mất", không co nhỏ)
     for (let i = dangMo.length - 1; i >= 0; i--) {
       const c = dangMo[i]; c.con -= dt;
       const k = Math.max(0, c.con / (CDQ.moGiay || 1));
-      c.h.vo.scale.setScalar(c.co * (0.2 + 0.8 * k)); c.h.vo.position.y -= dt * 0.4;
-      if (c.con <= 0) { if (the.boNv) the.boNv.xoa(c.h); else ctx.canh.remove(c.h.vo); dangMo.splice(i, 1); }
+      for (const [m, o0] of c.vl) m.opacity = o0 * k;
+      if (c.con <= 0) {
+        if (the.boNv) the.boNv.xoa(c.h); else ctx.canh.remove(c.h.vo);
+        for (const [m] of c.vl) m.dispose();
+        dangMo.splice(i, 1);
+      }
     }
   }
   ctx.moiKhung(capNhatDoi);

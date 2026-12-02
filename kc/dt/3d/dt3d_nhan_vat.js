@@ -27,6 +27,9 @@ const PHU_KIEN_VAI_TRO = { thu_linh: ["Barbarian_Hat", "Barbarian_Cape"], nong_d
 const MAU_NONG_DAN = { nhan: "#a87a4a", quy: "#5c5470", tien: "#7aa35a" };
 const MAU_LOAI = { quy: { sung: "#e9dcf5" }, tien: { la: "#5fb04a" } };
 // Động tác + vũ khí theo loại nguồn đang làm
+// TC_D12C4b: động tác một nhát của lính chibi trong trận đánh quái (theo thứ tự ưu tiên, tên phải có trong nhan_vat.glb hoặc bộ trận)
+const DANH_CHIBI = { bo_binh: ["2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop"], cung_binh: ["2H_Ranged_Shoot", "Interact", "1H_Melee_Attack_Chop"],
+  ki_binh: ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop"], khac: ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop"] };
 export const NHIP_DANH = 1.4; // TC_D06C1: giây một nhát khi Thủ lĩnh bạn đánh quái trên bản đồ (quái chớp trắng cùng nhịp)
 const VIEC = {
   cay: { dongTac: "1H_Melee_Attack_Chop", vuKhi: "1H_Axe" },
@@ -386,7 +389,8 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       else if (lam) datDongTac(h, lam.dongTac, false, nhipLam && nhipLam(dv.viec.loai)); // 1 nhát = 1 tài nguyên
       else if (dv.trangThai === "xay") datDongTac(h, "Interact"); // dựng nhà (TC_D02B2b)
       else if (dv.trangThai === "danh" && dv.nhatSo != null) { // TC_D12C4b: lính chibi trong trận: một nhát mỗi đòn lõi trận báo, giữa các nhát đứng thủ
-        const ten = dv.vaiTro === "cung_binh" && h.dt["2H_Ranged_Shoot"] ? "2H_Ranged_Shoot" : "1H_Melee_Attack_Slice_Diagonal";
+        // bộ chibi (nhan_vat.glb) chỉ có 1H / 2H_Melee_Attack_Chop, Interact... (lỗi 02/12/2026: gọi tên không có -> lính đứng im): lấy tên đầu tiên có thật
+        const ten = (DANH_CHIBI[dv.vaiTro] || DANH_CHIBI.khac).find(t => h.dt[t]) || "Idle";
         if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; if (h.dongTac === ten) h.dt[ten].reset().play(); else datDongTac(h, ten, true); }
         else if (h.dongTac === ten && h.dt[ten] && !h.dt[ten].isRunning()) datDongTac(h, h.dt["2H_Melee_Idle"] ? "2H_Melee_Idle" : "Idle");
         else if (h.dongTac !== ten && !/Idle/.test(h.dongTac || "")) datDongTac(h, h.dt["2H_Melee_Idle"] ? "2H_Melee_Idle" : "Idle");
