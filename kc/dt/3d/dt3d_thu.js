@@ -46,6 +46,7 @@ import { taoThanhDuoi } from "./dt3d_thanh_duoi.js";
 import { taoThuGon } from "./dt3d_thu_gon.js"; // TC_D06D6c: điện thoại thu gọn thanh trên / dưới thành nút
 import { taoTruBanDo } from "./dt3d_tru.js"; // TC_D06C2g: trụ phòng thủ (05/11/2026)
 import { taoNongDan } from "./dt3d_nong_dan.js"; // TC_D06C5: nút tìm nông dân rảnh + báo nông dân bị tấn công
+import { taoChonQuan } from "./dt3d_chon_quan.js"; // TC_D12C4a: chọn quân + lệnh đội hình
 import "../dt_tuong.js"; // TC_D05C0a: sổ tướng chung (window.KC_DT_TUONG): danh sách tướng tải nền
 import { taoTuongBanDo } from "./dt3d_tuong_ban_do.js"; // TC_D05C0b2: Thủ lĩnh trên bản đồ là tướng thật
 import { taoLinhThat } from "./dt3d_linh_that.js"; // TC_D12C2: lính người thật
@@ -181,7 +182,7 @@ function themNongDan(x, z) {
 }
 
 // Thủ lĩnh + nông dân: làng mẫu đặt sẵn; thung lũng thật lấy từ máy chủ (dt3d_vung.js)
-let hoSoTl = be.hoSo, dvTl, hTl, vung = null, quaiBd = null, truBd = null, nongDanBd = null;
+let hoSoTl = be.hoSo, dvTl, hTl, vung = null, quaiBd = null, truBd = null, nongDanBd = null, chonQuan = null; // TC_D12C4a: chonQuan
 if (VUNG) {
   let kho = null; try { localStorage.setItem("kc_dt_thu", "1"); kho = localStorage; } catch (e) { /* bị chặn: giữ trong bộ nhớ */ }
   const mayChu = GAME ? taoMayChuThat() : null; // trang thử ?vung: máy chủ giả trên máy
@@ -217,6 +218,15 @@ if (VUNG) {
       moBangTran: () => !!(quaiBd && quaiBd.moBang && quaiBd.moBang()), doiBao: () => { if (quaiBd && quaiBd.veNut) quaiBd.veNut(); } }); // TC_D06D6b
     if (quaiBd && quaiBd.datAnNut) quaiBd.datAnNut(() => !!(nongDanBd && nongDanBd.moc.dangBao())); // TC_D06D6b: có ⚠️ thì ẩn ⚔️
   } catch (e) { console.warn("Chưa dựng được nút nông dân", e); }
+  // TC_D12C4a: chọn quân + lệnh cho quân (chọn / đúp / khung / ☑️ chọn nhiều / nhóm; đi theo đội hình, giữ, về, theo, gác)
+  try {
+    if (vung.quan && window.KC_DT_DOI_HINH) {
+      chonQuan = taoChonQuan({ ctx, cam, lang, cauHinh, diaHinh, quan: vung.quan, ten: be.ten || "khach", baoGoiY, chung: document.querySelector(".d3Chung"), lop: $("d3ChuNoi"),
+        xem: fn => { if (thanh) thanh.xem(fn); }, dauDich: (x, z) => dk.dauDich(x, z), dvTl: () => dvTl, ttLinh: dv => vung.ttLinh(dv),
+        khiChonQuan: () => dk.boChonNguoi() });
+      uiDk.quan = chonQuan;
+    }
+  } catch (e) { console.warn("Chưa dựng được phần chọn quân", e); }
   // KC_06F1: tin chưa đọc của bé (câu bị trả lại đã được thay câu khác ở công trình); không chặn việc vào làng
   if (GAME) setTimeout(() => moThongBao({ mayChu: vung.mayChu }).catch(() => null), 1200);
   // TC_D34B: hết trận có câu hỏi -> màn "Ôn lại trận vừa rồi" (bắt buộc); lượt ôn còn chờ hiện lại khi vào thung lũng
@@ -410,7 +420,10 @@ lang.nghe(su => { if (su.loai === "cat") capNhatKho(); });
 // TC_D06D7: điện thoại tự vào toàn màn hình ở cú chạm đầu (⛶ Bật / Tắt trong Cài đặt)
 const tmh = $("d3CaiDat") ? taoToanManHinh() : null;
 const caiDat = $("d3CaiDat") ? taoCaiDat({ nut: $("d3CaiDat"), am: amChon, doHoa, luuDoHoa, tmh,
-  ghiCong: () => (linhThat ? linhThat.so.ghiCong : null) }) : null; // TC_D12C2: ℹ️ Nguồn hình (CC BY)
+  ghiCong: () => (linhThat ? linhThat.so.ghiCong : null), // TC_D12C2: ℹ️ Nguồn hình (CC BY)
+  // TC_D12C4a (người dùng 02/12/2026): bật / tắt 2 thanh ❤️ máu + 🤝 trung thành trên đầu lính đang chọn
+  congTac: chonQuan ? [{ ma: "thanh_linh", bieuTuong: "🪖", ten: "Thanh trên đầu lính", phu: "Máu ❤️ và trung thành 🤝 của lính đang chọn",
+    bat: () => chonQuan.thanhBat(), datBat: b => chonQuan.datThanh(b) }] : null }) : null;
 if (GAME) {
   for (const id of ["d3DoiHinh", "d3ThuTran", "d3Tua", "d3ThemNd", "d3LamLai"]) $(id).hidden = true; // nút thử: chỉ trang thử
 } else if (VUNG) {
@@ -483,6 +496,9 @@ let chamLien = 0;
 const gocNguon = () => (lang.leu ? { x: lang.leu.x, z: lang.leu.z } : { x: dvTl.x, z: dvTl.z });
 window.__dt3d = { fps: 0, lenhVe: 0, tamGiac: 0, taiMs: 0, soByte, doHoa, soNongDan: () => soNongDan, kho: lang.kho, chon: () => dk.dangChon() && dk.dangChon().dv.ten,
   chamDiem: (x, z) => cam.chieu(x, diaHinh.doCaoDi(x, z) + 0.5, z),
+  quan: () => chonQuan && chonQuan.moc, // TC_D12C4a: nhóm, chọn nhiều, lính đang chọn (kịch bản thử)
+  diemDat: (x, z) => cam.chieu(x, diaHinh.doCaoDi(x, z), z), // TC_D12C4a: điểm màn hình của chỗ trên đất (chạm đất / kéo khung)
+  camDich: () => ({ x: +cam.dich.x.toFixed(3), z: +cam.dich.z.toFixed(3) }), // TC_D12C4a: kéo khung không được trôi bản đồ
   tiengChon: () => amChon && { goi: amChon.thongKe().daGoi, noi: amChon.daNoi() }, // TC_D06D2
   caiDat: () => caiDat && { mo: caiDat.dangMo(), tieng: amChon && { bat: amChon.dangBat(), to: amChon.toTieng(), nhac: amChon.nhacBat(), toNhac: amChon.toNhac() }, doHoa }, // TC_D06D3
   toanManHinh: () => tmh && { hoTro: tmh.hoTro, bat: tmh.batChon(), dang: tmh.dangToan() }, // TC_D06D7
@@ -556,3 +572,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 //              dt3d_tuong_ban_do.js; tải nền theo thứ tự bé -> bạn cùng vùng -> còn lại; móc __dt3d.tuongTl / hinhTl)
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (cỡ nông dân = cauHinh.banDo.nongDan.co; móc __dt3d.coNongDan cho kịch bản thử)
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: linh.json + dong_tac_linh.glb không chặn màn tải, linhBan cho Thung Lũng, tải nền file lính, ℹ️ Nguồn hình, __dt3d.boNv)
+// 02/12/2026 - BƯỚC: TC_D12C4a (dt3d_chon_quan.js: chọn quân + lệnh đội hình, uiDk.quan; móc __dt3d.quan / diemDat)

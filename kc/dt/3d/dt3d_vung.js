@@ -131,7 +131,7 @@ export async function vaoThungLung(the) {
   suong.nap(vao.khamPha);
   const veSuong = taoVeSuong(ctx, suong);
   const soiLai = () => {
-    const ds = lang.donVi.map(d => ({ x: d.x, z: d.z, r: BD.tamNhin(CB, d.vaiTro, lang.chungLoai) }));
+    const ds = lang.donVi.map(d => ({ x: d.x, z: d.z, r: BD.tamNhinDv(cauHinh, d.vaiTro, lang.chungLoai) })); // TC_D12C4a: lính soi theo tầm nhìn loại
     for (const c of lang.congTrinh) if (c.xong && c.chu === tenChuan) ds.push({ x: c.x + c.rong / 2, z: c.y + c.sau / 2, r: BD.tamNhinCt(CB, c.loai, lang.chungLoai) });
     if (suong.soi(ds)) { veSuong.capNhat(); moiSang = true; }
   };
@@ -306,38 +306,50 @@ export async function vaoThungLung(the) {
   }
   for (const d of vao.donVi) if (d.loai === "nong_dan") nhanNongDan(d);
 
-  // TC_D12C3: LÍNH của bé: máy chủ sinh ở nhà sinh (cả lúc vắng). Chưa đi lại / đánh (TC_D12C4): vẽ như đơn vị chỉ đọc
-  // (không vào lõi, không nhận lệnh), chỗ ở tính vào dân số qua lang.datDanThem. Hình tạm: dt3d_linh.js (thay ở TC_D12C2).
+  // TC_D12C3: LÍNH của bé: máy chủ sinh ở nhà sinh (cả lúc vắng). TC_D12C4a: lính VÀO LÕI LÀNG (lang.themDonVi, vaiTro = loại quân)
+  // như nông dân: đi theo đường A* + sương mù, tốc độ riêng dv.tocDo (đội: lính chậm nhất), soi sáng theo tầm nhìn loại, chỗ ở tính
+  // trong lang.danSo. Lệnh gửi máy chủ THEO NHÓM (guiQuan -> mayChu.lenhQuan, một lần gọi cho cả đội). Đang đi dở lúc tải trang:
+  // đi tiếp tới đích máy chủ giữ; dv.lenhKieu / dv.lenhBia = kiểu lệnh (di, giu, ve, theo, gac) + mục tiêu (C4b đánh dùng lại).
+  // Hình: dt3d_linh_that.js (Đẹp) / chibi dt3d_linh.js (Nhẹ).
   const linhMinh = new Map(); // id máy chủ -> { d, dv, h }
+  const QN = window.KC_DT_QUAN ? KC_DT_QUAN.tao(KC_DT_QUAN.gom(cauHinh, the.cauHinhTranDau || {})) : null;
+  const chiSoLinh = (loai, bienThe) => (QN ? QN.chiSoLinh(loai, { bienThe: bienThe || undefined, toc: lang.chungLoai, cap: 1, thoiKy: be.thoiKy || "do_da" }) : null);
   // TC_D12C2: kị binh vẽ chibi (Nhẹ, hoặc hình thật hỏng) thì thêm ngựa khối; hình thật đã có ngựa
   const nguaKhiChibi = (h, loai, lt) => { if (!laNgua(loai)) return; if (!lt) themNgua(h); else if (lt.then) lt.then(kq => { if (!kq || !kq.glb) themNgua(h); }, () => themNgua(h)); };
   let soLinhVe = 0;
   function nhanLinh(d, moi) {
     if (linhMinh.has(d.id)) return linhMinh.get(d.id);
-    const p = viTriCua(d);
-    const dv = { laBan: true, laLinh: true, cuaMinh: true, chu: d.chu, vaiTro: d.loai, bienThe: d.bienThe || null, ten: tenLinh(d.loai), x: p.x, z: p.z,
-      huongMuon: Math.atan2(cam.camera ? cam.camera.position.x - p.x : 0, cam.camera ? cam.camera.position.z - p.z : 1), duong: [], trangThai: "dung", viec: null,
-      mang: { loai: null, so: 0 }, ranh: false, chay: false };
+    const p = viTriCua(d), l = d.lenh;
+    const dv = lang.themDonVi(d.loai, p.x, p.z, tenLinh(d.loai));
+    const cs = chiSoLinh(d.loai, d.bienThe);
+    Object.assign(dv, { laLinh: true, cuaMinh: true, chu: d.chu, idMayChu: d.id, bienThe: d.bienThe || null, tocRieng: cs ? cs.tocDo : null,
+      tocDo: l && l.toc > 0 ? l.toc : cs ? cs.tocDo : null, hpToiDa: cs ? cs.hp : null, mau: Number.isFinite(d.mau) ? d.mau : null,
+      lenhKieu: (l && l.kieu) || null, lenhBia: l && Number.isInteger(l.bia) ? l.bia : null });
+    if (!p.xong) dv.x = p.x, dv.z = p.z; // đang đi dở: đứng đúng chỗ máy chủ tính (themDonVi đã dời về tâm ô)
+    dv.huongMuon = p.huong != null && !p.xong ? p.huong : Math.atan2(cam.camera ? cam.camera.position.x - dv.x : 0, cam.camera ? cam.camera.position.z - dv.z : 1);
     // TC_D12C2: đồ hoạ Đầy đủ = lính người thật (the.linhBan -> dt3d_linh_that.js); Nhẹ / không có hình = chibi KayKit
     const lt = the.linhBan ? the.linhBan(d.loai, be.thoiKy) : undefined;
     const h = boNv.tao(dv, d.loai, hoSoLinh(NV, d.loai, lang.chungLoai, soLinhVe++), lt);
     nguaKhiChibi(h, d.loai, lt);
     if (moi) boNv.reo(h, 2);
+    if (l && !p.xong) lang.lenhDi(dv, { x: l.den[0], y: l.den[1] }); // đang đi dở: đi tiếp (đang nạp: không gửi lại)
     const b = { d, dv, h };
     linhMinh.set(d.id, b);
     return b;
   }
   for (const d of vao.donVi) if (laQuan(d.loai)) nhanLinh(d, false);
-  if (lang.datDanThem) lang.datDanThem(() => { let n = 0; for (const b of linhMinh.values()) n += KC_LANG.choODv(cauHinh, b.d.loai); return n; });
+  function boLinh(id, b) { boNv.xoa(b.h); lang.boDonVi(b.dv); linhMinh.delete(id); if (the.khiBoLinh) the.khiBoLinh(b.dv); }
   function dongBoLinh(ds) {
     if (!Array.isArray(ds)) return;
     const con = new Set(), moi = {};
     for (const d of ds) {
       if (d.chu !== tenChuan || !laQuan(d.loai)) continue;
       con.add(d.id);
-      if (!linhMinh.has(d.id)) { nhanLinh(d, true); moi[d.loai] = (moi[d.loai] || 0) + 1; }
+      const b = linhMinh.get(d.id);
+      if (!b) { nhanLinh(d, true); moi[d.loai] = (moi[d.loai] || 0) + 1; }
+      else if (Number.isFinite(d.mau)) b.dv.mau = d.mau;
     }
-    for (const [id, b] of linhMinh) if (!con.has(id)) { boNv.xoa(b.h); linhMinh.delete(id); }
+    for (const [id, b] of linhMinh) if (!con.has(id)) boLinh(id, b);
     const ten2 = Object.keys(moi).map(l => "+" + moi[l] + " " + ((cauHinh.quan.loai[l] || {}).bieuTuong || "") + " " + tenLinh(l));
     if (ten2.length) { baoGoiY(ten2.join(" · ") + " · 👥 " + lang.danSo() + "/" + lang.choO() + "."); capNhatNut(); }
   }
@@ -413,6 +425,27 @@ export async function vaoThungLung(the) {
   // ---------------- Gửi máy chủ ----------------
   let daDongBang = false; // TC_D06F: trang vừa bị đóng băng lâu -> chờ tải lại, không gửi gì nữa
   const gui = (dv, lenh) => { if (!dangNap && !daDongBang && dv.idMayChu) mayChu.guiLenh(ten, dv.idMayChu, lenh); };
+  // TC_D12C4a: lệnh của LÍNH gom lại, cuối lượt xử lý hiện tại gửi MỘT lần cho cả đội (mayChu.lenhQuan, tối đa 60 lính một lần).
+  // Máy chủ chưa có hàm (chưa chạy SQL TC_D12C4a): gửi từng lính như nông dân (tốc độ máy chủ tính theo nông dân).
+  let hangQuan = new Map(), henQuan = false;
+  function guiQuan(dv, tu, den) {
+    if (dangNap || daDongBang || !dv.idMayChu) return;
+    hangQuan.set(dv.idMayChu, { id: dv.idMayChu, tu: [tu.x, tu.z], den: [den.x, den.y], toc: dv.tocDo > 0 ? dv.tocDo : null,
+      kieu: dv.lenhKieu || "di", bia: Number.isInteger(dv.lenhBia) ? dv.lenhBia : null });
+    if (henQuan) return;
+    henQuan = true;
+    setTimeout(() => {
+      henQuan = false;
+      const ds = [...hangQuan.values()]; hangQuan = new Map();
+      for (let i = 0; i < ds.length; i += 60) {
+        const phan = ds.slice(i, i + 60);
+        Promise.resolve(mayChu.lenhQuan ? mayChu.lenhQuan(ten, phan) : null).then(kq => {
+          if (kq && kq.ok) return;
+          if (!kq || kq.ma === "mang" || /lenh_quan/.test(kq.lyDo || "")) for (const m of phan) mayChu.guiLenh(ten, m.id, { tu: m.tu, den: m.den });
+        }).catch(() => {});
+      }
+    }, 0);
+  }
   let gom = {};
   // Phần máy chủ cắt bớt (bạn lấy trước / nhanh quá tốc độ): trừ dần khỏi kho trên máy (đồ còn đang
   // vác thì trừ khi về kho) -> kho trên máy luôn khớp máy chủ, không phải chờ tải lại
@@ -500,7 +533,9 @@ export async function vaoThungLung(the) {
         if (!daBaoDay[t]) baoGoiY("📦 Kho " + tn.ten + " đầy (" + lang.kho[t] + "/" + lang.sucChua(t) + " " + tn.bieuTuong + ").");
         daBaoDay[t] = true; break;
       }
-      case "lenh_di": gui(su.dv, { tu: [su.tu.x, su.tu.z], den: [su.den.x, su.den.y], khamPha: su.khamPha, xay: su.xay, hang: su.hang }); break;
+      case "lenh_di":
+        if (su.dv.laLinh) { guiQuan(su.dv, su.tu, su.den); break; } // TC_D12C4a: lính gửi theo nhóm
+        gui(su.dv, { tu: [su.tu.x, su.tu.z], den: [su.den.x, su.den.y], khamPha: su.khamPha, xay: su.xay, hang: su.hang }); break;
       case "giao_viec": gui(su.dv, { tu: [su.dv.x, su.dv.z], den: [su.n.o.x, su.n.o.y], viec: su.n.ma }); break;
       case "xay_xong": if (su.ct === leuBe) leuXong(); else if (su.dv && su.ct.cuaMinh !== false) xongCt(su.ct, su.dv); break;
       case "sua_xong": if (su.ct.cuaMinh !== false) xongSua(su.ct, su.dv); break; // TC_D06C7e
@@ -1220,11 +1255,33 @@ export async function vaoThungLung(the) {
     dongXem() { if (leuMo || ruongMo) { leuMo = false; ruongMo = null; capNhatNut(); } },
     // TC_D12C3: bảng nhà sinh ở thanh dưới (nhà của mình đã xong, chưa sập); ô xem lính của mình / của bạn
     nhaSinh: (ct, tt) => (ct.cuaMinh !== false && ct.xong && ct.hongLuc == null && ct.phaHuyLuc == null && laNhaSinhL(ct.loai) ? bangNs.tt(ct, tt) : tt),
-    ttLinh: dv => ({ anh: ((cauHinh.quan && cauHinh.quan.loai[dv.vaiTro]) || {}).bieuTuong || "🪖",
-      ten: dv.ten, dong: dv.bienThe && cauHinh.quan.loai[dv.vaiTro].bienThe ? (cauHinh.quan.loai[dv.vaiTro].bienThe[dv.bienThe] || {}).ten || "" : "" }),
+    // TC_D12C4a: lính của mình thêm dòng chỉ số `❤️ máu/tối đa ⚔️ công 🛡 thủ` (đặc tả quân 6.1)
+    ttLinh: dv => {
+      const L = (cauHinh.quan && cauHinh.quan.loai[dv.vaiTro]) || {};
+      const bt = dv.bienThe && L.bienThe ? (L.bienThe[dv.bienThe] || {}).ten || "" : "";
+      const cs = dv.cuaMinh && !dv.laBan ? chiSoLinh(dv.vaiTro, dv.bienThe) : null;
+      return { anh: L.bieuTuong || "🪖", ten: dv.ten, dong: cs ? "❤️ " + (dv.mau == null ? cs.hp : dv.mau) + "/" + cs.hp + " ⚔️ " + cs.cong + " 🛡 " + cs.def : bt, phu: cs ? bt : "" };
+    },
+    // TC_D12C4a: quân của bé cho phần chọn quân (dt3d_chon_quan.js): hình lính, chỉ số, ô "Về" (nhà sinh đúng loại: cờ ⛳ hoặc cửa nhà)
+    quan: {
+      dsHinh: () => [...linhMinh.values()].map(b => b.h),
+      chiSo: chiSoLinh,
+      oVe(dv) {
+        const nha = ((cauHinh.quan.loai[dv.vaiTro] || {}).nha) || null;
+        let tot = null, kc = Infinity;
+        for (const c of lang.congTrinh) {
+          if (c.cuaMinh === false || c.loai !== nha || !c.xong || c.hongLuc != null || c.phaHuyLuc != null) continue;
+          const d = Math.hypot(c.x + c.rong / 2 - dv.x, c.y + c.sau / 2 - dv.z); if (d < kc) { kc = d; tot = c; }
+        }
+        if (!tot) return null;
+        if (Array.isArray(tot.tapHop)) return { x: Math.floor(tot.tapHop[0]), y: Math.floor(tot.tapHop[1]) };
+        return lang.oQuanh(tot, tot.x + tot.rong / 2, tot.y + tot.sau + 1);
+      }
+    },
     moc: {
-      // TC_D12C3: lính của mình, nhà sinh (hàng + ⛳), bảng nhà sinh
-      linh: () => [...linhMinh.values()].map(b => ({ id: b.d.id, loai: b.d.loai, bienThe: b.d.bienThe || null, x: b.dv.x, z: b.dv.z })),
+      // TC_D12C3: lính của mình, nhà sinh (hàng + ⛳), bảng nhà sinh; TC_D12C4a: + trạng thái đi, tốc độ, kiểu lệnh
+      linh: () => [...linhMinh.values()].map(b => ({ id: b.d.id, loai: b.d.loai, bienThe: b.d.bienThe || null, x: b.dv.x, z: b.dv.z,
+        di: b.dv.duong.length > 0, cho: !!b.dv.cho, tocDo: b.dv.tocDo, kieu: b.dv.lenhKieu || null, bia: b.dv.lenhBia == null ? null : b.dv.lenhBia })),
       nhaSinh: () => lang.congTrinh.filter(c => c.cuaMinh !== false && laNhaSinhL(c.loai)).map(c => ({ id: c.id, loai: c.loai, x: c.x, y: c.y, xong: c.xong, hangSinh: c.hangSinh || null, tapHop: c.tapHop || null })),
       bangNs, coTapHop: () => coTapHop.ds(),
       cong: vao.cong, lanDau: vao.lanDau, mayChu,
@@ -1274,3 +1331,5 @@ export async function vaoThungLung(the) {
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (Thủ lĩnh bé + bạn là tướng thật: the.tuongBe / the.tuongBan; RPC thuLinhVung -> giới / đời bạn;
 //              thuLinhCua, hoSoBan cho trận công trình + tải nền; moc.ban có tuong / cho / kieu / gioi)
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính của bé + bạn: the.linhBan -> lính người thật theo thời kỳ chủ; chibi + ngựa khối khi Nhẹ / hình hỏng)
+// 02/12/2026 - BƯỚC: TC_D12C4a (lính của bé vào lõi làng: đi theo đường + tốc độ riêng, đi tiếp lệnh máy chủ khi tải lại; guiQuan gửi lệnh
+//              theo nhóm mayChu.lenhQuan; soi sáng tamNhinDv; ttLinh có ❤️ ⚔️ 🛡; vung.quan cho dt3d_chon_quan.js; moc.linh + di / kieu)

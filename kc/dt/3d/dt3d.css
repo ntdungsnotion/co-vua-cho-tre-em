@@ -641,3 +641,30 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
   .d3Lenh.d3Trong { display: none; }
 }
 /* 28/11/2026 - BƯỚC: TC_D06D10 */
+/* TC_D12C4a: chọn quân. Ô chung thanh dưới: nút 🪖 chọn nhiều (bật = cam, dấu ✓) + ô nhóm ①②③ (số lính ở góc); khung chọn chuột trái */
+.d3OQuan { display: contents; }
+.d3OQuan[hidden] { display: none; }
+.d3ChonNhieu, .d3NhomQuan { position: relative; font-size: 1.15rem; }
+.d3ChonNhieuDau { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 9px; display: none; place-items: center;
+  background: #4cd964; color: #08310f; border: 2px solid #eaffea; font-size: .7rem; font-weight: 900; line-height: 1; }
+.d3ChonNhieu[aria-pressed="true"] .d3ChonNhieuDau { display: grid; }
+.d3NhomQuan { font-weight: 800; min-width: 40px; }
+.d3NhomQuan[hidden] { display: none; }
+.d3NhomSo { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center;
+  background: #ffd54a; color: #2b1606; border: 2px solid #fff3d6; font-size: .68rem; font-weight: 800; line-height: 1; }
+.d3Thanh .d3NhomQuan.d3NhomDang { background: linear-gradient(180deg, #e8c13c, #b5891f); }
+.d3KhungChon { position: fixed; z-index: 25; pointer-events: none; border: 2px solid #ffd54a; background: rgba(255, 213, 74, .12); border-radius: 2px; }
+.d3KhungChon[hidden] { display: none; }
+/* 2 thanh trên đầu lính đang chọn: ❤️ máu (xanh lá, thấp thì đỏ) + 🤝 trung thành (xanh dương) */
+.d3ThanhLinh { position: absolute; left: 0; top: 0; width: 38px; display: grid; gap: 2px; pointer-events: none; }
+.d3ThanhLinh i { display: block; height: 5px; border-radius: 3px; background: rgba(20, 16, 10, .75); outline: 1px solid rgba(255, 243, 214, .8); overflow: hidden; }
+.d3ThanhLinh b { display: block; height: 100%; width: 100%; }
+.d3TlMau b { background: #4cd964; }
+.d3ThanhLinh[data-thap="1"] .d3TlMau b { background: #ff5a4a; }
+.d3TlTrung b { background: #4aa8ff; }
+@media (max-width: 499px), (max-height: 500px) and (max-device-width: 499px), (max-height: 500px) and (max-device-height: 499px), (max-width: 600px) and (pointer: fine), (max-height: 500px) and (pointer: fine) {
+  .d3ChonNhieu, .d3NhomQuan { font-size: .92rem; }
+  .d3NhomQuan { min-width: 34px; }
+  .d3NhomSo, .d3ChonNhieuDau { top: -6px; right: -6px; min-width: 16px; height: 16px; font-size: .62rem; }
+}
+/* 02/12/2026 - BƯỚC: TC_D12C4a */

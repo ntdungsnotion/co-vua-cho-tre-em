@@ -42,6 +42,14 @@
     if (r == null) return 0;
     return r + (chungLoai === "tien" ? chBanDo.themTien : 0);
   }
+  // TC_D12C4a: tầm nhìn MỘT đơn vị theo cấu hình đầy đủ: banDo.tamNhin[loại] (nông dân, Thủ lĩnh), không có thì lính
+  // quan.loai[loại].tamNhin (bộ 4, cung 6...; như SQL kc_dt_tam_nhin bản TC_D12C4a) + Tiên tộc nhìn xa thêm
+  function tamNhinDv(chFull, loai, chungLoai) {
+    const bd = chFull.banDo, L = chFull.quan && chFull.quan.loai && chFull.quan.loai[loai];
+    const r = bd.tamNhin[loai] != null ? bd.tamNhin[loai] : L && typeof L.tamNhin === "number" ? L.tamNhin : null;
+    if (r == null) return 0;
+    return r + (chungLoai === "tien" ? bd.themTien : 0);
+  }
   // Tầm nhìn công trình (TC_D02C): loại có số riêng (lều, tháp canh, tường, cổng), còn lại như "nha"
   const tamNhinCt = (chBanDo, loai, chungLoai) => tamNhin(chBanDo, chBanDo.tamNhin[loai] != null ? loai : "nha", chungLoai);
 
@@ -275,7 +283,7 @@
       const t1 = (L - T.chayKhiXaHon) / T.chay;
       chay = t <= t1;
       s = chay ? t * T.chay : (L - T.chayKhiXaHon) + (t - t1) * T.di;
-    } else s = t * T.di;
+    } else s = t * (lenh.toc > 0 ? lenh.toc : T.di); // TC_D12C4a: lệnh của lính mang tốc độ riêng (toc, ô / giây)
     if (s >= L || diem.length < 2) { const c = diem[diem.length - 1], b = diem[Math.max(0, diem.length - 2)]; return { x: c.x, z: c.z, huong: Math.atan2(c.x - b.x, c.z - b.z) || 0, xong: true }; }
     for (let i = 1; i < diem.length; i++) {
       const a = diem[i - 1], b = diem[i], k = Math.hypot(b.x - a.x, b.z - a.z);
@@ -324,7 +332,8 @@
     return null;
   }
 
-  goc.KC_DT_BAN_DO = { DEN, MO, SANG, tamNhin, tamNhinCt, taoSuongMu, oXayDuoc, oXayDuocVung, viTriTuLenh, locDonViThayDuoc, timBienKhamPha, LY_DO, TEN_TK,
+  goc.KC_DT_BAN_DO = { DEN, MO, SANG, tamNhin, tamNhinDv, tamNhinCt, taoSuongMu, oXayDuoc, oXayDuocVung, viTriTuLenh, locDonViThayDuoc, timBienKhamPha, LY_DO, TEN_TK,
     LA_RAO, tinhLanhDia, taoBoLanhDia, maHoaLanhDia, giaiMaLanhDia, doanTuong, choCong };
 })(typeof window !== "undefined" ? window : globalThis);
 // 28/10/2026 19:05 - BƯỚC: TC_D03B2 (LY_DO chua_gat / het_bai); 07/11/2026 23:5x - TC_D06C7a (mã hoá lãnh địa máy chủ gửi)
+// 02/12/2026 - BƯỚC: TC_D12C4a (tamNhinDv: tầm nhìn lính theo loại; viTriTuLenh dùng tốc độ riêng lenh.toc của lính)

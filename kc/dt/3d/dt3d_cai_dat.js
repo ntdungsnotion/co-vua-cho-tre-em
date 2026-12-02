@@ -20,7 +20,7 @@
 
 const phanTram = v => Math.round(v * 100);
 
-export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong }) {
+export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac }) {
   const nen = document.createElement("div");
   nen.className = "d3CaiDat"; nen.hidden = true;
   nen.innerHTML = '<div class="d3CaiDatHop d3Khung" role="dialog" aria-modal="true" aria-labelledby="d3CaiDatTen">'
@@ -101,6 +101,23 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong }) {
     ve();
     MUC.push({ k, ve });
   }
+  // TC_D12C4a: mục bật / tắt thêm (vd 🪖 Thanh trên đầu lính): congTac = [{ ma, bieuTuong, ten, phu, bat(), datBat(b) }]
+  for (const c of congTac || []) {
+    const k = document.createElement("section");
+    k.className = "d3CdMuc"; k.dataset.muc = c.ma;
+    k.innerHTML = '<div class="d3CdHang"><span class="d3CdTen"><b>' + c.bieuTuong + " " + c.ten + "</b><small>" + c.phu + "</small></span>"
+      + '<button class="d3CdBat" type="button" role="switch" data-cd="bat"></button></div>';
+    const nb = k.querySelector("[data-cd=bat]");
+    const ve = () => {
+      const b = c.bat();
+      nb.setAttribute("aria-checked", b ? "true" : "false"); nb.textContent = b ? "Bật" : "Tắt";
+      nb.setAttribute("aria-label", c.ten + (b ? ": đang bật, chạm để tắt" : ": đang tắt, chạm để bật"));
+      k.classList.toggle("d3CdTat", !b);
+    };
+    nb.addEventListener("click", () => { c.datBat(!c.bat()); ve(); });
+    ve();
+    MUC.push({ k, ve });
+  }
   for (const m of MUC) ruot.appendChild(m.k);
   ruot.appendChild(cl);
   // TC_D12C2: ghi công tác giả hình 3D (giấy phép CC BY bắt buộc), danh sách ở sổ du_lieu/linh.json `ghiCong`
@@ -137,3 +154,4 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong }) {
   return { mo, dong, dangMo: () => !nen.hidden };
 }
 // 01/12/2026 - BƯỚC: TC_D12C2 (mục ℹ️ Nguồn hình: ghi công tác giả hình 3D, opt.ghiCong)
+// 02/12/2026 - BƯỚC: TC_D12C4a (opt.congTac: mục bật / tắt thêm, vd 🪖 Thanh trên đầu lính)

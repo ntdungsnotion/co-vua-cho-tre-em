@@ -807,10 +807,12 @@
     function buoc(dv, dt) {
       // 1) đi theo đường
       if (dv.duong.length) {
+        if (dv.cho) return; // TC_D12C4a: lính đứng chờ người phía trước (dt_doi_hinh.js tranhChen)
         let conLai = 0, px = dv.x, pz = dv.z;
         for (const c of dv.duong) { conLai += Math.hypot(c.x - px, c.z - pz); px = c.x; pz = c.z; }
         dv.chay = dv.vaiTro === "thu_linh" && conLai > CH.tocDo.chayKhiXaHon;
-        let v = (dv.chay ? CH.tocDo.chay : CH.tocDo.di) * dt;
+        // TC_D12C4a: lính đi theo tốc độ riêng (đội: tốc độ lính chậm nhất), dv.tocDo; nông dân / Thủ lĩnh như cũ
+        let v = (dv.chay ? CH.tocDo.chay : (dv.tocDo > 0 ? dv.tocDo : CH.tocDo.di)) * dt;
         while (v > 0 && dv.duong.length) {
           const d0 = dv.duong[0], dx = d0.x - dv.x, dz = d0.z - dv.z, d = Math.hypot(dx, dz);
           if (d > 1e-6) dv.huongMuon = Math.atan2(dx, dz);
@@ -982,6 +984,7 @@
 // 28/10/2026 19:05 - BƯỚC: TC_D03B2; 04/11/2026 23:xx - TC_D06C2b (boDonVi, dungDanh / thoiDanh: nông dân đánh quái)
 // 05/11/2026 - BƯỚC: TC_D06C2d (boO: trả ô công trình bị phá hủy về đất trống)
 // 08/11/2026 16:xx - BƯỚC: TC_D06C7e (conLam / suaTien: nông dân sửa công trình bị đánh, sự kiện sua_xong)
+// 02/12/2026 - BƯỚC: TC_D12C4a (lính vào lõi làng: dv.tocDo tốc độ riêng, dv.cho đứng chờ người phía trước)
 // 08/11/2026 22:xx - BƯỚC: TC_D06C7c (dungDuoc: công trình đang sụp vì bị phá, cả Lều, không còn là chỗ cất / sức chứa / chỗ ở)
 // 07/11/2026 - BƯỚC: TC_D06C6 (mỗi lúc mang một loại: giao việc loại khác thì cất trước; lenhCat: chạm Lều / kho để cất)
 // 26/11/2026 - BƯỚC: TC_D06D6 (giao việc loại khác khi đang mang: vứt đồ, đi thẳng tới việc mới; sự kiện vut_do)
