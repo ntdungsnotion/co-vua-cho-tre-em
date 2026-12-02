@@ -1264,7 +1264,7 @@ export async function vaoThungLung(the) {
       const L = (cauHinh.quan && cauHinh.quan.loai[dv.vaiTro]) || {};
       const bt = dv.bienThe && L.bienThe ? (L.bienThe[dv.bienThe] || {}).ten || "" : "";
       const cs = dv.cuaMinh && !dv.laBan ? chiSoLinh(dv.vaiTro, dv.bienThe) : null;
-      return { anh: L.bieuTuong || "🪖", ten: dv.ten, dong: cs ? "❤️ " + (dv.mau == null ? cs.hp : dv.mau) + "/" + cs.hp + " ⚔️ " + cs.cong + " 🛡 " + cs.def : bt, phu: cs ? bt : "" };
+      return { anh: L.bieuTuong || "🪖", ten: dv.ten, dong: cs ? "❤️ " + (dv.mau == null ? cs.hp : Math.ceil(dv.mau)) + "/" + cs.hp + " ⚔️ " + cs.cong + " 🛡 " + cs.def : bt, phu: cs ? bt : "" };
     },
     // TC_D12C4a: quân của bé cho phần chọn quân (dt3d_chon_quan.js): hình lính, chỉ số, ô "Về" (nhà sinh đúng loại: cờ ⛳ hoặc cửa nhà)
     quan: {

@@ -311,7 +311,11 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       heSo = chan > 0 ? Math.max(0.6, Math.min(2.2, h.vTb / chan)) : 1;
     } else if (dv.trangThai === "danh") kieu = "danh";
     else kieu = "nghi"; // đứng thả lỏng (bộ không có thì đứng thường)
+    // TC_D12C4c: Thủ lĩnh tung phép giúp quân (dt3d_phep.js tăng dv.phepSo): đứng yên thì diễn "phep" ~1,1 giây
+    if (dv.phepSo != null && h.phepSo !== dv.phepSo) { h.phepSo = dv.phepSo; if (!dv.duong.length && !h.dien) { t.dien("phep"); h.phepCon = 1.1; h.kieu = "phep"; } }
+    if (h.phepCon > 0) { h.phepCon -= dt; if (!dv.duong.length && !h.dien) kieu = "phep"; else h.phepCon = 0; }
     if (h.dien) kieu = h.kieu; // trang thử đang diễn động tác trận của tướng (nút ⚔️, dt3d_thu.js): giữ nguyên
+    else if (kieu === "phep") { /* đang diễn phép: để động tác chạy hết */ }
     else if (kieu === "danh" && dv.nhatSo != null) { // TC_D12C4b: lính trong trận đánh quái: mỗi đòn lõi trận báo (dv.nhatSo tăng) = một nhát
       if (h.kieu !== "danh") t.dien("dung");
       if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; t.dien("chem"); }
