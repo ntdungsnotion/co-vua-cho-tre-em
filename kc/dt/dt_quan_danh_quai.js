@@ -41,7 +41,7 @@
     // TC_D12C4c: máu quái khi đánh với lính × heSoMau (trận đủ dài để bé trả lời câu, phép kịp giúp)
     const HS_MAU = Math.max(0.1, so(ch.heSoMau, 1));
     const quai = { hp: so(o.quai.hp, so(o.quai.hpToiDa, 1)) * HS_MAU, toiDa: so(o.quai.hpToiDa, so(o.quai.hp, 1)) * HS_MAU, def: so(o.quai.def, 0),
-      cong: so(o.quai.uyLuc, 0) * Math.max(0, so(ch.heSoQuai, 1)) }; // TC_D12C4c: quái đánh lính mạnh hơn (lính không có phép giúp thì yếu)
+      cong: so(o.quai.uyLuc, 0) * Math.max(0, so(ch.heSoQuai, 1)) }; // TC_D12C4c: quái đánh lính × heSoQuai (mặc định 1: lính chỉ yếu ở công, thủ + máu giữ nguyên)
     const linh = new Map(); // id -> { id, loai, cs, hp, toiDa, tiep }
     const cho = [];         // đòn đang bay / đang vung: { id, satThuong, tTrung }
     let tQuai = so(o.t, 0) + QNHIP * 0.5, ket = null;
@@ -182,4 +182,4 @@
   goc.KC_DT_QUAN_DANH_QUAI = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
-// 02/12/2026 - BƯỚC: TC_D12C4b (tạo file)
+// 02/12/2026 - BƯỚC: TC_D12C4b (tạo file); TC_D12C4c (phép, hệ số lính yếu; 23:1x: quái đánh lính × 1, lính chỉ yếu ở công)
