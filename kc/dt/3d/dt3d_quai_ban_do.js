@@ -1033,8 +1033,10 @@ export async function taoQuaiBanDo(the) {
       dsQ.push({ id: r.id, x: p.x, z: p.z, hung: !!r.hung, tanCongMinh: !!(fd && fd.giai !== "toi"), banGiu: !!(r.khoa && r.khoa.ten !== tenMinh) });
     }
     if (!dsQ.length) return;
+    const dauDoi = new Set([...doi.values()].map(g => g.dau));
     for (const dv of dsLinhMinh()) {
       if (linhDoi.has(dv.id) || dv.trangThai === "danh") continue;
+      if (dauDoi.has(dv)) continue; // lính đã rời mà vẫn đứng tên giữ quái trên máy chủ: tự giữ con khác là máy chủ thả con kia, đội còn lại mất phần thắng
       if (dv.duong.length && dv.lenhKieu !== "tien_danh") continue; // đang đi theo lệnh: không rẽ ngang
       const cs = csLinh(dv); if (!cs || !(cs.nhipDanh > 0)) continue;
       const id = DQ.chonBia({ x: dv.x, z: dv.z, kieu: dv.lenhKieu, tamNhin: cs.tamNhin, tam: cs.tam, goc: { x: dv.x, z: dv.z } }, boQua.has(dv.id) ? dsQ.filter(q => !dangBoQua(dv, q.id)) : dsQ,
@@ -1059,7 +1061,9 @@ export async function taoQuaiBanDo(the) {
       for (const l of [...f.linh.values()]) {
         const dv = l.dv;
         if (!lang.donVi.includes(dv)) { f.td.bo(dv.id); f.linh.delete(dv.id); linhDoi.delete(dv.id); continue; }
-        if ((dv.lenhLuc || 0) !== l.lenhLuc) { roiDoi(f, dv, "lenh"); continue; }
+        // LỆNH CỦA BÉ ƯU TIÊN SỐ 1 (người dùng 02/12/2026): bé ra lệnh mới -> bỏ trận tự động ngay, làm lệnh của bé; không tự quay lại
+        // đánh con này BO_QUA_MS (bé rút lính khỏi quái mạnh thì lính không tự lao vào lại). Bé chạm lại quái = lệnh Đánh, xoá bỏ qua.
+        if ((dv.lenhLuc || 0) !== l.lenhLuc) { boQua.set(dv.id, { q: r.id, den: Date.now() + BO_QUA_MS }); roiDoi(f, dv, "lenh"); continue; }
         if (l.kieu === "tu" && DQ.quaXa({ x: dv.x, z: dv.z, goc: l.goc }, { duoiToiDa: DUOI })) { roiDoi(f, dv, "xa"); continue; }
         const kc = Math.hypot(dv.x - f.qx, dv.z - f.qz);
         if (f.td.trongTam(dv.id, kc)) {
