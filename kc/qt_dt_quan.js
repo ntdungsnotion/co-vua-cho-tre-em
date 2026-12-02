@@ -271,6 +271,14 @@ function qqVeNang() {
   h += qqTheO("🪖 Trần quân + học nhanh", "Trần chỗ cho quân ở Thung Lũng (không phải dân số).",
     [[["quan", "nangCap", "choLaiGiay"], "Trượt sát hạch: chờ (giây)"], [["quan", "toiDa"], "Trần chỗ cho quân"], [["quan", "duoiToiDa"], "Đuổi tối đa (ô)"],
       [["quan", "hocNhanh", "tiLe"], "Học nhanh: tỉ lệ"], [["quan", "hocNhanh", "toiDa"], "Học nhanh: tối đa"]]);
+  // TC_D12C4b: lính đánh quái ở Thung Lũng (lõi dt/dt_quan_danh_quai.js)
+  h += qqTheO("⚔️ Lính đánh quái (Thung Lũng)", "Phòng vệ: lính tự đánh quái hung tới gần; lệnh Đánh / Tiến đánh. Đuổi tối đa ở thẻ trên.",
+    [[["quan", "danhQuai", "xacSuatTrung"], "Lính trúng mỗi đòn (0-1)"], [["quan", "danhQuai", "quaiXacSuatTrung"], "Quái trúng mỗi đòn (0-1)"],
+      [["quan", "danhQuai", "quaiNhipGiay"], "Quái: giây một đòn"], [["quan", "danhQuai", "quaiTam"], "Quái: tầm đánh (ô)"],
+      [["quan", "danhQuai", "quaiDuoiO"], "Quái đuổi cung tối đa (ô)"], [["quan", "danhQuai", "banKinhQuai"], "Bán kính quái (ô)"],
+      [["quan", "danhQuai", "treCanChienGiay"], "Cận chiến: giây tới lúc trúng"], [["quan", "danhQuai", "nhaTenGiay"], "Cung: giây tới lúc nhả tên"],
+      [["quan", "danhQuai", "tenOMoiGiay"], "Tên bay (ô / giây)"], [["quan", "danhQuai", "tenVong"], "Tên: độ cao vòng cung"],
+      [["quan", "danhQuai", "quetGiay"], "Phòng vệ: giây một lần tìm quái"], [["quan", "danhQuai", "moGiay"], "Hết máu: giây mờ dần"]]);
   Object.keys(Q.mau || {}).forEach(function (m) {
     var M = Q.mau[m];
     h += qqTheO("👥 Quân mẫu: " + (M.ten || m), "Dùng cho máy tự chơi, ▶ Xem thử, mô phỏng. Chỉ ghi số + cấp; chỉ số luôn tính bằng lõi.",
@@ -414,3 +422,4 @@ function qqLuu() {
   });
 }
 // 01/12/2026 - BƯỚC: TC_D12C1 (tạo mới)
+// 02/12/2026 - BƯỚC: TC_D12C4b (thẻ ⚔️ Lính đánh quái (quan.danhQuai))

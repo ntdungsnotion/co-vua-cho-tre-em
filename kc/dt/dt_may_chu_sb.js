@@ -175,6 +175,11 @@
         const mau = dan && Number.isFinite(dan.mau) ? Math.max(0, Math.round(dan.mau)) : null;
         return goi("kc_dt_quai_thang", Object.assign({ p_id: id, p_mau: mau }, dan && dan.dv != null ? { p_dv: dan.dv } : null));
       },
+      // TC_D12C4b: máu nhiều lính sau trận đánh quái (chỉ giảm; 0 = hết máu, lính biến mất); giu = lính dẫn đầu mới nhận khoá quái
+      // của lính vừa hết máu (SQL supabase_tc_d12c4b_quan_danh_quai.sql). ds = [{ dv, mau }] -> { ok, mat: [id] }
+      async mauQuan(ten, ds, giu) {
+        return goi("kc_dt_mau_quan", { p_ds: (ds || []).map(d => ({ dv: d.dv, mau: Math.max(0, Math.round(Number(d.mau) || 0)) })), p_giu: Number.isInteger(giu) ? giu : null });
+      },
       async bangRoiDo() { return goi("kc_dt_doc_roi_do", {}); },
       async nhatDo(ten, id, dv) { return goi("kc_dt_nhat_do", { p_id: id, p_dv: dv }); },
       async catDo(ten, dv) { return goi("kc_dt_cat_do", { p_dv: dv }); }, // TC_D06C5: nông dân cầm đồ về tới Lều / kho
@@ -335,3 +340,4 @@
 // 27/11/2026 - BƯỚC: TC_D34D (ttOnBo: kc_tt_on_sau_tran_bo)
 // 27/11/2026 - BƯỚC: KC_11C (ttTraLoi gửi kèm p_hanh_vi khi có: chống bấm bừa)
 // 27/11/2026 - BƯỚC: KC_11D (goiPhanHoi: RPC kc_kn_gui cho hộp kháng nghị 🙋 ở màn ôn)
+// 02/12/2026 - BƯỚC: TC_D12C4b (mauQuan -> kc_dt_mau_quan)

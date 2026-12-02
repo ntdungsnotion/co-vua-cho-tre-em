@@ -26,6 +26,7 @@
 //     xepLinh(ten, id, loai, so, bienThe) / huyLinh(ten, id, viTri) / diemTapHop(ten, id, x, z) (TC_D12C3: nhà sinh lính; dt_nha_sinh.js;
 //       công trình trả hangSinh { ds[{l, b, g, s}], batDau, cho } + tapHop [x, z]; lính ra theo giờ máy chủ cả khi vắng: vang.linh { loại: số })
 //     lenhQuan(ten, [{ id, tu, den, toc, kieu, bia }]) -> { ok, gio, ds[{ id, batDau, tu, toc }] } (TC_D12C4a: lệnh cả nhóm lính)
+//     mauQuan(ten, [{ dv, mau }], giu) -> { ok, mat: [id] } (TC_D12C4b: máu lính sau trận đánh quái; quaiGiu / quaiDanh / quaiKet nhận cả lính; lenhQuan kiểu tien_danh)
 //     gio()                        -> giờ máy chủ (ms)
 //   kho: giống localStorage (getItem / setItem); không có thì giữ trong bộ nhớ.
 //   TC_D02C: trừ giá khi đặt móng + giới hạn số mỗi bé; lãnh địa (tường + cổng đã xong khép kín):
@@ -462,7 +463,9 @@
     }
     const tlCua = ten => cuaBe(ten).find(d => d.loai === "thu_linh");
     // TC_D06C2b: người đánh quái: nông dân id dv của bé (dv không có = Thủ lĩnh)
-    const nguoiDanh = (ten, dv) => dv == null ? tlCua(ten) : cuaBe(ten).find(d => d.id === Number(dv) && d.loai === "nong_dan") || null;
+    // TC_D12C4b: cả LÍNH của bé (khoá quái cho lính dẫn đầu đội; như SQL kc_dt_la_nguoi_danh)
+    const nguoiDanh = (ten, dv) => dv == null ? tlCua(ten) : cuaBe(ten).find(d => d.id === Number(dv) && d.loai !== "thu_linh") || null;
+    const laLinhLoai = l => !!(CH.quan && CH.quan.loai && CH.quan.loai[l]);
     const banGhiDo = d => { const vp = (opt.roiDo && opt.roiDo.vatPham[d.ma]) || {}; return { id: d.id, chu: d.chu, camDv: d.camDv == null ? null : d.camDv, ma: d.ma, so: d.so, x: d.x, z: d.z, roiLuc: d.roiLuc, hetLuc: d.hetLuc, ten: vp.ten || d.ma, bieuTuong: vp.bieuTuong || "🎁", nhom: vp.nhom || "tai_nguyen" }; }; // TC_D06C4
     const cungNguoi = (k, ten, dv) => k && k.ten === ten && (k.dv == null ? dv == null : k.dv === Number(dv));
 
@@ -645,7 +648,8 @@
         const bay = gio(), q = (tt.quai || []).find(k => k.id === id);
         if (!q || q.chay || !cungNguoi(q.khoa, ten, dv)) return { ok: false, ma: "khong_giu", lyDo: "Quái đã đi chỗ khác." };
         const tl = nguoiDanh(ten, dv), p = tl && viTri(tl);
-        if (!p || Math.hypot(p.x - q.khoa.x, p.z - q.khoa.z) > CQ.danhCachO) return { ok: false, ma: "xa_qua", lyDo: "Thủ lĩnh chưa tới chỗ quái." };
+        const themTam = tl && laLinhLoai(tl.loai) ? Number(CH.quan.loai[tl.loai].tam) || 0 : 0; // TC_D12C4b: cung bắn từ xa
+        if (!p || Math.hypot(p.x - q.khoa.x, p.z - q.khoa.z) > CQ.danhCachO + themTam) return { ok: false, ma: "xa_qua", lyDo: "Thủ lĩnh chưa tới chỗ quái." };
         q.khoa.trang = "danh"; q.khoa.luc = bay;
         luu();
         return { ok: true, quai: banGhiQuai(q), gio: bay };
@@ -683,6 +687,28 @@
       // TC_D06C4: bé (Thủ lĩnh / nông dân dan.dv) THẮNG quái đang giữ: quái bỏ chạy như quaiKet "be" + đồ rơi NẰM TRÊN ĐẤT ở giữa ô
       // quái đứng (các món tỏa quanh, cách 0,3 ô), mất sau giayMat giây (chỉ khi chính người đó đang giữ quái: gọi lại không rơi nữa).
       // -> quaiKet + { roi: [{ id, ma, ten, bieuTuong, nhom, so, x, z, roiLuc, hetLuc }] }
+      // TC_D12C4b: máu nhiều lính sau trận đánh quái (như SQL kc_dt_mau_quan): chỉ lính của bé; máu chỉ giảm; 0 = hết máu: xoá lính,
+      // quái lính đó giữ chuyển sang giu (lính dẫn đầu mới còn sống) hoặc thả. -> { ok, mat: [id] }
+      async mauQuan(ten, ds, giu) {
+        ten = tenChuan(ten);
+        if (!tt.be[ten]) return { ok: false, lyDo: "Con chưa vào thung lũng." };
+        if (!Array.isArray(ds) || !ds.length || ds.length > 60) return { ok: false, ma: "lenh", lyDo: "Lệnh không đúng." };
+        const hetId = new Set(ds.filter(d => Number(d.mau) <= 0).map(d => Number(d.dv)));
+        const g = cuaBe(ten).find(d => d.id === Number(giu) && laLinhLoai(d.loai) && !hetId.has(d.id)) || null;
+        const mat = [];
+        for (const m of ds) {
+          const dv = cuaBe(ten).find(d => d.id === Number(m.dv) && laLinhLoai(d.loai));
+          if (!dv || !Number.isFinite(Number(m.mau))) continue;
+          const v = Math.max(0, Math.floor(Number(m.mau)));
+          if (v > 0) { dv.mau = dv.mau == null ? v : Math.min(dv.mau, v); continue; }
+          for (const q of tt.quai || []) if (q.khoa && q.khoa.ten === ten && q.khoa.dv === dv.id) {
+            if (g && !(tt.quai || []).some(k => k.khoa && k.khoa.ten === ten && k.khoa.dv === g.id)) q.khoa.dv = g.id; else q.khoa = null;
+          }
+          tt.donVi = tt.donVi.filter(d => d !== dv); mat.push(dv.id);
+        }
+        luu();
+        return { ok: true, mat, gio: gio() };
+      },
       async quaiThang(ten, id, dan) {
         const t = tenChuan(ten), be = tt.be[t];
         const dv = dan && dan.dv != null ? Number(dan.dv) : null, q = (tt.quai || []).find(k => k.id === id);
@@ -925,7 +951,7 @@
         if (!be) return { ok: false, lyDo: "Con chưa vào thung lũng." };
         if (!Array.isArray(ds) || !ds.length || ds.length > 60) return { ok: false, ma: "lenh", lyDo: "Lệnh không đúng." };
         const batDau = gio(), ra = [];
-        const KIEU = ["di", "giu", "ve", "theo", "gac"];
+        const KIEU = ["di", "giu", "ve", "theo", "gac", "tien_danh"]; // TC_D12C4b: tien_danh
         for (const m of ds) {
           const dv = tt.donVi.find(d => d.id === m.id);
           if (!dv || dv.chu !== ten || !(CH.quan && CH.quan.loai && CH.quan.loai[dv.loai])) continue;
@@ -1462,3 +1488,4 @@
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (thuLinhVung: tộc / giới / đời Thủ lĩnh các bé cùng vùng)
 // 27/11/2026 - BƯỚC: TC_D34D (ttOnBo: bé bỏ lượt ôn sau trận, Để sau / ✕)
 // 02/12/2026 - BƯỚC: TC_D12C4a (lenhQuan: lệnh nhiều lính một lần, tốc độ riêng trong lệnh; lính soi sáng theo tầm nhìn loại)
+// 02/12/2026 - BƯỚC: TC_D12C4b (mauQuan, lính giữ / đánh quái, lệnh tien_danh)

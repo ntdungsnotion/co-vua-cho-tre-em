@@ -19,12 +19,12 @@ import * as THREE from "three";
 
 // Hình tạm theo loại quân (chỉ là hình vẽ, không phải số cân bằng; TC_D12C2 thay bằng hình thật)
 const HINH_TAM = {
-  bo_binh: { mau: "#a1392f", vk: "gay" }, cung_binh: { mau: "#3d7a3a", vk: "cung" }, ki_binh: { mau: "#33568f", vk: "xien", ngua: true },
+  bo_binh: { mau: "#a1392f", vk: "gay" }, cung_binh: { mau: "#3d7a3a", vk: "cung", tui: { lech: [-0.12, 0, 0], xoay: [-12, 0, 28], co: 1.2 } }, ki_binh: { mau: "#33568f", vk: "xien", ngua: true },
   thay_hoi_mau: { mau: "#efe6d2", vk: null }, xe_pha_cua: { mau: "#6b4524", vk: "gay" }, xe_ban_da: { mau: "#6b4524", vk: "gay" }
 };
 export function hoSoLinh(NV, loai, chungLoai, so) {
   const t = HINH_TAM[loai] || { mau: "#777777", vk: "gay" };
-  return Object.assign({}, NV.hoSoNongDan(chungLoai || "nhan", so || 0), { mauLinh: t.mau, vuKhiLinh: t.vk, coLinh: 1.06 });
+  return Object.assign({}, NV.hoSoNongDan(chungLoai || "nhan", so || 0), { mauLinh: t.mau, vuKhiLinh: t.vk, coLinh: 1.06, tuiTen: t.tui || null }); // TC_D12C4b: túi tên chibi (gắn ở dt3d_nhan_vat.js)
 }
 const coNgua = loai => !!(HINH_TAM[loai] && HINH_TAM[loai].ngua);
 // Ngựa khối (kị binh): thân, cổ, đầu, 4 chân, đuôi; người ngồi cao lên
@@ -218,3 +218,4 @@ export function taoBangNhaSinh(o) {
   return { tt, dangTapHop: () => !!tapHopCho, thoiTapHop: () => { if (tapHopCho) { tapHopCho = null; o.dk.datCheDoCham(null); } }, datCauHinhTranDau: td => { Q = KQ.tao(KQ.gom(CH, td || {})); } };
 }
 // 01/12/2026 - BƯỚC: TC_D12C3 (tạo)
+// 02/12/2026 - BƯỚC: TC_D12C4b (túi tên chibi cung binh (HINH_TAM.cung_binh.tui))

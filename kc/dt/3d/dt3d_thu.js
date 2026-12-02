@@ -198,6 +198,7 @@ if (VUNG) {
     quaiBd = await taoQuaiBanDo({ ctx, cam, lang, diaHinh, banDo, cauHinh, suong: vung.suong, laLanhDia: vung.laLanhDia, dvTl, hTl,
       be: { ...be, ten: be.ten || "khach" }, lop: $("d3ChuNoi"), baoGoiY, den: o => denChon.dat(o), mayChu: vung.mayChu, vung, // TC_D06C1: quái chung từ máy chủ
       khiXem: fn => { if (thanh) thanh.xem(fn); }, chonTl: () => dk.chon(hTl), dangChon: () => dk.dangChon(), // TC_D06D; TC_D06C2d: ⚔️ Đánh sai nông dân
+      quanDs: () => (chonQuan ? chonQuan.ds() : []), // TC_D12C4b: lính đang chọn -> chạm quái = lệnh Đánh
       capNhatKho: () => capNhatKho(), oKho: ma => $(O_KHO[ma] || "") && $(O_KHO[ma]).closest(".d3Tn"), // TC_D06C4: đồ rơi bay vào kho
       am: amChon, // TC_D06D2: dùng chung một bộ tiếng
       boNv, boChon: dv => { const c = dk.dangChon(); if (c && c.dv === dv) dk.chon(null); }, // TC_D06C2b: dân hết máu bỏ chạy
@@ -573,3 +574,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (cỡ nông dân = cauHinh.banDo.nongDan.co; móc __dt3d.coNongDan cho kịch bản thử)
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: linh.json + dong_tac_linh.glb không chặn màn tải, linhBan cho Thung Lũng, tải nền file lính, ℹ️ Nguồn hình, __dt3d.boNv)
 // 02/12/2026 - BƯỚC: TC_D12C4a (dt3d_chon_quan.js: chọn quân + lệnh đội hình, uiDk.quan; móc __dt3d.quan / diemDat)
+// 02/12/2026 - BƯỚC: TC_D12C4b (quanDs cho phần quái (chạm quái khi đang chọn lính = lệnh Đánh))

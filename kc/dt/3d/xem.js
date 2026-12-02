@@ -20,6 +20,7 @@ import { taoTaiNguyen } from "./dt3d_tai_nguyen.js";
 import { taoBoNhanVat } from "./dt3d_nhan_vat.js";
 import { taoLinhThat } from "./dt3d_linh_that.js"; // TC_D12C2
 import { hoSoLinh, themNgua, laNgua } from "./dt3d_linh.js"; // TC_D12C2: chibi (Nhẹ)
+import { taoMuiTenBay } from "./dt3d_mui_ten.js"; // TC_D12C4b
 
 const NV = window.KC_NV, LANG = window.KC_DT_LANG;
 const $ = id => document.getElementById(id);
@@ -111,6 +112,8 @@ async function dungQuan() {
     if (k.startsWith("can_") && so.vuKhi[k.slice(4)]) so.vuKhi[k.slice(4)].xoayCan = +v;
     if (k === "yen") for (const n of Object.values(so.ngua)) n.yen = v.split(",").map(Number);
     if (k === "daiNgua") for (const n of Object.values(so.ngua)) n.dai = +v;
+    if (k === "tui" && so.tuiTen) so.tuiTen.lech = v.split(",").map(Number); // TC_D12C4b: túi tên (ô, hệ xương Spine2)
+    if (k === "tuiXoay" && so.tuiTen) so.tuiTen.xoay = v.split(",").map(Number);
     if (k === "cuoi") { const [tay, dui, dang, goi] = v.split(",").map(Number); for (const n of Object.values(so.ngua)) n.theCuoi = { tay, dui, dang, goi }; }
   }
   const nhe = docDoHoa() === "nhe";
@@ -125,7 +128,10 @@ async function dungQuan() {
   async function them(loai, thoiKy, x, z) {
     const dv = { laLinh: true, ten: loai, vaiTro: loai, x, z, huongMuon: huong, trangThai: "dung", duong: [], viec: null, mang: { loai: null, so: 0 }, chay: false, ranh: false };
     const tuong = lt ? lt.cua(loai, thoiKy) : undefined;
-    const h = boNv.tao(dv, loai, hoSoLinh(NV, loai, "nhan", soVe++), tuong);
+    const hs = hoSoLinh(NV, loai, "nhan", soVe++);
+    if (hs.tuiTen && qs.get("tui")) hs.tuiTen = Object.assign({}, hs.tuiTen, { lech: qs.get("tui").split(",").map(Number) }); // TC_D12C4b: soi túi chibi
+    if (hs.tuiTen && qs.get("tuiXoay")) hs.tuiTen = Object.assign({}, hs.tuiTen, { xoay: qs.get("tuiXoay").split(",").map(Number) });
+    const h = boNv.tao(dv, loai, hs, tuong);
     if (!tuong && laNgua(loai)) themNgua(h);
     dsDv.push(dv);
     if (tuong && tuong.then) await tuong;
@@ -145,6 +151,20 @@ async function dungQuan() {
   nut("🏃 Chạy", () => datTrangThai("di", true));
   nut("⚔️ Đánh", () => datTrangThai("danh"));
   nut("🎉 Reo", () => { for (const h of boNv.dsHinh) boNv.reo(h, 2.5); });
+  // TC_D12C4b: 🏹 Bắn = mỗi cung binh một nhát (dv.nhatSo), mũi tên bay ra lúc nhả dây (người thật: h.tuong.khiNha; chibi: sau
+  // nhaTenGiay) tới điểm 4 ô trước mặt; nha[] = số giây từ lúc ra đòn tới lúc nhả (đo để chỉnh quan.danhQuai.nhaTenGiay)
+  const muiTen = taoMuiTenBay(ctx), nha = [];
+  const nhaGiay = ((cauHinh.quan || {}).danhQuai || {}).nhaTenGiay || 0.6;
+  nut("🏹 Bắn", () => {
+    for (const h of boNv.dsHinh) {
+      const dv = h.dv; if (dv.vaiTro !== "cung_binh") continue;
+      const t0 = performance.now(), den = { x: dv.x + Math.sin(dv.huongMuon) * 4, y: diaHinh.doCaoDi(dv.x, dv.z) + 0.5, z: dv.z + Math.cos(dv.huongMuon) * 4 };
+      const banTu = p => { nha.push((performance.now() - t0) / 1000); muiTen.ban(p, den, 0.4); };
+      if (h.tuong) h.tuong.khiNha = p => { h.tuong.khiNha = null; banTu(p); };
+      else setTimeout(() => banTu({ x: dv.x, y: diaHinh.doCaoDi(dv.x, dv.z) + 0.6, z: dv.z }), nhaGiay * 1000);
+      dv.duong = []; dv.trangThai = "danh"; dv.nhatSo = (dv.nhatSo || 0) + 1;
+    }
+  });
   // 02/12/2026: bấm nhiều lần tới 240 lính (8 người chơi × 30, người dùng chốt), lính mới xếp tiếp hàng sau, cùng động tác đang chọn
   // 02/12/2026 (người dùng: "đo thêm mức 400, 800 lính"): trang thử cho tới 800 (game giữ 240), thêm nút ➕100; hàng 30 lính
   const TOI_DA = 800;
@@ -161,7 +181,7 @@ async function dungQuan() {
   nut("Đồ hoạ: " + (nhe0 ? "🪶 Nhẹ → ✨ Đẹp" : "✨ Đẹp → 🪶 Nhẹ"), () => { luuDoHoa(nhe0 ? "dep" : "nhe"); location.reload(); });
   const dem = document.createElement("span"); dem.id = "xSoLinh"; dem.textContent = dsDv.length + " lính"; dem.style.alignSelf = "center"; thanh.appendChild(dem);
   document.body.appendChild(thanh);
-  window.__xemQuan = { boNv, lt, dsDv, datTrangThai, them, so, cam };
+  window.__xemQuan = { boNv, lt, dsDv, datTrangThai, them, so, cam, nha, muiTen }; // TC_D12C4b: nha, muiTen
   if (qs.get("gan")) { const [x, z, zm] = qs.get("gan").split(",").map(Number); camX = x; camZ = z; zoom = zm; }
 }
 cam.nhinVe(camX, camZ); cam.datZoom(zoom);
@@ -175,3 +195,4 @@ ctx.batDau(cam.camera);
 // 02/12/2026 05:xx - BƯỚC: TC_D12C2 (nút Đồ hoạ Nhẹ ⇄ Đẹp; ➕30 lính xếp tiếp hàng tới 240 lính = 8 người chơi × 30)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (trang thử tới 800 lính, nút ➕100, hàng 30)
 // 02/12/2026 08:xx - BƯỚC: TC_D12C2 (bỏ nút đổi Tripo / Meshy: người dùng chọn Tripo, bản Meshy ra khỏi repo; ?lech_ / ?can_ chỉnh rìu trong nắm tay)
+// 02/12/2026 - BƯỚC: TC_D12C4b (nút 🏹 Bắn, tham số tui / tuiXoay soi túi tên)

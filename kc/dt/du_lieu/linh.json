@@ -3,6 +3,8 @@
   "phienBan": 1,
   "_vuKhi": "vũ khí: tay = tay cầm; huong 'tay_kia' = nằm trên đường tay cầm -> tay kia (giáo, thương); dung 'cung' = cung dọc ở tay cầm, dây bám tay kia (02/12/2026); còn lại (rìu) nằm trong nắm tay, tính từ xương ngón; lechNam = [dọc ngón, về lòng bàn tay] tỉ lệ dài bàn tay, xoayCan = độ xoay quanh cán (02/12/2026)",
   "dongTac": "dong_tac_linh.glb",
+  "_tuiTen": "TC_D12C4b (02/12/2026): túi tên sau lưng loại có tuiTen: true (dt3d_mui_ten.js ganTuiTen). xuong = xương gắn; lech = [x, y, z] ô trong hệ xương; xoay = độ; co = tỉ lệ. Chibi (đồ hoạ Nhẹ, không đọc sổ này): dt3d_linh.js HINH_TAM.cung_binh.tui. Chỉnh khi soi ở xem.html?phan=quan&tui=x,y,z&tuiXoay=a,b,c",
+  "tuiTen": { "xuong": "Spine2", "lech": [-0.12, -0.08, 0], "xoay": [-25, 0, -10], "co": 1 },
   "tienSu": "tripo",
   "_tienSu": "mẫu người cho thời kỳ Đồ đá (khoá trong nguoi). Người dùng CHỌN TRIPO 02/12/2026; bản Meshy đã chuyển ra kho 3D ngoài repo (E:/Filen/3d/linh_tien_su_meshy.glb), không còn trong game",
   "nguoi": {
@@ -12,7 +14,7 @@
   "thoiKy": { "do_da": "@tienSu", "do_dong": "doi_sau", "do_sat": "doi_sau", "de_quoc": "doi_sau" },
   "loai": {
     "bo_binh": { "bo": "riu", "vuKhi": "riu_da", "cao": 0.95 },
-    "cung_binh": { "bo": "cung", "vuKhi": "cung_go", "cao": 0.95 },
+    "cung_binh": { "bo": "cung", "vuKhi": "cung_go", "cao": 0.95, "tuiTen": true },
     "ki_binh": { "bo": "cuoi", "vuKhi": "giao_go", "ngua": "ngua", "cao": 0.95, "cuoiDanh": "DamGiao" },
     "thay_hoi_mau": { "bo": "riu", "vuKhi": null, "cao": 0.95 }
   },

@@ -236,20 +236,35 @@ export function taoChonQuan(o) {
       const c = dich.get(dv.id); if (!c) continue;
       dv.tocDo = ds.length > 1 && toc ? toc : dv.tocRieng || toc; dv.lenhKieu = kieu || "di"; dv.lenhBia = Number.isInteger(bia) ? bia : null;
       dv.cho = false; dv.choGiay = 0;
+      dv.lenhLuc = performance.now(); dv.lenhDen = { x: c.x, y: c.y }; // TC_D12C4b: lệnh mới của bé -> lính thôi trận đang đánh; Tiến đánh đánh xong đi tiếp tới lenhDen
       if (lang.lenhDi(dv, c)) n++;
     }
     return n;
   }
+  // TC_D12C4b TIẾN ĐÁNH (đặc tả quân 6.2): máy tính A rồi bấm đất; điện thoại nút ⚔️➜ rồi chạm đất. Lính đi tới đó, gặp quái trong
+  // tầm nhìn (cả quái hiền) thì đánh (dt3d_quai_ban_do.js, lenhKieu "tien_danh"), đánh xong đi tiếp tới đích.
+  let tienDanh = false;
+  function datTienDanh(b) {
+    tienDanh = !!b && dsChon().length > 0;
+    canvas.style.cursor = tienDanh ? "crosshair" : "";
+    const nut = document.getElementById("d3QTienDanh"); if (nut) nut.setAttribute("aria-pressed", String(tienDanh));
+  }
   function chamDat(oDat) {
     const ds = dsChon(); if (!ds.length) return false;
-    const n = diDoi(ds, oDat, "di");
+    const td = tienDanh; datTienDanh(false);
+    const n = diDoi(ds, oDat, td ? "tien_danh" : "di");
     if (n && o.dauDich) o.dauDich(oDat.x + 0.5, oDat.y + 0.5);
-    baoGoiY(n ? "🪖 " + n + " lính · đi." : "❌ Không tới được.");
+    baoGoiY(n ? (td ? "⚔️➜ " + n + " lính · tiến đánh." : "🪖 " + n + " lính · đi.") : "❌ Không tới được.");
     return true;
   }
+  addEventListener("keydown", e => {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if ((e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && dsChon().length) { datTienDanh(true); baoGoiY("⚔️➜ · bật."); }
+    else if (e.key === "Escape" && tienDanh) datTienDanh(false);
+  });
   function giu() {
     const ds = dsChon(); if (!ds.length) return false;
-    for (const h of ds) { const dv = h.dv; dv.lenhKieu = "giu"; dv.lenhBia = null; dv.cho = false; lang.lenhDi(dv, { x: Math.floor(dv.x), y: Math.floor(dv.z) }); }
+    for (const h of ds) { const dv = h.dv; dv.lenhKieu = "giu"; dv.lenhBia = null; dv.cho = false; dv.lenhLuc = performance.now(); dv.lenhDen = null; lang.lenhDi(dv, { x: Math.floor(dv.x), y: Math.floor(dv.z) }); }
     baoGoiY("✋ " + ds.length + " lính · giữ chỗ.");
     return true;
   }
@@ -293,6 +308,7 @@ export function taoChonQuan(o) {
     return true;
   }
   function bo(im) {
+    if (tienDanh) datTienDanh(false);
     if (!chon.size) return false;
     chon.clear(); if (o.xem) o.xem(null);
     if (!im) baoGoiY("Đã bỏ chọn.");
@@ -304,6 +320,7 @@ export function taoChonQuan(o) {
     const ds = dsChon();
     if (!ds.length) return null;
     const nut = [
+      { id: "d3QTienDanh", chu: '⚔️➜<span class="d3Chu"> Tiến đánh</span>', nhan: "Tiến đánh", bam: () => { datTienDanh(!tienDanh); baoGoiY(tienDanh ? "⚔️➜ · bật." : "⚔️➜ · tắt."); return true; } }, // TC_D12C4b
       { id: "d3QGiu", chu: '✋<span class="d3Chu"> Giữ</span>', nhan: "Giữ chỗ", bam: giu },
       { id: "d3QVe", chu: '🏠<span class="d3Chu"> Về</span>', nhan: "Về nhà sinh", bam: ve }
     ];
@@ -325,6 +342,7 @@ export function taoChonQuan(o) {
   setInterval(veO, 300); veO();
   return {
     co: () => dsChon().length > 0, ds: dsChon, chamLinh, chamDat, chamThuLinh, chamCt, bo, tt, chonNhom, taoNhom, giu, ve,
+    tienDanh: () => tienDanh, datTienDanh, // TC_D12C4b
     thanhBat: () => thanhBat,
     datThanh(b) { thanhBat = !!b; try { localStorage.setItem(KHOA_THANH, thanhBat ? "1" : "0"); } catch (e) { /* chỉ nhớ trong lượt */ } },
     moc: {
@@ -333,3 +351,4 @@ export function taoChonQuan(o) {
   };
 }
 // 02/12/2026 - BƯỚC: TC_D12C4a (tạo file)
+// 02/12/2026 - BƯỚC: TC_D12C4b (nút ⚔️➜ Tiến đánh + phím A, dv.lenhLuc / lenhDen cho trận đánh quái)
