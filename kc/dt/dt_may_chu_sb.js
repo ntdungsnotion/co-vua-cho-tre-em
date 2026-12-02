@@ -20,6 +20,7 @@
 //   TC_D03A: guiLenh gửi thêm xay (id công trình đang tới xây) + hang (móng xây tiếp); vaoVung trả vang (lời báo
 //     vắng mặt), layQuanh: congTrinh[].tienDo (tiến độ máy chủ giữ).
 //   TC_D03B1: sinhNongDan(ten) (xếp hàng sinh nông dân ở Lều trại); vaoVung / layQuanh trả hang, vang.sinh;
+//   TC_D12C4a: lenhQuan(ten, ds) -> { ok, gio, ds: [{ id, batDau, tu, toc }] } (lệnh cả nhóm lính một lần gọi)
 //   TC_D12C3: xepLinh(ten, id, loai, so, bienThe), huyLinh(ten, id, viTri), diemTapHop(ten, id, x, z) (nhà sinh lính; vang.linh);
 //     lỗi chỗ ở / hàng chờ đầy thành câu có số.
 //   TC_D03B2: trongLai(ten, id) (trồng lại ruộng trên bãi đã gặt); layQuanh congTrinh[] của
@@ -141,6 +142,12 @@
       async guiLenh(ten, idDonVi, lenh) {
         return goi("kc_dt_gui_lenh", { p_id: idDonVi, p_lenh: { tu: lenh.tu, den: lenh.den, viec: Number.isInteger(lenh.viec) ? lenh.viec : null, khamPha: !!lenh.khamPha,
           xay: Number.isInteger(lenh.xay) ? lenh.xay : null, hang: Array.isArray(lenh.hang) ? lenh.hang.filter(Number.isInteger) : [] } }); // TC_D03A
+      },
+      // TC_D12C4a: lệnh của NHIỀU lính trong một lần gọi (SQL supabase_tc_d12c4a_lenh_quan.sql): mỗi phần tử
+      // { id, tu: [x, z], den: [x, y], toc (ô / giây, máy chủ chặn ở tốc độ loại), kieu ("di" | "giu" | "ve" | "theo" | "gac"), bia }
+      async lenhQuan(ten, ds) {
+        return goi("kc_dt_lenh_quan", { p_ds: (ds || []).map(d => ({ id: d.id, tu: d.tu, den: d.den, toc: Number.isFinite(d.toc) ? d.toc : null,
+          kieu: d.kieu || "di", bia: Number.isInteger(d.bia) ? d.bia : null })) });
       },
       async guiThuHoach(ten, ds, giu) { return goi("kc_dt_gui_thu_hoach", { p_ds: (ds || []).map(d => ({ ma: d.ma, so: d.so })) }, giu); },
       async xay(ten, yeuCau) { return goi("kc_dt_xay", { p_loai: yeuCau.loai, p_x: Math.floor(yeuCau.x), p_y: Math.floor(yeuCau.y), p_xoay: !!yeuCau.xoay }); },

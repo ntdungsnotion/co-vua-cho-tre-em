@@ -25,6 +25,7 @@
 //     phaHuy(ten, id)              -> { ok, id, kho, hang } | { ok: false, ma: khong_phai_nha | chua_xong } (TC_D06C2d; TC_D06C7c: cả Lều trại)
 //     xepLinh(ten, id, loai, so, bienThe) / huyLinh(ten, id, viTri) / diemTapHop(ten, id, x, z) (TC_D12C3: nhà sinh lính; dt_nha_sinh.js;
 //       công trình trả hangSinh { ds[{l, b, g, s}], batDau, cho } + tapHop [x, z]; lính ra theo giờ máy chủ cả khi vắng: vang.linh { loại: số })
+//     lenhQuan(ten, [{ id, tu, den, toc, kieu, bia }]) -> { ok, gio, ds[{ id, batDau, tu, toc }] } (TC_D12C4a: lệnh cả nhóm lính)
 //     gio()                        -> giờ máy chủ (ms)
 //   kho: giống localStorage (getItem / setItem); không có thì giữ trong bộ nhớ.
 //   TC_D02C: trừ giá khi đặt móng + giới hạn số mỗi bé; lãnh địa (tường + cổng đã xong khép kín):
@@ -163,7 +164,7 @@
     function giayDi(l) {
       const L = Math.hypot(l.den[0] + 0.5 - l.tu[0], l.den[1] + 0.5 - l.tu[1]);
       if (l.vaiTro === "thu_linh" && L > TOC.chayKhiXaHon) return (L - TOC.chayKhiXaHon) / TOC.chay + TOC.chayKhiXaHon / TOC.di;
-      return L / TOC.di;
+      return L / (l.toc > 0 ? l.toc : TOC.di); // TC_D12C4a: lệnh lính mang tốc độ riêng
     }
     const toiLuc = l => l.batDau + giayDi(l) * 1000;
     // Sức chứa mỗi loại tài nguyên của bé: tổng sucChua công trình đã xong (lõi: lang.sucChua; TC_D03B1: theo cấp + chủng loại)
@@ -428,7 +429,7 @@
     // TC_D06C2a: ô (x, y) có nằm trong vùng sáng của bé nào không (đơn vị + công trình đã xong của mọi bé, như SQL kc_dt_soi)
     function sangAi() {
       const soi = [];
-      for (const d of tt.donVi) { const p = viTri(d), be = tt.be[d.chu]; soi.push({ x: p.x, z: p.z, r: BD.tamNhin(CB, d.loai, be && be.chungLoai) }); }
+      for (const d of tt.donVi) { const p = viTri(d), be = tt.be[d.chu]; soi.push({ x: p.x, z: p.z, r: BD.tamNhinDv(CH, d.loai, be && be.chungLoai) }); } // TC_D12C4a: + lính
       for (const ct of tt.congTrinh) if (ct.xongLuc) { const be = tt.be[ct.chu]; soi.push({ x: ct.x + ct.rong / 2, z: ct.y + ct.sau / 2, r: BD.tamNhinCt(CB, ct.loai, be && be.chungLoai) }); }
       return (x, y) => soi.some(n => (x + 0.5 - n.x) ** 2 + (y + 0.5 - n.z) ** 2 <= n.r * n.r);
     }
@@ -914,6 +915,35 @@
           xay, hang: xay != null && Array.isArray(lenh.hang) ? lenh.hang.filter(laMong).slice(0, CH.congTrinh.tuong.doanToiDa) : [] };
         luu();
         return { ok: true, batDau, tu: dv.lenh.tu };
+      },
+
+      // TC_D12C4a: lệnh của nhiều lính một lần (như SQL kc_dt_lenh_quan): chỉ lính của bé; toc chặn trong [0,1 ; tốc độ loại];
+      // chỗ xuất phát tin máy bé nếu không xa hơn tốc độ cho phép; đích trong lãnh địa bạn khác thì bỏ lính đó
+      async lenhQuan(ten, ds) {
+        ten = tenChuan(ten);
+        const be = tt.be[ten];
+        if (!be) return { ok: false, lyDo: "Con chưa vào thung lũng." };
+        if (!Array.isArray(ds) || !ds.length || ds.length > 60) return { ok: false, ma: "lenh", lyDo: "Lệnh không đúng." };
+        const batDau = gio(), ra = [];
+        const KIEU = ["di", "giu", "ve", "theo", "gac"];
+        for (const m of ds) {
+          const dv = tt.donVi.find(d => d.id === m.id);
+          if (!dv || dv.chu !== ten || !(CH.quan && CH.quan.loai && CH.quan.loai[dv.loai])) continue;
+          const den = m.den, tu = m.tu;
+          if (!Array.isArray(den) || !Array.isArray(tu) || den.length !== 2 || tu.length !== 2 || !den.every(Number.isFinite) || !tu.every(Number.isFinite)) continue;
+          const dx = Math.min(Math.max(Math.floor(den[0]), 0), vung.rong - 1), dy = Math.min(Math.max(Math.floor(den[1]), 0), vung.cao - 1);
+          if (lanhDia.chuO(dx, dy, ten)) continue;
+          const vMax = QUAN ? QUAN.chiSoLinh(dv.loai, { bienThe: dv.bienThe || undefined, toc: be.chungLoai, cap: 1, thoiKy: be.thoiKy }).tocDo : TOC.di;
+          const cu = dv.lenh, goc0 = cu ? cu.tu : [dv.x, dv.z], tGiay = cu ? Math.max(0, (batDau - cu.batDau) / 1000) : 0;
+          const tinDuoc = Math.hypot(tu[0] - goc0[0], tu[1] - goc0[1]) <= vMax * tGiay + 2;
+          const p = tinDuoc ? { x: Math.min(Math.max(tu[0], 0), vung.rong), z: Math.min(Math.max(tu[1], 0), vung.cao) } : viTri(dv);
+          const toc = Math.min(Math.max(Number.isFinite(m.toc) ? m.toc : vMax, 0.1), vMax);
+          dv.lenh = { tu: [p.x, p.z], den: [dx, dy], batDau, vaiTro: dv.loai, toc, kieu: KIEU.includes(m.kieu) ? m.kieu : "di", bia: Number.isInteger(m.bia) ? m.bia : null,
+            viec: null, khamPha: false, xay: null, hang: [] };
+          ra.push({ id: dv.id, batDau, tu: dv.lenh.tu, toc });
+        }
+        luu();
+        return { ok: true, gio: batDau, ds: ra };
       },
 
       async guiThuHoach(ten, ds) {
@@ -1431,3 +1461,4 @@
 // 26/11/2026 - BƯỚC: TC_D06D6b (vutDo: giao lấy tài nguyên khác thì vứt đồ rơi đang cầm)
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (thuLinhVung: tộc / giới / đời Thủ lĩnh các bé cùng vùng)
 // 27/11/2026 - BƯỚC: TC_D34D (ttOnBo: bé bỏ lượt ôn sau trận, Để sau / ✕)
+// 02/12/2026 - BƯỚC: TC_D12C4a (lenhQuan: lệnh nhiều lính một lần, tốc độ riêng trong lệnh; lính soi sáng theo tầm nhìn loại)

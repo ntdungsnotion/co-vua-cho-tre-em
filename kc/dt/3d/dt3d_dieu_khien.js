@@ -75,7 +75,10 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     diem.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     tia.setFromCamera(diem, cam.camera);
     // 1) chạm nhân vật -> chọn (người của bạn khác: chỉ xem, không ra lệnh; ẩn trong sương: bỏ qua)
-    const trungNv = tia.intersectObjects(boNhanVat.dsHinh.filter(h => h.vo.visible).map(h => h.trung), false)[0];
+    // TC_D12C4a: lính đứng sát nhau (cách 1 ô) -> tia hay trúng người đứng trước; trong các người cùng trúng, lấy người có TÂM gần tia nhất
+    const dsTrungNv = tia.intersectObjects(boNhanVat.dsHinh.filter(h => h.vo.visible).map(h => h.trung), false);
+    let trungNv = dsTrungNv[0];
+    if (dsTrungNv.length > 1) { let kc = Infinity; for (const t of dsTrungNv) { const d = lechTia(t.object); if (d < kc) { kc = d; trungNv = t; } } }
     // TC_D06A: chạm quái (gần mắt hơn nhân vật) -> phần quái xử lý (đánh / xem cấp)
     const trungQuai = ui.trungQuai && ui.trungQuai(tia);
     // TC_D06D2: quái đứng sát nông dân -> tia hay trúng nông dân trước (nông dân cao hơn) nên chọn nhầm nông dân.
@@ -87,6 +90,14 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     if (trungNv) {
       const h = trungNv.object.userData.hinh;
       if (h.dv.laBan) { ui.baoGoiY((ui.loiBan && ui.loiBan(h)) || "Đây là người của bạn khác."); return; }
+      // TC_D12C4a: lính của bé -> phần chọn quân (chọn / đúp / chọn nhiều); đang chọn quân + chạm Thủ lĩnh = theo
+      if (ui.quan && h.dv.laLinh) {
+        if (dangChon) { dangChon = null; if (ui.den) ui.den.dat(null); }
+        if (ui.tiengChon) ui.tiengChon("nguoi", h);
+        ui.quan.chamLinh(h, e); return;
+      }
+      if (ui.quan && ui.quan.co() && h.vaiTro === "thu_linh" && ui.quan.chamThuLinh(h)) return;
+      if (ui.quan) ui.quan.bo(true); // chọn nông dân / Thủ lĩnh: thôi chọn quân
       if (h === dangChon && !(ui.den && ui.den.dangChieu() !== h.vo)) { boChonTatCa(); return; } // chạm lại người đang chọn: bỏ chọn (điện thoại)
       if (ui.tiengChon) ui.tiengChon("nguoi", h); // TC_D06D2: "Ngài sai việc gì?"
       chon(h); return;
@@ -95,6 +106,15 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     // Lều vẫn hiện nút sinh nông dân, móng vẫn gọi nông dân vào xây, ruộng vẫn báo... như bước 3 dưới (03/11/2026)
     // TC_D06C2e: đang chiếu một vật PHỤ (công trình / quái / cây / mỏ, không phải người đang chọn) -> chạm đất chỉ để BỎ vật đó
     // (không ra lệnh đi); người đang chọn vẫn còn. Chạm đất lần nữa mới ra lệnh đi. Chuột phải: bỏ chọn tất cả.
+    // TC_D12C4a: ĐANG CHỌN QUÂN: chạm công trình đã xong của mình = gác; chạm nguồn / đất = đi (đội hình)
+    if (ui.quan && ui.quan.co()) {
+      const ctQ = ui.chamCongTrinh ? ui.chamCongTrinh(tia) : null;
+      if (ctQ && ui.quan.chamCt(ctQ)) return;
+      const nQ = taiNguyen.chon(tia);
+      if (nQ && (!ui.thayNguon || ui.thayNguon(nQ))) { ui.quan.chamDat({ x: nQ.o.x, y: nQ.o.y }); return; }
+      const datQ = tia.intersectObject(diaHinh.matDat, false)[0];
+      if (datQ) { ui.quan.chamDat({ x: Math.floor(datQ.point.x), y: Math.floor(datQ.point.z) }); return; }
+    }
     const phuTruoc = !!(ui.den && ui.den.dangChieu() && ui.den.dangChieu() !== (dangChon && dangChon.vo));
     let ct = null;
     if (ui.chamCongTrinh && ui.chonCongTrinh) {
@@ -140,12 +160,29 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     } else if (!dangChon) ui.baoGoiY("Chạm Thủ lĩnh hoặc nông dân để chọn.");
   });
 
+  // TC_D12C4a (người dùng 02/12/2026: "máy tính giữ Shift để chọn nhiều, điện thoại có cách nào tương tự?"): ĐIỆN THOẠI chạm giữ
+  // 0,5 giây vào lính của bé = thêm / bớt lính đó (như Shift + bấm), không cần bật nút 🪖 Chọn nhiều
+  if (cam.khiGiu) cam.khiGiu(e => {
+    if (cheDoRieng || !ui.quan) return;
+    const r = canvas.getBoundingClientRect();
+    diem.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    tia.setFromCamera(diem, cam.camera);
+    const ds = tia.intersectObjects(boNhanVat.dsHinh.filter(h => h.vo.visible && h.dv.laLinh && !h.dv.laBan).map(h => h.trung), false);
+    if (!ds.length) return;
+    let t = ds[0], kc = Infinity; for (const x of ds) { const d = lechTia(x.object); if (d < kc) { kc = d; t = x; } }
+    if (dangChon) { dangChon = null; if (ui.den) ui.den.dat(null); }
+    if (ui.tiengChon) ui.tiengChon("nguoi", t.object.userData.hinh);
+    ui.quan.chamLinh(t.object.userData.hinh, { shiftKey: true });
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (loi) { /* máy không rung */ }
+  });
+
   // Chuột phải (máy tính): bỏ chọn tất cả (đang đặt công trình thì phần đó tự lùi một bước, không bỏ chọn)
   canvas.addEventListener("contextmenu", e => {
     e.preventDefault();
     setTimeout(() => { if (cheDoRieng) return; boChonTatCa(); }, 0);
   });
   function boChonTatCa() {
+    if (ui.quan) ui.quan.bo(true); // TC_D12C4a
     chon(null);
     if (ui.chonCongTrinh) ui.chonCongTrinh(null);
     if (ui.den) ui.den.dat(null);
@@ -186,9 +223,13 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     const o = oDuoiTay(e); if (o) cheDoRieng(o, "re");
   });
 
-  return { chon, boChonTatCa, dangChon: () => dangChon, datCheDoCham(fn) { cheDoRieng = fn || null; } };
+  return { chon, boChonTatCa, dangChon: () => dangChon, datCheDoCham(fn) { cheDoRieng = fn || null; },
+    coQuan: () => !!(ui.quan && ui.quan.co()), dauDich, // TC_D12C4a
+    boChonNguoi() { if (dangChon) { dangChon = null; if (ui.den) ui.den.dat(null); } } };
 }
 // 30/10/2026 - BƯỚC: TC_D06A; 03/11/2026 23:2x - TC_D06C1 (chạm công trình mở bảng mà không chặn Lều / móng / ruộng)
 // 04/11/2026 - BƯỚC: TC_D06D (xemNguon: chạm nguồn hiện thông số ở thanh dưới)
 // 05/11/2026 - BƯỚC: TC_D06C2d (chamQuai nhận sự kiện con trỏ: điện thoại chạm quái -> bong bóng ⚔️ Đánh)
 // 26/11/2026 - BƯỚC: TC_D06D8 (boXem: chạm đất bỏ vật đang xem thì đóng luôn nút của Lều / Ruộng)
+// 02/12/2026 - BƯỚC: TC_D12C4a (ui.quan = dt3d_chon_quan.js: chạm lính -> chọn quân; đang chọn quân: chạm đất / nguồn = đi theo đội hình,
+//   chạm công trình của mình = gác, chạm Thủ lĩnh = theo; bỏ chọn tất cả bỏ cả quân)

@@ -62,7 +62,7 @@ export function taoNongDan(the) {
   if (bang) bang.appendChild(nutX);
   nutX.addEventListener("click", e => { e.stopPropagation(); if (dk.boChonTatCa) dk.boChonTatCa(); veX(); });
   function veX() {
-    const co = !!(dk.dangChon && dk.dangChon()) || !!(lenh && lenh.classList.contains("d3XemKhac"));
+    const co = !!(dk.dangChon && dk.dangChon()) || !!(dk.coQuan && dk.coQuan()) || !!(lenh && lenh.classList.contains("d3XemKhac")); // TC_D12C4a: + đang chọn quân
     if (nutX.hidden !== !co) nutX.hidden = !co;
   }
   setInterval(veX, 250);
