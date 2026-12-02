@@ -658,7 +658,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
 /* 2 thanh trên đầu lính đang chọn: ❤️ máu (xanh lá, thấp thì đỏ) + 🤝 trung thành (xanh dương) */
 .d3ThanhLinh { position: absolute; left: 0; top: 0; width: 38px; display: grid; gap: 2px; pointer-events: none; }
 .d3ThanhLinh i { display: block; height: 5px; border-radius: 3px; background: rgba(20, 16, 10, .75); outline: 1px solid rgba(255, 243, 214, .8); overflow: hidden; }
-.d3ThanhLinh b { display: block; height: 100%; width: 100%; }
+.d3ThanhLinh b { display: block; height: 100%; width: 100%; transition: width .3s ease-out, background-color .3s; } /* TC_D12C4b: tụt mượt */
 .d3TlMau b { background: #4cd964; }
 .d3ThanhLinh[data-thap="1"] .d3TlMau b { background: #ff5a4a; }
 .d3TlTrung b { background: #4aa8ff; }

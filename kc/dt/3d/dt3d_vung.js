@@ -349,7 +349,9 @@ export async function vaoThungLung(the) {
       con.add(d.id);
       const b = linhMinh.get(d.id);
       if (!b) { if (nhanLinh(d, true)) moi[d.loai] = (moi[d.loai] || 0) + 1; }
-      else if (Number.isFinite(d.mau)) b.dv.mau = d.mau;
+      // TC_D12C4b (người dùng 02/12/2026: thanh máu lính lúc đỏ lúc xanh, không tụt đều): đang đánh quái thì máu mới nhất ở máy bé,
+      // máy chủ chỉ biết lúc xong trận -> chỉ nhận số NHỎ hơn (máu lính không tự hồi; thầy hồi máu C6 sẽ sửa lại chỗ này)
+      else if (Number.isFinite(d.mau)) b.dv.mau = b.dv.mau == null ? d.mau : Math.min(b.dv.mau, d.mau);
     }
     for (const [id, b] of linhMinh) if (!con.has(id)) boLinh(id, b);
     const ten2 = Object.keys(moi).map(l => "+" + moi[l] + " " + ((cauHinh.quan.loai[l] || {}).bieuTuong || "") + " " + tenLinh(l));
