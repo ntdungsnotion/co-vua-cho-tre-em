@@ -79,7 +79,7 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     const bo = new THREE.Group(), trong = new THREE.Group();
     trong.add(o); o.position.y -= hop.min.y + dai * (vk.nam || 0);
     // 02/12/2026 (người dùng: "rìu vẫn xa tay, khoảng cách nắm tay và thân rìu bằng một cánh tay"): trục cán trong file
-    // không nằm ở x = z = 0 (riu_da.glb lệch ~13 cm) -> dời theo tâm phần dưới (30% dưới = cán), cán đi qua gốc
+    // không nằm ở x = z = 0 (riu_da.glb lệch ~13 cm) -> dời theo tâm phần dưới (30% dưới = cán, gần chỗ cầm), cán đi qua gốc
     const tc = tamCan(vk.tep || vk.dung, o, hop.min.y, dai);
     o.position.x -= tc.x; o.position.z -= tc.y;
     trong.scale.setScalar((vk.dai || 0.5) / dai);
@@ -88,7 +88,7 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     bo.traverse(c => { if (c.isMesh) { c.castShadow = !nhe; c.frustumCulled = false; } });
     return bo;
   }
-  // tâm (x, z) của cán: hộp bao các đỉnh nằm ở 30% dưới của vũ khí (đo một lần mỗi loại)
+  // tâm (x, z) của cán: hộp bao các đỉnh nằm ở 30% dưới của vũ khí (gần chỗ cầm; đo một lần mỗi loại)
   const boTamCan = new Map();
   function tamCan(ma, o, y0, dai) {
     if (boTamCan.has(ma)) return boTamCan.get(ma);
