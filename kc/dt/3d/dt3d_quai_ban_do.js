@@ -1171,9 +1171,11 @@ export async function taoQuaiBanDo(the) {
     the.baoGoiY("✨ " + kn.ten);
     return kn;
   }
-  const bt = coPhep ? taoBangTran({ mayChu, be: the.be, ch: CHT, lop: document.body, khiXong: k => { if (k.dung) tungPhep(k.khoa); veNutHoi(); }, khiHien: k => traNhin(k) }) : null;
+  const bt = coPhep ? taoBangTran({ mayChu, be: the.be, ch: CHT, lop: document.body, khiXong: k => { if (k.dung) tungPhep(k.khoa); veNutHoi(); }, khiHien: k => traNhin(k),
+    // bảng ở tới hết trận (người dùng 02/12/2026): trận xong thì chuyển sang trận khác của bé đang đánh, không còn thì đóng
+    conTran: k => { const f = doi.get(k); return !!(f && f.linh.size); }, tranKhac: () => { for (const f of doi.values()) if (f.danh && f.linh.size) return f.r.id; return null; } }) : null;
   if (bt) {
-    try { pb = taoPhepBanDo({ ctx, diaHinh, nhe: !!ctx.nhe, tuongBd: the.tuongBd || null, tuongBe: the.tuongBe || null, cauHinh }); }
+    try { pb = taoPhepBanDo({ ctx, diaHinh, nhe: !!ctx.nhe, tuongBd: the.tuongBd || null, tuongBe: the.tuongBe || null, cauHinh, layCamera: () => cam.camera }); }
     catch (e) { console.warn("Chưa dựng được hình phép", e); }
   }
   // bảng mở mà che chỗ đánh (máy tính / màn hình ngang: camera để trận ở giữa) -> dời cảnh để trận (quái, lính, nút ❓) nằm trên bảng
@@ -1201,7 +1203,7 @@ export async function taoQuaiBanDo(the) {
       }
       const tam = tamDoi(f), x = (tam.x + f.qx) / 2, z = (tam.z + f.qz) / 2;
       const [sx, sy, truoc] = raManHinh(x, diaHinh.doCaoDi(x, z) + 1.9, z);
-      const hien = f.danh && f.linh.size > 0 && !ctx.chayNen && truoc && (thay({ x: f.qx, z: f.qz }) || thay(tam));
+      const hien = f.danh && f.linh.size > 0 && !ctx.chayNen && truoc && (thay({ x: f.qx, z: f.qz }) || thay(tam)) && !(st.mo && st.khoa === f.r.id);
       if (b.hidden === hien) b.hidden = !hien;
       if (!hien) continue;
       b.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
@@ -1211,6 +1213,14 @@ export async function taoQuaiBanDo(the) {
     }
   }
   if (bt) ctx.moiKhung(veNutHoi);
+  // hư ảnh ĐỨNG LẠI sau đội suốt lúc bé mở bảng hỏi đáp trận đó mà Thủ lĩnh ở xa (người dùng 02/12/2026: "hư ảnh luôn hiện";
+  // dựng một lần, không dựng lại mỗi phép -> đỡ giật). Thôi hỏi đáp / hết trận thì mờ đi.
+  if (bt && pb) ctx.moiKhung(() => {
+    const st = bt.trangThai(), f = st.mo ? doi.get(st.khoa) : null;
+    if (!f || !f.linh.size) { pb.datHuAnh(null); return; }
+    const tam = tamDoi(f), ranh = !trongTran && !dangToi && conNghi() <= 0 && lang.donVi.includes(dvTl) && dvTl.mau !== 0;
+    pb.datHuAnh(PH.nguoiTung({ tl: { x: dvTl.x, z: dvTl.z, ranh }, tam, ch: CHT }) === "hu_anh" ? { tam, quai: { x: f.qx, z: f.qz } } : null);
+  });
 
   ctx.moiKhung(capNhatDoi);
   addEventListener("pagehide", () => {
@@ -1287,7 +1297,9 @@ export async function taoQuaiBanDo(the) {
       dangMo: () => dangMo.map(c => (c.vl.length ? +c.vl[0][0].opacity.toFixed(2) : 1)),
       // TC_D12C4c: phép giúp quân (bảng hỏi đáp + phép)
       phep: () => ({ co: !!bt, so: soPhep, ds: dsPhep.slice(), bang: bt ? bt.trangThai() : null, cau: bt ? bt.moc.cau() : null,
-        soCau: bt ? bt.moc.soCau() : 0, soDung: bt ? bt.moc.soDung() : 0, ve: pb ? pb.soDangVe() : 0, huAnh: pb ? pb.soHuAnh() : 0 }),
+        soCau: bt ? bt.moc.soCau() : 0, soDung: bt ? bt.moc.soDung() : 0, ve: pb ? pb.soDangVe() : 0, huAnh: pb ? pb.soHuAnh() : 0,
+        huAnhHien: pb ? pb.huAnhHien() : false, daNong: pb ? pb.daNong() : false, thanhDuoiAn: document.body.classList.contains('d3DangHoi') }),
+      dongHoi: () => { if (bt) bt.dong(); },
       nutHoi: () => [...nutHoi.entries()].filter(([, b]) => !b.hidden).map(([id, b]) => { const r = b.getBoundingClientRect(); return { quai: id, chu: b.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2 }; }),
       moHoi: id => (bt ? bt.mo(id) : false), traLoi: i => (bt ? bt.moc.traLoi(i) : null), dapAnDung: () => (bt ? bt.moc.dapAnDung() : null),
       hetGioCau: () => { if (bt) bt.moc.het(); }, bua: id => { const f = doi.get(id); return f ? f.td.bua() : null; },
