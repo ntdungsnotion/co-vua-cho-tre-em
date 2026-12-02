@@ -78,11 +78,31 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     const hop = new THREE.Box3().setFromObject(o), dai = Math.max(1e-4, hop.max.y - hop.min.y);
     const bo = new THREE.Group(), trong = new THREE.Group();
     trong.add(o); o.position.y -= hop.min.y + dai * (vk.nam || 0);
+    // 02/12/2026 (người dùng: "rìu vẫn xa tay, khoảng cách nắm tay và thân rìu bằng một cánh tay"): trục cán trong file
+    // không nằm ở x = z = 0 (riu_da.glb lệch ~13 cm) -> dời theo tâm phần dưới (30% dưới = cán), cán đi qua gốc
+    const tc = tamCan(vk.tep || vk.dung, o, hop.min.y, dai);
+    o.position.x -= tc.x; o.position.z -= tc.y;
     trong.scale.setScalar((vk.dai || 0.5) / dai);
     const r = vk.xoay || [0, 0, 0]; trong.rotation.set(r[0] * Math.PI / 180, r[1] * Math.PI / 180, r[2] * Math.PI / 180);
     bo.add(trong);
     bo.traverse(c => { if (c.isMesh) { c.castShadow = !nhe; c.frustumCulled = false; } });
     return bo;
+  }
+  // tâm (x, z) của cán: hộp bao các đỉnh nằm ở 30% dưới của vũ khí (đo một lần mỗi loại)
+  const boTamCan = new Map();
+  function tamCan(ma, o, y0, dai) {
+    if (boTamCan.has(ma)) return boTamCan.get(ma);
+    const hc = new THREE.Box3(), v = new THREE.Vector3();
+    o.updateWorldMatrix(true, true);
+    const mGoc = new THREE.Matrix4().copy(o.matrixWorld).invert(), m = new THREE.Matrix4();
+    o.traverse(c => {
+      if (!c.isMesh) return;
+      const p = c.geometry.attributes.position; m.multiplyMatrices(mGoc, c.matrixWorld);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); if (v.y <= y0 + dai * 0.3) hc.expandByPoint(v); }
+    });
+    const tc = hc.isEmpty() ? new THREE.Vector2() : new THREE.Vector2((hc.min.x + hc.max.x) / 2, (hc.min.z + hc.max.z) / 2);
+    boTamCan.set(ma, tc);
+    return tc;
   }
   function ganTay(goc, ten, vatTheGioi) {
     const xuong = goc.getObjectByName("mixamorig" + ten) || goc.getObjectByName("mixamorig:" + ten);
@@ -255,3 +275,4 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (vũ khí bám hai tay: giáo huong tay_kia, cung dọc + dây kéo theo tay kia + mũi tên; kị binh đánh = người đâm thương, ngựa đứng)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (người dùng chọn Tripo cho người tiền sử; tải nền chỉ người đang dùng)
 // 02/12/2026 08:xx - BƯỚC: TC_D12C2 (rìu nằm trong nắm tay tính từ xương ngón: ganNamTay; kị binh: người bám xương lưng ngựa khi ngựa nhấp nhô)
+// 02/12/2026 08:5x - BƯỚC: TC_D12C2 (rìu: dời trục cán trong file về gốc, tamCan, người dùng báo rìu vẫn xa tay)
