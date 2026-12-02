@@ -1264,7 +1264,7 @@ export async function vaoThungLung(the) {
       const L = (cauHinh.quan && cauHinh.quan.loai[dv.vaiTro]) || {};
       const bt = dv.bienThe && L.bienThe ? (L.bienThe[dv.bienThe] || {}).ten || "" : "";
       const cs = dv.cuaMinh && !dv.laBan ? chiSoLinh(dv.vaiTro, dv.bienThe) : null;
-      return { anh: L.bieuTuong || "🪖", ten: dv.ten, dong: cs ? "❤️ " + (dv.mau == null ? cs.hp : dv.mau) + "/" + cs.hp + " ⚔️ " + cs.cong + " 🛡 " + cs.def : bt, phu: cs ? bt : "" };
+      return { anh: L.bieuTuong || "🪖", ten: dv.ten, dong: cs ? "❤️ " + (dv.mau == null ? cs.hp : Math.ceil(dv.mau)) + "/" + cs.hp + " ⚔️ " + cs.cong + " 🛡 " + cs.def : bt, phu: cs ? bt : "" };
     },
     // TC_D12C4a: quân của bé cho phần chọn quân (dt3d_chon_quan.js): hình lính, chỉ số, ô "Về" (nhà sinh đúng loại: cờ ⛳ hoặc cửa nhà)
     quan: {
@@ -1348,3 +1348,4 @@ export async function vaoThungLung(the) {
 // 02/12/2026 - BƯỚC: TC_D12C4a (lính của bé vào lõi làng: đi theo đường + tốc độ riêng, đi tiếp lệnh máy chủ khi tải lại; guiQuan gửi lệnh
 //              theo nhóm mayChu.lenhQuan; soi sáng tamNhinDv; ttLinh có ❤️ ⚔️ 🛡; vung.quan cho dt3d_chon_quan.js; moc.linh + di / kieu)
 // 02/12/2026 - BƯỚC: TC_D12C4b (vung.quan.Q + mat(dv) (lính hết máu rời làng, không vẽ lại))
+// 02/12/2026 - BƯỚC: TC_D12C4c (máu lính ở ô xem là số nguyên)

@@ -202,6 +202,8 @@ if (VUNG) {
       capNhatKho: () => capNhatKho(), oKho: ma => $(O_KHO[ma] || "") && $(O_KHO[ma]).closest(".d3Tn"), // TC_D06C4: đồ rơi bay vào kho
       am: amChon, // TC_D06D2: dùng chung một bộ tiếng
       boNv, boChon: dv => { const c = dk.dangChon(); if (c && c.dv === dv) dk.chon(null); }, // TC_D06C2b: dân hết máu bỏ chạy
+      // TC_D12C4c: phép giúp quân: bộ phép = kỹ năng gán của tướng của bé (sổ tướng); hư ảnh dựng từ tướng của bé
+      soTuong, mauTuong: () => (soTuong ? soTuong.thuLinh(hoSoTuong(be.hoSo, be.thoiKy)) : null), tuongBd, tuongBe,
       toiDan: dv => { cam.nhinVe(dv.x, dv.z); const h = boNv.dsHinh.find(k => k.dv === dv); if (h) dk.chon(h); } }); // TC_D06D6b: 👀 Tới chỗ
     uiDk.trungQuai = quaiBd.trung; uiDk.chamQuai = quaiBd.cham;
   } catch (e) { console.warn("Chưa dựng được quái trên bản đồ", e); } // thiếu quái vẫn chơi làng được
@@ -575,3 +577,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: linh.json + dong_tac_linh.glb không chặn màn tải, linhBan cho Thung Lũng, tải nền file lính, ℹ️ Nguồn hình, __dt3d.boNv)
 // 02/12/2026 - BƯỚC: TC_D12C4a (dt3d_chon_quan.js: chọn quân + lệnh đội hình, uiDk.quan; móc __dt3d.quan / diemDat)
 // 02/12/2026 - BƯỚC: TC_D12C4b (quanDs cho phần quái (chạm quái khi đang chọn lính = lệnh Đánh))
+// 02/12/2026 - BƯỚC: TC_D12C4c (đưa sổ tướng + tướng của bé cho quái trên bản đồ (bộ phép, hư ảnh))

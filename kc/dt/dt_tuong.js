@@ -114,6 +114,10 @@
         if (!laObj(k)) { loi.push("kỹ năng " + ma + ": không phải object"); return; }
         if (!td(k.trinhDien)) loi.push("kỹ năng " + ma + ": trình diễn '" + k.trinhDien + "' không có");
         ["heSo", "mp", "hoiChieu"].forEach(s => { if (typeof k[s] !== "number" || k[s] < 0) loi.push("kỹ năng " + ma + ": " + s + " phải là số ≥ 0"); });
+        if (k.phep != null) { // TC_D12C4c: phép giúp quân ở Thung Lũng (dt_phep.js)
+          if (!laObj(k.phep) || ["tang_cong", "tang_thu", "hoi_mau", "sat_thuong"].indexOf(k.phep.kieu) < 0) loi.push("kỹ năng " + ma + ": phep.kieu lạ");
+          else ["heSo", "giay", "tiLe", "treGiay", "doManh"].forEach(s => { if (k.phep[s] != null && (typeof k.phep[s] !== "number" || k.phep[s] < 0)) loi.push("kỹ năng " + ma + ": phep." + s + " phải là số ≥ 0"); });
+        }
       });
       Object.keys(dsTd).forEach(ma => {
         const t = dsTd[ma];
@@ -143,3 +147,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = KC_DT_TUONG;
 })(typeof window !== "undefined" ? window : globalThis);
 // 25/11/2026 - BƯỚC: TC_D05C0a (tạo module)
+// 02/12/2026 - BƯỚC: TC_D12C4c (kiem(): kiểm khối phep của kỹ năng)

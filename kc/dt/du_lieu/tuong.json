@@ -12,7 +12,7 @@
     "pelegrini": {
       "ten": "Hiệp sĩ Pelegrini", "nhom": "thu_linh", "toc": "nhan", "gioi": "nam", "tep": "tuong_nam.glb", "cao": 1.85, "vuKhi": ["kiem", "khien"],
       "dongTac": { "bo": "can_chien" },
-      "kyNang": { "thuong": "chem_kiem", "chiMang": "kiem_quang_tram", "ketLieu": "plasma_beam", "chon": [] },
+      "kyNang": { "thuong": "chem_kiem", "chiMang": "kiem_quang_tram", "ketLieu": "plasma_beam", "chon": ["hieu_lenh", "loi_than_giang", "suoi_song", "gam_thet"] },
       "mau": { "chinh": "#ffd36b", "phu": "#fff3c4", "thu": "#9fe4ff", "nangLuong": "#2fa8ff" },
       "phongThu": { "kieu": "khien", "mau": "#ffd36b", "amCao": 1 }, "tuLucCao": 0.62,
       "nguon": "Mixamo: Knight D Pelegrini + kiếm khiên Paladin J Nordstrom"
@@ -20,7 +20,7 @@
     "erika": {
       "ten": "Nữ hiệp Erika", "nhom": "thu_linh", "toc": "nhan", "gioi": "nu", "tep": "tuong_nu.glb", "cao": 1.85, "vuKhi": ["kiem", "khien"],
       "dongTac": { "bo": "can_chien" },
-      "kyNang": { "thuong": "chem_kiem", "chiMang": "kiem_quang_tram", "ketLieu": "plasma_beam", "chon": [] },
+      "kyNang": { "thuong": "chem_kiem", "chiMang": "kiem_quang_tram", "ketLieu": "plasma_beam", "chon": ["hieu_lenh", "loi_than_giang", "suoi_song", "gam_thet"] },
       "mau": { "chinh": "#ffd36b", "phu": "#fff3c4", "thu": "#9fe4ff", "nangLuong": "#2fa8ff" },
       "phongThu": { "kieu": "khien", "mau": "#ffd36b", "amCao": 1 }, "tuLucCao": 0.62,
       "nguon": "Mixamo: Erika Archer + kiếm khiên Paladin J Nordstrom"
@@ -28,7 +28,7 @@
     "quy_toc": {
       "ten": "Hoàng tử Quỷ", "nhom": "thu_linh", "toc": "quy", "gioi": "nam", "tep": "tuong_quy_nam.glb", "cao": 1.85, "vuKhi": [],
       "dongTac": { "bo": "quy", "dungTay": 60, "dungTran": "Idle" },
-      "kyNang": { "thuong": "chem_lua", "chiMang": "hoa_nguc_bao", "ketLieu": null, "chon": [] },
+      "kyNang": { "thuong": "chem_lua", "chiMang": "hoa_nguc_bao", "ketLieu": null, "chon": ["gam_thet", "dam_dat", "hieu_lenh", "suoi_song"] },
       "mau": { "chinh": "#ff6a2a", "phu": "#ffc27a", "thu": "#ffb070", "nangLuong": "#ff7a3a" },
       "phongThu": { "kieu": "dung_tan" }, "tuLucCao": 0.5,
       "nguon": "Tripo, người dùng tạo (quy-toc-rig.glb), khung xương chỉnh theo Mixamo (TC_D05B4)"
@@ -36,7 +36,7 @@
     "nightshade": {
       "ten": "Quỷ nữ Nightshade", "nhom": "thu_linh", "toc": "quy", "gioi": "nu", "tep": "tuong_quy_nu.glb", "cao": 1.85, "vuKhi": ["kiem"],
       "dongTac": { "bo": "quy" },
-      "kyNang": { "thuong": "chem_lua", "chiMang": "hoa_nguc_bao", "ketLieu": null, "chon": [] },
+      "kyNang": { "thuong": "chem_lua", "chiMang": "hoa_nguc_bao", "ketLieu": null, "chon": ["gam_thet", "dam_dat", "hieu_lenh", "suoi_song"] },
       "mau": { "chinh": "#ff6a2a", "phu": "#ffc27a", "thu": "#ffb070", "nangLuong": "#ff7a3a" },
       "phongThu": { "kieu": "dung_tan" }, "tuLucCao": 0.5,
       "nguon": "Mixamo: Nightshade J Friedrich + kiếm Paladin J Nordstrom"
@@ -44,7 +44,7 @@
     "uriel": {
       "ten": "Thiên tướng Uriel", "nhom": "thu_linh", "toc": "tien", "gioi": "nam", "tep": "tuong_tien_nam.glb", "cao": 1.85, "vuKhi": [],
       "dongTac": { "bo": "tien" },
-      "kyNang": { "thuong": "cau_phep", "chiMang": "loi_than_giang", "ketLieu": null, "chon": [] },
+      "kyNang": { "thuong": "cau_phep", "chiMang": "loi_than_giang", "ketLieu": null, "chon": ["suoi_song", "thien_thach", "hieu_lenh", "gam_thet"] },
       "mau": { "chinh": "#7fd8ff", "phu": "#e2c8ff", "thu": "#9fe4ff", "nangLuong": "#a070ff" },
       "phongThu": { "kieu": "khien", "mau": "#9fe4ff", "amCao": 1.5 }, "tuLucCao": 0.62,
       "nguon": "Mixamo: Uriel A Plotexia"
@@ -52,7 +52,7 @@
     "kachujin": {
       "ten": "Tiên nữ Kachujin", "nhom": "thu_linh", "toc": "tien", "gioi": "nu", "tep": "tuong_tien_nu.glb", "cao": 1.85, "vuKhi": [],
       "dongTac": { "bo": "tien" },
-      "kyNang": { "thuong": "cau_phep", "chiMang": "loi_than_giang", "ketLieu": null, "chon": [] },
+      "kyNang": { "thuong": "cau_phep", "chiMang": "loi_than_giang", "ketLieu": null, "chon": ["suoi_song", "thien_thach", "hieu_lenh", "gam_thet"] },
       "mau": { "chinh": "#7fd8ff", "phu": "#e2c8ff", "thu": "#9fe4ff", "nangLuong": "#a070ff" },
       "phongThu": { "kieu": "khien", "mau": "#9fe4ff", "amCao": 1.5 }, "tuLucCao": 0.62,
       "nguon": "Mixamo: Kachujin G Rosales"

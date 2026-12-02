@@ -278,8 +278,8 @@ function qdttVeTuong() {
       + qdttO("tuong", g.concat(["kyNang", "thuong"]), "Đòn thường", "chon", { lc: lcKn })
       + qdttO("tuong", g.concat(["kyNang", "chiMang"]), "Đòn chí mạng", "chonNull", { lc: lcKn, dau: "— không có" })
       + qdttO("tuong", g.concat(["kyNang", "ketLieu"]), "Đòn kết liễu", "chonNull", { lc: lcKn, dau: "— dùng đòn chí mạng" })
-      + '<div class="qdTenCon">✨ Kỹ năng gán (tối đa 4, bé không chọn)</div>'
-      + '<p class="adminGhiChu qdttNho">Lưu sẵn cho tướng; trận dùng 4 kỹ năng này từ bước TC_D05C.</p>'
+      + '<div class="qdTenCon">✨ Kỹ năng gán = phép giúp quân (tối đa 4, bé không chọn)</div>'
+      + '<p class="adminGhiChu qdttNho">Ở Thung Lũng: bé trả lời đúng khi lính đánh quái thì tướng tung một phép trong bộ này (kỹ năng có 🪄 phép, thẻ ✨ Kỹ năng). Ô 1 = phép chính, ra thường nhất.</p>'
       + qdttO("tuong", g.concat(["kyNang", "chon"]), "Bộ kỹ năng", "chon4", { lc: lcKn })
       + '<div class="qdttHangNut">' + qdttNutThu(ma, "Xem thử trong trận") + "</div></section>";
   }).join("");
@@ -314,7 +314,27 @@ function qdttVeKyNang() {
     + '<p class="adminGhiChu">Hệ số, MP, hồi chiêu đã lưu được nhưng trận <strong>chưa dùng</strong> (mọi chiêu đang như nhau, máy chủ tính sát thương). Bước TC_D05C sẽ dùng. '
     + "Trình diễn = cách chiêu hiện trên sân (thẻ 🎆), không đổi sát thương.</p>"
     + '<div class="qdCuonBang"><table class="qdBang qdttBang"><thead><tr><th>Kỹ năng</th><th>Tên</th><th>Loại</th><th>Hệ số</th><th>MP</th><th>Hồi chiêu</th><th>Trình diễn</th><th>Tướng dùng</th></tr></thead><tbody>'
-    + hang + "</tbody></table></div></section>";
+    + hang + "</tbody></table></div></section>" + qdttVePhep();
+}
+
+// TC_D12C4c: PHÉP GIÚP QUÂN ở Thung Lũng (khối `phep` của kỹ năng, dt/dt_phep.js). Ô không dùng cho kiểu phép đó: "—".
+QDTT.TEN_PHEP = { tang_cong: "⚔️ Tăng công cả đội", tang_thu: "🛡️ Tăng thủ cả đội", hoi_mau: "💚 Hồi máu cả đội", sat_thuong: "💥 Đòn phép vào quái" };
+function qdttVePhep() {
+  var ds = qdttDsKn(), dung = { tang_cong: ["heSo", "giay"], tang_thu: ["heSo", "giay"], hoi_mau: ["tiLe"], sat_thuong: ["tiLe", "treGiay"] };
+  var cot = [["heSo", "Hệ số"], ["giay", "Giây"], ["tiLe", "Tỉ lệ máu"], ["treGiay", "Trễ (giây)"], ["doManh", "Độ mạnh"]];
+  var hang = Object.keys(ds).filter(function (ma) { return ds[ma].phep && QDTT.TEN_PHEP[ds[ma].phep.kieu]; }).map(function (ma) {
+    var p = ds[ma].phep, g = ["kyNang", ma, "phep"], co = dung[p.kieu].concat("doManh");
+    return '<tr><th class="qdTenHang">' + qdttH(ds[ma].ten || ma) + ' <code>' + qdttH(ma) + "</code></th>"
+      + '<td data-nhan="Kiểu"><span class="qdChiDoc">' + qdttH(QDTT.TEN_PHEP[p.kieu]) + "</span></td>"
+      + cot.map(function (c) { return co.indexOf(c[0]) >= 0 ? qdttTd(c[1], "ky_nang", g.concat(c[0]), "so") : '<td data-nhan="' + qdttH(c[1]) + '"><span class="qdChiDoc">—</span></td>'; }).join("")
+      + "</tr>";
+  }).join("");
+  return '<section class="qdThe qdTheBang"><h4>🪄 Phép giúp quân (Thung Lũng)</h4>'
+    + '<p class="adminGhiChu">Lính đang đánh quái, bé chạm ❓ và trả lời đúng thì Thủ lĩnh (hoặc hư ảnh) tung một phép trong bộ kỹ năng gán của tướng (thẻ 🛡️ Tướng). '
+    + "Phép đầu bộ là phép chính (ra thường nhất), phép phụ có độ mạnh lớn thì ra hiếm hơn. Tăng công: công × hệ số; tăng thủ: quái đánh lính × hệ số (nhỏ hơn 1 là đỡ đòn); "
+    + "hồi máu / đòn phép: tỉ lệ trên máu tối đa. Số chung (hạn trả lời, hồi chiêu, tỉ lệ phép chính): 🎛️ Thông số › 🪖 Quân › 🪄 Phép giúp quân.</p>"
+    + '<div class="qdCuonBang"><table class="qdBang qdttBang"><thead><tr><th>Kỹ năng</th><th>Kiểu</th>'
+    + cot.map(function (c) { return "<th>" + qdttH(c[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" + (hang || '<tr><td colspan="7">Chưa kỹ năng nào là phép.</td></tr>') + "</tbody></table></div></section>";
 }
 
 function qdttVeTrinhDien() {
@@ -517,3 +537,4 @@ function qdttHoanTac(id) {
   });
 }
 // 26/11/2026 - BƯỚC: TC_D05C0c (tạo mới)
+// 02/12/2026 - BƯỚC: TC_D12C4c (bảng 🪄 Phép giúp quân trong thẻ ✨ Kỹ năng; bộ kỹ năng gán = phép)

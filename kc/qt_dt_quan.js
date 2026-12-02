@@ -278,7 +278,15 @@ function qqVeNang() {
       [["quan", "danhQuai", "quaiDuoiO"], "Quái đuổi cung tối đa (ô)"], [["quan", "danhQuai", "banKinhQuai"], "Bán kính quái (ô)"],
       [["quan", "danhQuai", "treCanChienGiay"], "Cận chiến: giây tới lúc trúng"], [["quan", "danhQuai", "nhaTenGiay"], "Cung: giây tới lúc nhả tên"],
       [["quan", "danhQuai", "tenOMoiGiay"], "Tên bay (ô / giây)"], [["quan", "danhQuai", "tenVong"], "Tên: độ cao vòng cung"],
-      [["quan", "danhQuai", "quetGiay"], "Phòng vệ: giây một lần tìm quái"], [["quan", "danhQuai", "moGiay"], "Hết máu: giây mờ dần"]]);
+      [["quan", "danhQuai", "quetGiay"], "Phòng vệ: giây một lần tìm quái"], [["quan", "danhQuai", "moGiay"], "Hết máu: giây mờ dần"],
+      // TC_D12C4c: lính không có phép giúp thì yếu (mặc định: đội 3 bộ + 2 cung ≈ quái Lv 2)
+      [["quan", "danhQuai", "heSoCong"], "Công lính × (khi đánh quái)"], [["quan", "danhQuai", "heSoQuai"], "Quái đánh lính ×"],
+      [["quan", "danhQuai", "heSoMau"], "Máu quái khi đánh lính ×"]]);
+  // TC_D12C4c: phép giúp quân (bé trả lời câu khi lính đang đánh -> Thủ lĩnh / hư ảnh tung phép). Số từng phép: 🛡️ Tướng › ✨ Kỹ năng › 🪄
+  h += qqTheO("🪄 Phép giúp quân (Thung Lũng)", "Lính đang đánh quái có nút ❓; đúng thì Thủ lĩnh (đứng gần) hoặc hư ảnh tung một phép trong bộ kỹ năng gán của tướng.",
+    [[["quan", "hoTro", "hanGiay"], "Giây trả lời một câu"], [["quan", "hoTro", "hoiChieuGiay"], "Chờ sau mỗi câu (giây)"],
+      [["quan", "hoTro", "banKinhHienDien"], "Thủ lĩnh tự tung khi cách ≤ (ô)"], [["quan", "hoTro", "xacSuatChinh"], "Phép chính ra (0-1)"],
+      [["quan", "hoTro", "huAnhGiay"], "Hư ảnh hiện (giây)"]]);
   Object.keys(Q.mau || {}).forEach(function (m) {
     var M = Q.mau[m];
     h += qqTheO("👥 Quân mẫu: " + (M.ten || m), "Dùng cho máy tự chơi, ▶ Xem thử, mô phỏng. Chỉ ghi số + cấp; chỉ số luôn tính bằng lõi.",
@@ -423,3 +431,4 @@ function qqLuu() {
 }
 // 01/12/2026 - BƯỚC: TC_D12C1 (tạo mới)
 // 02/12/2026 - BƯỚC: TC_D12C4b (thẻ ⚔️ Lính đánh quái (quan.danhQuai))
+// 02/12/2026 - BƯỚC: TC_D12C4c (3 ô hệ số lính yếu + thẻ 🪄 Phép giúp quân)

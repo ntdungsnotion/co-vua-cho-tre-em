@@ -114,6 +114,8 @@ export function taoCamera(ctx, vungVe, { rong: W, cao: H }) {
   const api = {
     camera, huong, dich, datZoom, coKhung,
     nhinVe(x, z) { dich.set(x, 0, z); datCamera(); },
+    // TC_D12C4c: dời cảnh dx, dy điểm ảnh như bé kéo bản đồ (dy âm = cảnh đi lên): bảng câu hỏi mở thì đẩy trận lên trên bảng
+    keoMh(dx, dy) { keoCanh(dx, dy); },
     // Điểm thế giới -> điểm màn hình (toạ độ trong trang)
     chieu(x, y, z) { v.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; },
     khiCham(fn) { dsCham.push(fn); },
@@ -129,3 +131,4 @@ export function taoCamera(ctx, vungVe, { rong: W, cao: H }) {
 }
 // 28/10/2026 12:17 - BƯỚC: TC_D03A
 // 02/12/2026 - BƯỚC: TC_D12C4a (chuột trái kéo = khung chọn quân khiKhung, chuột phải / giữa kéo = kéo bản đồ; người dùng chọn)
+// 02/12/2026 - BƯỚC: TC_D12C4c (keoMh: dời cảnh theo điểm ảnh (bảng câu hỏi mở thì đẩy trận lên trên bảng))
