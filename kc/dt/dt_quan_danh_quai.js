@@ -182,4 +182,4 @@
   goc.KC_DT_QUAN_DANH_QUAI = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
-// 02/12/2026 - BƯỚC: TC_D12C4b (tạo file); TC_D12C4c (phép, hệ số lính yếu; 23:1x: quái đánh lính × 1, lính chỉ yếu ở công)
+// 02/12/2026 - BƯỚC: TC_D12C4b (tạo file); TC_D12C4c (phép, hệ số lính yếu; 23:1x: quái đánh lính × 1; 23:3x: lính yếu = đánh hụt nhiều, máu quái × 1)

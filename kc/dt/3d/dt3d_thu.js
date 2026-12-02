@@ -497,7 +497,7 @@ $("d3ThuTran").addEventListener("click", async () => {
 const fpsEl = $("d3Fps");
 let chamLien = 0;
 const gocNguon = () => (lang.leu ? { x: lang.leu.x, z: lang.leu.z } : { x: dvTl.x, z: dvTl.z });
-window.__dt3d = { fps: 0, lenhVe: 0, tamGiac: 0, taiMs: 0, soByte, doHoa, soNongDan: () => soNongDan, kho: lang.kho, chon: () => dk.dangChon() && dk.dangChon().dv.ten,
+window.__dt3d = { cauHinh, fps: 0, lenhVe: 0, tamGiac: 0, taiMs: 0, soByte, doHoa, soNongDan: () => soNongDan, kho: lang.kho, chon: () => dk.dangChon() && dk.dangChon().dv.ten,
   chamDiem: (x, z) => cam.chieu(x, diaHinh.doCaoDi(x, z) + 0.5, z),
   quan: () => chonQuan && chonQuan.moc, // TC_D12C4a: nhóm, chọn nhiều, lính đang chọn (kịch bản thử)
   diemDat: (x, z) => cam.chieu(x, diaHinh.doCaoDi(x, z), z), // TC_D12C4a: điểm màn hình của chỗ trên đất (chạm đất / kéo khung)
@@ -577,4 +577,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: linh.json + dong_tac_linh.glb không chặn màn tải, linhBan cho Thung Lũng, tải nền file lính, ℹ️ Nguồn hình, __dt3d.boNv)
 // 02/12/2026 - BƯỚC: TC_D12C4a (dt3d_chon_quan.js: chọn quân + lệnh đội hình, uiDk.quan; móc __dt3d.quan / diemDat)
 // 02/12/2026 - BƯỚC: TC_D12C4b (quanDs cho phần quái (chạm quái khi đang chọn lính = lệnh Đánh))
-// 02/12/2026 - BƯỚC: TC_D12C4c (đưa sổ tướng + tướng của bé cho quái trên bản đồ (bộ phép, hư ảnh))
+// 02/12/2026 - BƯỚC: TC_D12C4c (đưa sổ tướng + tướng của bé cho quái trên bản đồ (bộ phép, hư ảnh); móc thử __dt3d.cauHinh)
