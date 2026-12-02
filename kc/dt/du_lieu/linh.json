@@ -1,13 +1,12 @@
 {
   "_ghiChu": "SỔ HÌNH LÍNH (TC_D12C2, 01/12/2026; đặc tả repo_rieng dau_truong_tri_thuc/dac_ta_quan.md mục 8). Đồ hoạ Đầy đủ: lính tỉ lệ người thật, khung xương Mixamo, động tác dong_tac_linh.glb. Đồ hoạ Nhẹ: chibi KayKit (người dùng 01/12/2026). Đổi hình chỉ sửa file này + thêm .glb, không sửa mã. Đọc qua dt3d_linh_that.js.",
   "phienBan": 1,
-  "_vuKhi": "vũ khí: tay = tay cầm; huong 'tay_kia' = nằm trên đường tay cầm -> tay kia (giáo, thương); dung 'cung' = cung dọc ở tay cầm, dây bám tay kia (02/12/2026); còn lại gắn cứng xương tay theo dai / nam / xoay",
+  "_vuKhi": "vũ khí: tay = tay cầm; huong 'tay_kia' = nằm trên đường tay cầm -> tay kia (giáo, thương); dung 'cung' = cung dọc ở tay cầm, dây bám tay kia (02/12/2026); còn lại (rìu) nằm trong nắm tay, tính từ xương ngón; lechNam = [dọc ngón, về lòng bàn tay] tỉ lệ dài bàn tay, xoayCan = độ xoay quanh cán (02/12/2026)",
   "dongTac": "dong_tac_linh.glb",
   "tienSu": "tripo",
-  "_tienSu": "mẫu người cho thời kỳ Đồ đá: 'tripo' (linh_tien_su.glb) hoặc 'meshy' (linh_tien_su_meshy.glb); người dùng CHỌN TRIPO 02/12/2026; bản meshy chỉ còn để so ở trang xem thử (bé không tải)",
+  "_tienSu": "mẫu người cho thời kỳ Đồ đá (khoá trong nguoi). Người dùng CHỌN TRIPO 02/12/2026; bản Meshy đã chuyển ra kho 3D ngoài repo (E:/Filen/3d/linh_tien_su_meshy.glb), không còn trong game",
   "nguoi": {
     "tripo": { "tep": "linh_tien_su.glb", "ten": "Người tiền sử (Tripo)" },
-    "meshy": { "tep": "linh_tien_su_meshy.glb", "ten": "Người tiền sử (Meshy)" },
     "doi_sau": { "tep": "linh_doi_sau.glb", "ten": "Lính các đời sau (Tripo)" }
   },
   "thoiKy": { "do_da": "@tienSu", "do_dong": "doi_sau", "do_sat": "doi_sau", "de_quoc": "doi_sau" },
@@ -23,7 +22,7 @@
     "cuoi": { "dung": "@cuoi", "nghi": "@cuoi", "di": "@cuoi", "chay": "@cuoi", "chem": "@cuoiDanh", "trung": "@cuoi", "mung": "@cuoi" }
   },
   "vuKhi": {
-    "riu_da": { "tep": "riu_da.glb", "tay": "phai", "dai": 0.42, "nam": 0.12, "xoay": [-90, 0, 0] },
+    "riu_da": { "tep": "riu_da.glb", "tay": "phai", "dai": 0.42, "nam": 0.12, "lechNam": [0.3, 0.32] },
     "cung_go": { "dung": "cung", "tay": "trai", "dai": 0.62, "mau": "#8a5a2b" },
     "giao_go": { "dung": "giao", "tay": "phai", "huong": "tay_kia", "dai": 1.05, "nam": 0.35, "mau": "#7a5230" }
   },
@@ -31,7 +30,6 @@
     "ngua": { "tep": "ngua.glb", "dai": 1.45, "yen": [0, 0.28, -0.04], "theCuoi": { "tay": 70, "dui": 60, "dang": 10, "goi": 70 }, "dongTac": { "dung": "Idle", "di": "Walk", "chay": "Gallop", "trung": "Idle_HitReact1", "chem": "Attack_Kick" } }
   },
   "ghiCong": [
-    { "vat": "Người tiền sử (Meshy)", "tacGia": "rt699448", "giayPhep": "CC BY 4.0", "nguon": "https://sketchfab.com/3d-models/95966e5823534eada662d20240839950" },
     { "vat": "Rìu đá", "tacGia": "doomquijote", "giayPhep": "CC BY 4.0", "nguon": "https://sketchfab.com/3d-models/e7ff54e959624a19a502e7dc96c3df3f" },
     { "vat": "Ngựa", "tacGia": "Quaternius", "giayPhep": "CC0", "nguon": "https://quaternius.com" },
     { "vat": "Động tác lính", "tacGia": "Mixamo", "giayPhep": "Mixamo", "nguon": "https://www.mixamo.com" }
