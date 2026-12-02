@@ -1,26 +1,30 @@
 // ================================================================
 // FILE: dt/3d/dt3d_bang_tran.js  (ES module) - BẢNG HỎI ĐÁP KHI QUÂN ĐANG ĐÁNH (Thung Lũng)
 // CHỨC NĂNG: TC_D12C4c (người dùng 02/12/2026: "linh hồn của cách đánh là trả lời câu hỏi"; đặc tả repo_rieng
-//            dau_truong_tri_thuc/dac_ta_chien_dau_tgt.md mục 3.1): lính của bé đang đánh quái có nút ❓ trên đầu trận
-//            (dt3d_quai_ban_do.js vẽ); bé chạm -> bảng câu hỏi nhỏ ở cuối màn hình, TRẬN KHÔNG DỪNG.
-//            - Mỗi bé MỘT câu tại một thời điểm. Đóng bảng (✕) không đổi câu, không dừng đồng hồ hanGiay (không né câu khó);
-//              mở lại thấy đúng câu đó. Hết giờ = không trả lời (máy chủ ghi như lật bài trong trận), không phép.
-//            - Trả lời xong (đúng / sai / hết giờ) chờ hoiChieuGiay mới có câu mới.
+//            dau_truong_tri_thuc/dac_ta_chien_dau_tgt.md mục 3.1): lính của bé đang đánh quái có nút ❓ trên trận
+//            (dt3d_quai_ban_do.js vẽ); bé chạm -> bảng câu hỏi, TRẬN KHÔNG DỪNG.
+//            - (người dùng thử 02/12/2026) Bảng THAY THANH DƯỚI: mở thì thanh dưới ẩn (lớp `d3DangHoi` trên body), bảng nằm ở đáy
+//              màn hình và Ở LẠI TỚI HẾT TRẬN: trả lời xong thấy đúng / sai (đáp án đúng tô xanh), chờ hoiChieuGiay rồi câu mới tự hiện.
+//              Hết trận: còn trận khác của bé đang đánh thì bảng chuyển sang trận đó, không thì tự đóng. ✕ (hoặc Esc) = thoát giữa
+//              chừng, thanh dưới hiện lại; nút ❓ trên trận vẫn còn để vào lại.
+//            - Mỗi bé MỘT câu tại một thời điểm. Thoát bảng không đổi câu, không dừng đồng hồ hanGiay (không né câu khó);
+//              vào lại thấy đúng câu đó. Hết giờ = không trả lời (máy chủ ghi như lật bài trong trận), không phép.
 //            - Câu trong KHO CÂU CHUNG theo TRÌNH ĐỘ của bé (dt_nguon_kho.js + dt_chon_cau_td.js, như trận quái); máy chủ chấm
 //              (chấm nhanh có mã kiểm thì biết đúng / sai ngay). Không thưởng 💎 / 🪙 (phép là phần thưởng) nên không qua chống bấm bừa.
-//            - Không chữ hướng dẫn (giọng game LUAT_DAU_TRUONG luật 1): chỉ câu, đáp án, thanh giờ, ✓ / ✗.
-//            Điện thoại: bảng sát trên thanh dưới, đáp án lưới 2 × 2, chữ vừa. Máy tính: bảng giữa đáy rộng ≤ 620 px, phím 1-4.
+//            - Không chữ hướng dẫn (giọng game LUAT_DAU_TRUONG luật 1): chỉ câu, đáp án, thanh giờ, ✓ / ✗, ⏳.
+//            Điện thoại: bảng hết bề ngang, đáp án lưới 2 × 2. Máy tính: bảng giữa đáy rộng ≤ 620 px, phím 1-4.
 // HÀM KHAI RA:
-//   taoBangTran({ mayChu, be, ch (cauHinh.quan.hoTro), lop (phần tử chứa), khiXong({ khoa, dung, hetGio }), khiHien(khoa) (câu vừa hiện) }) -> bt = {
-//     mo(khoa)      mở bảng cho trận khoa (id quái); câu đang dở thì hiện lại câu đó, trận nhận phép = trận vừa chạm
-//     dong()        ẩn bảng (câu vẫn chạy giờ)
+//   taoBangTran({ mayChu, be, ch (cauHinh.quan.hoTro), lop, khiXong({ khoa, dung, hetGio }), khiHien(khoa) (bảng / câu vừa hiện),
+//                 conTran(khoa) -> bool (trận còn đánh), tranKhac() -> khoa trận khác đang đánh | null }) -> bt = {
+//     mo(khoa)      mở bảng cho trận khoa (id quái); câu đang dở thì hiện lại câu đó, phép rơi vào trận vừa chạm
+//     dong()        thoát bảng (câu vẫn chạy giờ), thanh dưới hiện lại
 //     trangThai()   -> { co: có câu đang chờ trả lời, conGiay, hoiChieu: giây chờ còn lại, mo: bảng đang mở, khoa }
-//     moc           kịch bản thử: { cau(), traLoi(i), dapAnDung() (máy chủ giả), soCau, soDung }
+//     moc           kịch bản thử: { cau(), traLoi(i), dapAnDung() (máy chủ giả), soCau, soDung, het() }
 //   }
-// BƯỚC: TC_D12C4c - NGÀY: 02/12/2026
+// BƯỚC: TC_D12C4c - NGÀY: 02/12/2026 (sửa 22:xx: bảng thay thanh dưới, ở tới hết trận)
 // ================================================================
 
-export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
+export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tranKhac }) {
   const C = Object.assign({ hanGiay: 15, hoiChieuGiay: 3 }, ch || {});
   const NK = window.KC_DT_NGUON_KHO, CTD = window.KC_DT_CHON_TD;
   const lopBe = () => Math.max(1, Math.min(12, Math.floor(be.lop) || 2));
@@ -29,7 +33,7 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
   // ---------- giao diện ----------
   const bang = document.createElement("div");
   bang.className = "d3BangHoi"; bang.hidden = true; bang.setAttribute("role", "dialog"); bang.setAttribute("aria-label", "Câu hỏi");
-  bang.innerHTML = '<div class="d3BhDau"><div class="d3BhGio"><i></i></div><button type="button" class="d3BhDong" aria-label="Đóng">✕</button></div>'
+  bang.innerHTML = '<div class="d3BhDau"><div class="d3BhGio"><i></i></div><button type="button" class="d3BhDong" aria-label="Thoát">✕</button></div>'
     + '<div class="d3BhCau"><span class="d3BhHinh" hidden></span><span class="d3BhChu"></span><button type="button" class="d3BhNghe" aria-label="Nghe" hidden>🔊</button></div>'
     + '<div class="d3BhDap"></div><div class="d3BhKq" aria-live="polite"></div>';
   (lop || document.body).appendChild(bang);
@@ -40,9 +44,10 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
   $(".d3BhDong").addEventListener("click", () => dong());
   $(".d3BhNghe").addEventListener("click", () => { if (cauNay && window.KC_AM_THANH) window.KC_AM_THANH.docCau(cauNay.cau, { goc: "" }); });
   addEventListener("keydown", e => {
-    if (bang.hidden || !cauNay || cauNay.daChon != null) return;
+    if (bang.hidden) return;
+    if (e.key === "Escape") { dong(); return; }
+    if (!cauNay || cauNay.daChon != null || cauNay.ket) return;
     const i = "1234".indexOf(e.key); if (i >= 0 && i < cauNay.cau.dapAn.length) { e.preventDefault(); bam(i); }
-    if (e.key === "Escape") dong();
   });
 
   // ---------- kho câu (dựng lần đầu mở bảng) ----------
@@ -63,10 +68,11 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
 
   // ---------- trạng thái câu ----------
   let cauNay = null;      // { cau, han (ms), tMo, khoa, daChon, ket }
-  let hoiChieuDen = 0, khoa = null, soCau = 0, soDung = 0, dangLay = false;
+  let hoiChieuDen = 0, khoa = null, soCau = 0, soDung = 0, dangLay = false, loiLuc = 0;
   async function layCau() {
     if (dangLay) return; dangLay = true;
-    oKq.textContent = "…"; oDap.innerHTML = ""; $(".d3BhChu").textContent = ""; $(".d3BhHinh").hidden = true; $(".d3BhNghe").hidden = true;
+    oKq.textContent = "…"; oKq.className = "d3BhKq"; oDap.innerHTML = ""; $(".d3BhChu").textContent = ""; $(".d3BhHinh").hidden = true; $(".d3BhNghe").hidden = true;
+    thanhGio.style.transform = "scaleX(1)";
     try {
       await dung();
       const ds = kho.mon.length ? kho.mon : Object.keys(kho.nguon), mon = ds[Math.floor(Math.random() * ds.length)];
@@ -75,10 +81,9 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
       const t = bayGio();
       cauNay = { cau: x.cau, tMo: t, han: t + C.hanGiay * 1000, khoa, daChon: null, ket: null };
       soCau++;
-      veCau();
+      if (!bang.hidden) veCau();
     } catch (e) {
-      oKq.textContent = "⚠️ 📶";
-      setTimeout(() => { if (!cauNay && !bang.hidden) dong(); }, 1500);
+      oKq.textContent = "⚠️ 📶"; loiLuc = bayGio(); // mất mạng: thử lại sau 3 giây (nhip)
     } finally { dangLay = false; }
   }
   function veCau() {
@@ -87,14 +92,14 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
     $(".d3BhChu").textContent = c.noiDung || "";
     const nghe = !!(window.KC_AM_THANH && window.KC_AM_THANH.coAmThanh(c));
     $(".d3BhNghe").hidden = !nghe;
-    oDap.innerHTML = ""; oKq.textContent = "";
+    oDap.innerHTML = ""; oKq.textContent = ""; oKq.className = "d3BhKq"; bang.classList.remove("d3BhXongDung");
     (c.dapAn || []).forEach((d, i) => {
       const b = document.createElement("button"); b.type = "button"; b.className = "d3BhNut"; b.textContent = d;
       b.addEventListener("click", () => bam(i)); oDap.appendChild(b);
     });
     oDap.classList.toggle("d3BhDai", (c.dapAn || []).some(d => String(d).length > 18));
     if (nghe && lopBe() <= 3) window.KC_AM_THANH.docCau(c, { goc: "" });
-    if (khiHien) requestAnimationFrame(() => khiHien(cauNay && cauNay.khoa)); // bảng đã đủ cao: trang dời trận lên trên bảng
+    if (khiHien) requestAnimationFrame(() => khiHien(khoa)); // bảng đã đủ cao: trang dời trận lên trên bảng
   }
   async function bam(i) {
     const cn = cauNay;
@@ -112,6 +117,7 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
       return kq;
     }).catch(() => null);
   }
+  // xong một câu: hiện kết quả (đáp án đúng tô xanh) trong lúc chờ hồi chiêu; câu mới tự hiện khi hết chờ (nhip)
   function xong(cn, dung, hetGio, kq) {
     if (cn.ket) return;
     cn.ket = { dung, hetGio };
@@ -119,42 +125,53 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
     hoiChieuDen = bayGio() + C.hoiChieuGiay * 1000;
     const nut = oDap.children, dd = kq && Number.isInteger(kq.dapAnDung) ? kq.dapAnDung : null;
     for (let j = 0; j < nut.length; j++) { nut[j].disabled = true; if (j === dd) nut[j].classList.add("d3BhDung"); else if (j === cn.daChon) nut[j].classList.add("d3BhSai"); }
-    oKq.textContent = hetGio ? "⌛" : dung ? "✓" : "✗";
     oKq.className = "d3BhKq " + (dung ? "dung" : "sai");
     bang.classList.toggle("d3BhXongDung", dung);
-    try { const T = window.KC_AM_THANH && window.KC_AM_THANH.tieng; if (T && !hetGio) (dung ? T.dung : T.sai)(); } catch (e) { /* thiếu tiếng: vẫn chơi */ }
+    try { const T = window.KC_AM_THANH && window.KC_AM_THANH.tieng; if (T && !hetGio && !bang.hidden) (dung ? T.dung : T.sai)(); } catch (e) { /* thiếu tiếng: vẫn chơi */ }
     if (khiXong) khiXong({ khoa: cn.khoa, dung, hetGio });
-    setTimeout(() => { if (cauNay === cn) { cauNay = null; dong(); bang.classList.remove("d3BhXongDung"); oKq.className = "d3BhKq"; } }, dung ? 700 : 1300);
+    cauNay = null; // câu đã xong: kết quả còn trên bảng tới khi câu mới hiện
+    ketCu = { dung, hetGio };
   }
-  // đồng hồ: thanh giờ + hết giờ (kể cả khi bảng đóng)
+  let ketCu = null;
+  // nhịp mỗi khung: thanh giờ, hết giờ (kể cả khi bảng đóng), đếm chờ, câu mới tự hiện, hết trận thì chuyển / đóng
   function nhip() {
-    const cn = cauNay;
+    const t = bayGio(), cn = cauNay;
     if (cn && !cn.ket && cn.daChon == null) {
-      const con = Math.max(0, cn.han - bayGio());
-      thanhGio.style.transform = "scaleX(" + (con / (C.hanGiay * 1000)).toFixed(3) + ")";
-      bang.classList.toggle("d3BhGap", con < 4000);
+      const con = Math.max(0, cn.han - t);
+      if (!bang.hidden) { thanhGio.style.transform = "scaleX(" + (con / (C.hanGiay * 1000)).toFixed(3) + ")"; bang.classList.toggle("d3BhGap", con < 4000); }
       if (con <= 0) { cn.daChon = -1; cham(cn, null); xong(cn, false, true, null); }
+    }
+    if (!bang.hidden) {
+      if (conTran && khoa != null && !conTran(khoa)) { // trận của bảng đã xong
+        const k2 = tranKhac ? tranKhac() : null;
+        if (k2 != null) { khoa = k2; if (cauNay) cauNay.khoa = k2; } else dong();
+      }
+      if (!bang.hidden && !cauNay && !dangLay) {
+        const cho = Math.max(0, hoiChieuDen - t);
+        if (cho > 0) {
+          const chu = (ketCu ? (ketCu.hetGio ? "⌛" : ketCu.dung ? "✓" : "✗") + " · " : "") + "⏳ " + Math.ceil(cho / 1000);
+          if (oKq.textContent !== chu) oKq.textContent = chu;
+          thanhGio.style.transform = "scaleX(" + (1 - cho / (C.hoiChieuGiay * 1000)).toFixed(3) + ")";
+        } else if (!loiLuc || t - loiLuc > 3000) { loiLuc = 0; layCau(); }
+      }
     }
     requestAnimationFrame(nhip);
   }
   requestAnimationFrame(nhip);
 
-  // đặt bảng sát trên thanh dưới (thanh cao thấp theo khổ / đang gọn): không che bản đồ nhiều hơn cần
-  function datCho() {
-    const d = document.querySelector(".d3Duoi"), r = d && d.getClientRects().length ? d.getBoundingClientRect() : null;
-    const tren = r && r.height > 0 ? Math.min(innerHeight, r.top) : innerHeight - 8;
-    bang.style.bottom = Math.max(6, Math.round(innerHeight - tren + 6)) + "px";
-  }
   function mo(k) {
     khoa = k;
-    if (cauNay && !cauNay.ket) { cauNay.khoa = k; datCho(); bang.hidden = false; if (khiHien) requestAnimationFrame(() => khiHien(k)); return true; }
-    if (bayGio() < hoiChieuDen || cauNay) return false;
-    datCho(); bang.hidden = false; thanhGio.style.transform = "scaleX(1)";
-    layCau();
+    if (cauNay) cauNay.khoa = k;
+    const moi = bang.hidden;
+    bang.hidden = false; document.body.classList.add("d3DangHoi"); // thanh dưới ẩn (dt3d.css), bảng thế chỗ
+    if (cauNay && !cauNay.ket) veCau();
+    else if (moi && bayGio() >= hoiChieuDen && !dangLay) layCau();
+    else if (khiHien) requestAnimationFrame(() => khiHien(khoa));
     return true;
   }
-  function dong() { // KC_AM_THANH.dung() = thôi đọc câu (module chung)
-    bang.hidden = true;
+  function dong() { // thoát giữa chừng: câu vẫn chạy giờ; KC_AM_THANH.dung() = thôi đọc câu (module chung)
+    if (bang.hidden) return;
+    bang.hidden = true; document.body.classList.remove("d3DangHoi");
     try { if (window.KC_AM_THANH && window.KC_AM_THANH.dangDoc()) window.KC_AM_THANH.dung(); } catch (e) { /* thiếu module */ }
   }
   function trangThai() {
@@ -171,4 +188,4 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien }) {
     }
   };
 }
-// 02/12/2026 - BƯỚC: TC_D12C4c (tạo file)
+// 02/12/2026 - BƯỚC: TC_D12C4c (tạo file); 22:xx (người dùng thử: bảng thay thanh dưới, ở tới hết trận, ✕ thoát; câu mới tự hiện)
