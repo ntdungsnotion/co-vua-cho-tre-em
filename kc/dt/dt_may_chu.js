@@ -397,7 +397,8 @@
       const s = BD.taoSuongMu(vung.rong, vung.cao), be = tt.be[ten];
       if (be && be.khamPha) s.nap(be.khamPha);
       const cl = be && be.chungLoai;
-      const nguonSoi = cuaBe(ten).map(d => { const p = viTri(d); return { x: p.x, z: p.z, r: BD.tamNhin(CB, d.loai, cl) }; });
+      // TC_D12C4d1: lính soi theo quan.loai.*.tamNhin (như SQL kc_dt_tam_nhin TC_D12C4a; trước đây bản giả để lính không soi)
+      const nguonSoi = cuaBe(ten).map(d => { const p = viTri(d); return { x: p.x, z: p.z, r: BD.tamNhinDv ? BD.tamNhinDv(CH, d.loai, cl) : BD.tamNhin(CB, d.loai, cl) }; });
       for (const ct of tt.congTrinh) if (ct.chu === ten && ct.xongLuc) nguonSoi.push({ x: ct.x + ct.rong / 2, z: ct.y + ct.sau / 2, r: BD.tamNhinCt(CB, ct.loai, cl) });
       s.soi(nguonSoi);
       s.nguonSoi = nguonSoi; // TC_D06C2i: layQuanh trả cả nhà của bạn ngay ngoài tầm nhìn (banDo.thayNhaThemO)
@@ -490,6 +491,155 @@
     const truTrongLang = ct => TT.trongBaoHo(CH, ct, tt.congTrinh.find(c => c.chu === ct.chu && c.loai === "leu"));
     // TC_D06C7b: chủ vắng mặt + công trình trong vùng bảo hộ -> không đánh được
     const baoHo = (ct, bay) => truTrongLang(ct) && !(tt.be[ct.chu] && (tt.be[ct.chu].songLuc || 0) >= bay - VM.sauGiay * 1000);
+    // ---- TC_D12C4d1: QUÂN ĐÁNH QUÂN (bản giả của SQL kc_dt_tq_*; cùng luật, cùng lõi tất định) ----
+    const tq = (() => {
+      const DQN = goc.KC_DT_QUAN_DANH_QUAN, QC = CH.quan || {}, DQ = QC.danhQuan || {};
+      const chQ = DQN ? DQN.chuanCh(QC) : null;
+      const ds = () => (tt.tranQuan = tt.tranQuan || []);
+      const song = (chu, bay) => !!(tt.be[chu] && (tt.be[chu].songLuc || 0) >= bay - VM.sauGiay * 1000);
+      const trongLang = (chu, x, z) => tt.congTrinh.some(l => l.chu === chu && l.loai === "leu"
+        && Math.hypot(x - (l.x + l.rong / 2), z - (l.y + l.sau / 2)) <= CH.tru.phamViLang);
+      const dang = id => ds().find(t => !t.ket && t.tv.some(e => e.id === id && e.roi == null)) || null;
+      const json = t => ({ id: t.id, benA: t.benA, benB: t.benB, x: t.x, z: t.z, batDau: t.batDau, hat: t.hat, vang: t.vang, tv: t.tv, sk: t.sk, ket: t.ket || null });
+      const loi = (ma, lyDo) => ({ ok: false, ma, lyDo });
+      function nguoi(u, ben, bay) {
+        const be = tt.be[u.chu] || {}, cl = be.chungLoai || "nhan";
+        if (laLinhLoai(u.loai)) {
+          if (!QUAN) return null;
+          const cs = QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: cl, cap: 1, thoiKy: be.thoiKy });
+          if (!cs || !(cs.nhipDanh > 0)) return null;
+          return { id: u.id, ben, chu: u.chu, loai: u.loai, hp: Math.min(u.mau == null ? cs.hp : u.mau, cs.hp), toiDa: cs.hp, cong: cs.cong, def: cs.def || 0,
+            nhip: Math.floor(cs.nhipDanh * 1000 + 0.5), xa: cs.tam >= 2.5 ? 1 : 0, vao: bay, roi: null };
+        }
+        if (u.loai !== "thu_linh" && u.loai !== "nong_dan") return null;
+        if (u.loai === "thu_linh" && (be.nghiDen || 0) > bay) return null;
+        const tl = u.loai === "thu_linh", T0 = CH.tru;
+        const toiDa = tl ? (T0.hpThuLinh[cl] || T0.hpThuLinh.nhan || 100) : (T0.hpNongDan[cl] || T0.hpNongDan.nhan || 60);
+        const cong = tl ? (T0.congThuLinh[cl] || T0.congThuLinh.nhan || 20) : (T0.congNongDan[cl] || T0.congNongDan.nhan || 13);
+        const n = (DQ.nguoi || {})[u.loai] || {};
+        return { id: u.id, ben, chu: u.chu, loai: u.loai, hp: Math.min(u.mau == null ? toiDa : u.mau, toiDa), toiDa, cong, def: 0,
+          nhip: Math.floor((n.nhipGiay || 2) * 1000 + 0.5), xa: 0, vao: bay, roi: null };
+      }
+      function ghiMau(t, hp, bay, chi) {
+        for (const e of t.tv) {
+          if (chi && !chi.includes(e.id)) continue;
+          const m = hp[e.id]; if (m == null) continue;
+          const u = tt.donVi.find(d => d.id === e.id); if (!u) continue;
+          if (m > 0) { if (u.mau == null || m < u.mau) u.mau = m; continue; }
+          if (u.loai === "thu_linh") { u.mau = null; tt.be[u.chu].nghiDen = Math.max(tt.be[u.chu].nghiDen || 0, bay + CH.tru.nghiGiay * 1000); continue; }
+          for (const q of tt.quai || []) if (q.khoa && q.khoa.ten === u.chu && q.khoa.dv === u.id) q.khoa = null;
+          tt.donVi = tt.donVi.filter(d => d !== u);
+        }
+      }
+      function chot(t, bay) {
+        if (!t || t.ket) return t;
+        const r = DQN.tinh(t, chQ, bay);
+        t.thuLuc = bay;
+        if (!r.ket) return t;
+        ghiMau(t, r.hp, bay); t.ket = r.ket; t.ketLuc = bay;
+        return t;
+      }
+      function them(t, ids, ben, bay) {
+        let so = 0;
+        for (const id of ids) {
+          const u = tt.donVi.find(d => d.id === id); if (!u || dang(u.id)) continue;
+          const n = nguoi(u, ben, bay); if (!n || n.hp <= 0) continue;
+          t.tv = t.tv.filter(e => e.id !== u.id).concat([n]); so++;
+        }
+        return so;
+      }
+      const tamNhin = (u, be) => (laLinhLoai(u.loai) && QUAN ? QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: (be || {}).chungLoai, cap: 1, thoiKy: (be || {}).thoiKy }).tamNhin
+        : ((CH.quan.loai[u.loai] || {}).tamNhin || CH.banDo.tamNhin.thu_linh || 6));
+      return {
+        danh(ten, dsId, dich) {
+          const bay = gio(), be = tt.be[ten];
+          if (!be) return loi("chua_vao", "Con chưa vào thung lũng.");
+          if (!DQN || !Array.isArray(dsId) || !dsId.length || dsId.length > 60) return loi("lenh", "Lệnh không đúng.");
+          be.songLuc = Math.max(be.songLuc || 0, bay);
+          const d = tt.donVi.find(x => x.id === dich);
+          if (!d || d.chu === ten || !(laLinhLoai(d.loai) || d.loai === "thu_linh" || d.loai === "nong_dan")) return loi("khong_danh", "Không đánh được người này.");
+          const p = viTri(d), bSong = song(d.chu, bay);
+          if (!bSong && trongLang(d.chu, p.x, p.z)) return loi("bao_ho", "Làng đang có vòng sáng bảo hộ.");
+          const mine = [];
+          for (const id of dsId) {
+            const u = cuaBe(ten).find(x => x.id === id);
+            if (!u || !laLinhLoai(u.loai) || dang(u.id) || !QUAN) continue;
+            const cs = QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: be.chungLoai, cap: 1, thoiKy: be.thoiKy });
+            if (!(cs.nhipDanh > 0)) continue;
+            const pu = viTri(u);
+            if (Math.hypot(pu.x - p.x, pu.z - p.z) > (cs.tamNhin || 4) + (DQ.cachO == null ? 2 : DQ.cachO)) continue;
+            mine.push(u.id);
+          }
+          if (!mine.length) return loi("xa_qua", "Lính chưa tới gần.");
+          let t = dang(d.id);
+          if (t) {
+            const ben = d.chu === t.benA ? "b" : "a";
+            if ((ben === "a" ? t.benA : t.benB) !== ten) return loi("dang_tran", "Đang giao chiến với bạn khác.");
+            them(t, mine, ben, bay);
+          } else {
+            const n = nguoi(d, "b", bay);
+            if (!n || n.hp <= 0) return loi("khong_danh", "Không đánh được người này.");
+            tt.soIdTq = (tt.soIdTq || 0) + 1;
+            t = { id: tt.soIdTq, benA: ten, benB: d.chu, x: p.x, z: p.z, batDau: bay, hat: 1 + Math.floor(Math.random() * 2147483646), vang: { a: false, b: !bSong }, tv: [n], sk: [] };
+            ds().push(t);
+            them(t, mine, "a", bay);
+            const keo = DQ.keoO == null ? 4 : DQ.keoO;
+            them(t, cuaBe(d.chu).filter(w => w.id !== d.id && (laLinhLoai(w.loai) || w.loai === "thu_linh")).filter(w => { const q = viTri(w); return Math.hypot(q.x - p.x, q.z - p.z) <= keo; })
+              .map(w => w.id).sort((a, b) => a - b), "b", bay);
+            if (!bSong) for (const e of t.tv) if (e.ben === "b") { const u = tt.donVi.find(x => x.id === e.id); if (u && u.lenh) { const q = viTri(u); u.x = q.x; u.z = q.z; u.lenh = null; } }
+          }
+          luu();
+          return { ok: true, tran: json(t), gio: bay };
+        },
+        vao(ten, id, dsId) {
+          const bay = gio(), be = tt.be[ten];
+          if (!be) return loi("chua_vao", "Con chưa vào thung lũng.");
+          const t = chot(ds().find(x => x.id === id), bay);
+          if (!t || t.ket) return loi("het_tran", "Trận đã kết thúc.");
+          const ben = t.benA === ten ? "a" : t.benB === ten ? "b" : null;
+          if (!ben) return loi("dang_tran", "Đang giao chiến với bạn khác.");
+          const xa = (DQ.cachO == null ? 2 : DQ.cachO) + (DQ.keoO == null ? 4 : DQ.keoO);
+          const mine = (dsId || []).map(i => cuaBe(ten).find(u => u.id === i)).filter(u => u && (laLinhLoai(u.loai) || u.loai === "thu_linh"))
+            .filter(u => { const q = viTri(u); return Math.hypot(q.x - t.x, q.z - t.z) <= tamNhin(u, be) + xa; }).map(u => u.id);
+          const so = them(t, mine, ben, bay); luu();
+          return { ok: true, so, tran: json(t), gio: bay };
+        },
+        rut(ten, id, dsId) {
+          const bay = gio();
+          if (!tt.be[ten]) return loi("chua_vao", "Con chưa vào thung lũng.");
+          const t = chot(ds().find(x => x.id === id), bay);
+          if (!t || t.ket) return loi("het_tran", "Trận đã kết thúc.");
+          const ids = t.tv.filter(e => e.chu === ten && e.roi == null && (dsId || []).includes(e.id)).map(e => e.id);
+          if (ids.length) { ghiMau(t, DQN.tinh(t, chQ, bay).hp, bay, ids); t.tv = t.tv.map(e => (ids.includes(e.id) ? Object.assign({}, e, { roi: bay }) : e)); luu(); }
+          return { ok: true, tran: json(t), gio: bay };
+        },
+        phep(ten, id, maLuot, hu) {
+          const bay = gio();
+          if (!tt.be[ten]) return loi("chua_vao", "Con chưa vào thung lũng.");
+          const t = chot(ds().find(x => x.id === id), bay);
+          if (!t || t.ket) return loi("het_tran", "Trận đã kết thúc.");
+          const ben = t.benA === ten ? "a" : t.benB === ten ? "b" : null;
+          if (!ben) return loi("dang_tran", "Đang giao chiến với bạn khác.");
+          if (!maLuot || !khoGia || khoGia.daCham(maLuot) !== true || ds().some(k => k.sk.some(e => e.ml === maLuot))) return loi("cau", "Câu này không dùng được nữa.");
+          const K = ["tang_cong", "tang_thu", "hoi_mau", "sat_thuong"], M = DQ.phepToiDa || {};
+          if (!hu || K.indexOf(hu.kieu) < 0) return loi("lenh", "Lệnh không đúng.");
+          const so = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
+          const e = { t: bay, ben, kieu: hu.kieu, ml: maLuot,
+            heSo: hu.kieu === "tang_cong" ? Math.min(Math.max(so(hu.heSo, 1), 1), so(M.heSoCong, 2)) : hu.kieu === "tang_thu" ? Math.min(Math.max(so(hu.heSo, 1), so(M.heSoThu, 0.3)), 1) : 1,
+            giay: Math.min(Math.max(so(hu.giay, 0), 0), so(M.giay, 20)), tiLe: Math.min(Math.max(so(hu.tiLe, 0), 0), so(M.tiLe, 0.5)) };
+          t.sk = t.sk.concat([e]); luu();
+          return { ok: true, phep: e, tran: json(t), gio: bay };
+        },
+        xem(ten) {
+          const bay = gio();
+          if (!tt.be[ten]) return loi("chua_vao", "Con chưa vào thung lũng.");
+          if (DQN) for (const t of ds()) if (!t.ket && (t.thuLuc || t.batDau) < bay - 3000) chot(t, bay);
+          tt.tranQuan = ds().filter(t => !t.ket || t.ketLuc >= bay - 600000);
+          luu();
+          return { ok: true, gio: bay, ds: ds().filter(t => !t.ket || t.ketLuc >= bay - 15000).map(json) };
+        }
+      };
+    })();
     // TC_D06C7b: công trình sụp: hàng rào / cổng thôi tính lãnh địa ngay (ô vẫn là đống gạch tới khi máy chủ dọn)
     function sup(ct, bay) {
       ct.hongLuc = bay; ct.sua = null; // TC_D06C7e: đang sửa mà sụp thì thôi sửa
@@ -709,6 +859,12 @@
         luu();
         return { ok: true, mat, gio: gio() };
       },
+      // TC_D12C4d1: QUÂN ĐÁNH QUÂN (như SQL supabase_tc_d12c4d1_quan_danh_quan.sql; lõi tất định dt_quan_danh_quan.js)
+      async tqDanh(ten, ds, dich) { return tq.danh(tenChuan(ten), ds, dich); },
+      async tqVao(ten, tran, ds) { return tq.vao(tenChuan(ten), tran, ds); },
+      async tqRut(ten, tran, ds) { return tq.rut(tenChuan(ten), tran, ds); },
+      async tqPhep(ten, tran, maLuot, hu) { return tq.phep(tenChuan(ten), tran, maLuot, hu); },
+      async tqXem(ten) { return tq.xem(tenChuan(ten)); },
       async quaiThang(ten, id, dan) {
         const t = tenChuan(ten), be = tt.be[t];
         const dv = dan && dan.dv != null ? Number(dan.dv) : null, q = (tt.quai || []).find(k => k.id === id);
@@ -1489,3 +1645,4 @@
 // 27/11/2026 - BƯỚC: TC_D34D (ttOnBo: bé bỏ lượt ôn sau trận, Để sau / ✕)
 // 02/12/2026 - BƯỚC: TC_D12C4a (lenhQuan: lệnh nhiều lính một lần, tốc độ riêng trong lệnh; lính soi sáng theo tầm nhìn loại)
 // 02/12/2026 - BƯỚC: TC_D12C4b (mauQuan, lính giữ / đánh quái, lệnh tien_danh)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (máy chủ giả: tqDanh / tqVao / tqRut / tqPhep / tqXem (quân đánh quân); lính soi sương theo quan.loai.tamNhin như SQL)

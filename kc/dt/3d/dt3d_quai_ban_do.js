@@ -1171,19 +1171,45 @@ export async function taoQuaiBanDo(the) {
     the.baoGoiY("✨ " + kn.ten);
     return kn;
   }
-  const bt = coPhep ? taoBangTran({ mayChu, be: the.be, ch: CHT, lop: document.body, khiXong: k => { if (k.dung) tungPhep(k.khoa); veNutHoi(); }, khiHien: k => traNhin(k),
+  // TC_D12C4d1: trận QUÂN ĐÁNH QUÂN (dt3d_quan_danh_quan.js) dùng chung bảng câu hỏi + phép, khoá "tq:<id>"
+  let tqh = null;
+  const laTq = k => typeof k === "string" && k.startsWith("tq:");
+  // phép trong trận quân đánh quân: máy chủ kiểm câu (maLuot) rồi ghi phép vào trận (mọi máy cùng thấy); ở đây chỉ vẽ
+  function tungPhepTq(k) {
+    if (!tqh || !pb || !tqh.con(k.khoa)) return null;
+    const tam = tqh.tam(k.khoa); if (!tam) return null;
+    const kn = PH.chon(PH.boPhep(the.soTuong, the.mauTuong ? the.mauTuong() : null), CHT), hu = PH.hieuUng(kn);
+    if (!hu) return null;
+    const ranh = !trongTran && !dangToi && conNghi() <= 0 && lang.donVi.includes(dvTl) && dvTl.mau !== 0;
+    const nguoi = PH.nguoiTung({ tl: { x: dvTl.x, z: dvTl.z, ranh }, tam, ch: CHT });
+    tqh.phep(k.khoa, hu, k.maLuot);
+    pb.tung({ nguoi, dvTl, tam, kn, hu, huAnhGiay: CHT.huAnhGiay, quai: () => tqh.dich(k.khoa), linh: () => tqh.linh(k.khoa) });
+    soPhep++; dsPhep.push({ ma: kn.ma, kieu: hu.kieu, nguoi, tq: true });
+    the.baoGoiY("✨ " + kn.ten);
+    return kn;
+  }
+  const bt = coPhep ? taoBangTran({ mayChu, be: the.be, ch: CHT, lop: document.body, khiXong: k => { if (k.dung) { if (laTq(k.khoa)) tungPhepTq(k); else tungPhep(k.khoa); } veNutHoi(); }, khiHien: k => traNhin(k),
     // bảng ở tới hết trận (người dùng 02/12/2026): trận xong thì chuyển sang trận khác của bé đang đánh, không còn thì đóng
-    conTran: k => { const f = doi.get(k); return !!(f && f.linh.size); }, tranKhac: () => { for (const f of doi.values()) if (f.danh && f.linh.size) return f.r.id; return null; } }) : null;
+    conTran: k => { if (laTq(k)) return !!(tqh && tqh.con(k)); const f = doi.get(k); return !!(f && f.linh.size); },
+    tranKhac: () => { for (const f of doi.values()) if (f.danh && f.linh.size) return f.r.id; return tqh ? tqh.khac() : null; } }) : null;
   if (bt) {
     try { pb = taoPhepBanDo({ ctx, diaHinh, nhe: !!ctx.nhe, tuongBd: the.tuongBd || null, tuongBe: the.tuongBe || null, cauHinh, layCamera: () => cam.camera }); }
     catch (e) { console.warn("Chưa dựng được hình phép", e); }
   }
   // bảng mở mà che chỗ đánh (máy tính / màn hình ngang: camera để trận ở giữa) -> dời cảnh để trận (quái, lính, nút ❓) nằm trên bảng
   function traNhin(id) {
-    const f = doi.get(id), el = document.querySelector(".d3BangHoi");
-    if (!f || !el || el.hidden || !cam.keoMh) return;
-    const tren = el.getBoundingClientRect().top - 12, tam = tamDoi(f);
-    const ds = [[f.qx, f.qz, CAO_QUAI], [tam.x, tam.z, 1.2], [(tam.x + f.qx) / 2, (tam.z + f.qz) / 2, 1.9]].concat([...f.linh.values()].map(l => [l.dv.x, l.dv.z, 1.2]));
+    const el = document.querySelector(".d3BangHoi");
+    if (!el || el.hidden || !cam.keoMh) return;
+    let ds;
+    if (laTq(id)) { // TC_D12C4d1
+      const a = tqh && tqh.tam(id), b = tqh && tqh.dich(id); if (!a || !b) return;
+      ds = [[a.x, a.z, 1.2], [b.x, b.z, 1.2], [(a.x + b.x) / 2, (a.z + b.z) / 2, 1.9]];
+    } else {
+      const f = doi.get(id); if (!f) return;
+      const tam = tamDoi(f);
+      ds = [[f.qx, f.qz, CAO_QUAI], [tam.x, tam.z, 1.2], [(tam.x + f.qx) / 2, (tam.z + f.qz) / 2, 1.9]].concat([...f.linh.values()].map(l => [l.dv.x, l.dv.z, 1.2]));
+    }
+    const tren = el.getBoundingClientRect().top - 12;
     let y = 0; for (const [x, z, c] of ds) { const [, sy] = raManHinh(x, diaHinh.doCaoDi(x, z) + c, z); y = Math.max(y, sy); }
     if (y > tren) cam.keoMh(0, -(y - tren + 30));
   }
@@ -1191,19 +1217,23 @@ export async function taoQuaiBanDo(the) {
   function veNutHoi() {
     if (!bt) return;
     const st = bt.trangThai();
-    for (const [id, b] of nutHoi) if (!doi.has(id)) { b.remove(); nutHoi.delete(id); }
-    for (const f of doi.values()) {
-      let b = nutHoi.get(f.r.id);
+    // mỗi trận một nút: đội lính đánh quái (khoá = id quái) + trận quân đánh quân có người của bé (TC_D12C4d1, khoá "tq:<id>")
+    const dsNut = [...doi.values()].map(f => ({ id: f.r.id, tam: tamDoi(f), q: { x: f.qx, z: f.qz }, co: f.danh && f.linh.size > 0 }))
+      .concat(tqh ? tqh.nut().map(n => ({ id: n.khoa, tam: n.tam, q: n.dich, co: true })) : []);
+    const conId = new Set(dsNut.map(n => n.id));
+    for (const [id, b] of nutHoi) if (!conId.has(id)) { b.remove(); nutHoi.delete(id); }
+    for (const n of dsNut) {
+      let b = nutHoi.get(n.id);
       if (!b) {
         b = document.createElement("button"); b.type = "button"; b.className = "d3NutHoi"; b.hidden = true; b.setAttribute("aria-label", "Câu hỏi");
-        const id = f.r.id;
+        const id = n.id;
         b.addEventListener("pointerdown", e => e.stopPropagation());
         b.addEventListener("click", e => { e.stopPropagation(); if (bt.mo(id)) veNutHoi(); });
         document.body.appendChild(b); nutHoi.set(id, b);
       }
-      const tam = tamDoi(f), x = (tam.x + f.qx) / 2, z = (tam.z + f.qz) / 2;
+      const tam = n.tam, x = (tam.x + n.q.x) / 2, z = (tam.z + n.q.z) / 2;
       const [sx, sy, truoc] = raManHinh(x, diaHinh.doCaoDi(x, z) + 1.9, z);
-      const hien = f.danh && f.linh.size > 0 && !ctx.chayNen && truoc && (thay({ x: f.qx, z: f.qz }) || thay(tam)) && !(st.mo && st.khoa === f.r.id);
+      const hien = n.co && !ctx.chayNen && truoc && (thay(n.q) || thay(tam)) && !(st.mo && st.khoa === n.id);
       if (b.hidden === hien) b.hidden = !hien;
       if (!hien) continue;
       b.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
@@ -1216,10 +1246,13 @@ export async function taoQuaiBanDo(the) {
   // hư ảnh ĐỨNG LẠI sau đội suốt lúc bé mở bảng hỏi đáp trận đó mà Thủ lĩnh ở xa (người dùng 02/12/2026: "hư ảnh luôn hiện";
   // dựng một lần, không dựng lại mỗi phép -> đỡ giật). Thôi hỏi đáp / hết trận thì mờ đi.
   if (bt && pb) ctx.moiKhung(() => {
-    const st = bt.trangThai(), f = st.mo ? doi.get(st.khoa) : null;
-    if (!f || !f.linh.size) { pb.datHuAnh(null); return; }
-    const tam = tamDoi(f), ranh = !trongTran && !dangToi && conNghi() <= 0 && lang.donVi.includes(dvTl) && dvTl.mau !== 0;
-    pb.datHuAnh(PH.nguoiTung({ tl: { x: dvTl.x, z: dvTl.z, ranh }, tam, ch: CHT }) === "hu_anh" ? { tam, quai: { x: f.qx, z: f.qz } } : null);
+    const st = bt.trangThai();
+    let tam = null, q = null;
+    if (st.mo && laTq(st.khoa)) { if (tqh && tqh.con(st.khoa)) { tam = tqh.tam(st.khoa); q = tqh.dich(st.khoa); } } // TC_D12C4d1
+    else { const f = st.mo ? doi.get(st.khoa) : null; if (f && f.linh.size) { tam = tamDoi(f); q = { x: f.qx, z: f.qz }; } }
+    if (!tam || !q) { pb.datHuAnh(null); return; }
+    const ranh = !trongTran && !dangToi && conNghi() <= 0 && lang.donVi.includes(dvTl) && dvTl.mau !== 0;
+    pb.datHuAnh(PH.nguoiTung({ tl: { x: dvTl.x, z: dvTl.z, ranh }, tam, ch: CHT }) === "hu_anh" ? { tam, quai: q } : null);
   });
 
   ctx.moiKhung(capNhatDoi);
@@ -1243,6 +1276,8 @@ export async function taoQuaiBanDo(the) {
     // nông dân hết máu bỏ chạy (hình chạy ra xa rồi mất); vẽ lại nút
     themTranNgoai: fn => { dsNgoai.push(fn); veNut(); }, datBanNgoai: fn => { banNgoai = fn; }, dangTran: () => !!trongTran,
     danBoChay, veNut, dangDanh: dv => danh.has(dv.id),
+    // TC_D12C4d1: trận quân đánh quân dùng chung bảng hỏi đáp + phép (h: con, khac, nut, tam, dich, linh, phep); lính hết máu mờ dần
+    datTranQuan: h => { tqh = h || null; }, moLinh: h => { if (h) dangMo.push({ h, con: CDQ.moGiay || 1, vl: vlMo(h) }); },
     moBang, datAnNut: fn => { anNut = fn || (() => false); veNut(); }, bangMo: () => !bangTran.hidden, // TC_D06D6b
     // TC_D06C5: nông dân bị quái hung dữ tấn công (quái đang lao tới, hoặc trận do quái lao vào) -> dt3d_nong_dan.js báo ⚠️
     biTanCong: dv => { const f = danh.get(dv.id); return !!(f && (f.giai === "lao" || (f.giai === "danh" && f.quaiTruoc))); },
@@ -1321,3 +1356,4 @@ export async function taoQuaiBanDo(the) {
 // 02/12/2026 - BƯỚC: TC_D12C4b (QUÂN ĐÁNH QUÁI: Phòng vệ, lệnh Đánh, Tiến đánh, mũi tên bay, lính hết máu mờ dần, mauQuan / quaiThang)
 // 02/12/2026 17:10 - BƯỚC: TC_D12C4b (lính không tới được tầm đánh: thử ô quanh quái, tự đánh thì bỏ + làm tiếp lệnh; lệnh của bé ưu tiên số 1: chỉ báo 🚧)
 // 02/12/2026 - BƯỚC: TC_D12C4c (PHÉP GIÚP QUÂN: nút ❓, bảng câu hỏi, Thủ lĩnh / hư ảnh tung phép, dời camera; nhãn máu số nguyên)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (bảng hỏi đáp + phép dùng chung cho trận quân đánh quân (khoá tq:, datTranQuan), moLinh)

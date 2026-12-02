@@ -128,7 +128,7 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
     oKq.className = "d3BhKq " + (dung ? "dung" : "sai");
     bang.classList.toggle("d3BhXongDung", dung);
     try { const T = window.KC_AM_THANH && window.KC_AM_THANH.tieng; if (T && !hetGio && !bang.hidden) (dung ? T.dung : T.sai)(); } catch (e) { /* thiếu tiếng: vẫn chơi */ }
-    if (khiXong) khiXong({ khoa: cn.khoa, dung, hetGio });
+    if (khiXong) khiXong({ khoa: cn.khoa, dung, hetGio, maLuot: (cn.cau && cn.cau.maLuot) || null }); // TC_D12C4d1: maLuot cho máy chủ kiểm phép trận quân đánh quân
     cauNay = null; // câu đã xong: kết quả còn trên bảng tới khi câu mới hiện
     ketCu = { dung, hetGio };
   }
@@ -189,3 +189,4 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
   };
 }
 // 02/12/2026 - BƯỚC: TC_D12C4c (tạo file); 22:xx (người dùng thử: bảng thay thanh dưới, ở tới hết trận, ✕ thoát; câu mới tự hiện)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (khiXong trả maLuot (máy chủ kiểm câu trước khi nhận phép))

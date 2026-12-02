@@ -47,6 +47,7 @@ import { taoThuGon } from "./dt3d_thu_gon.js"; // TC_D06D6c: điện thoại thu
 import { taoTruBanDo } from "./dt3d_tru.js"; // TC_D06C2g: trụ phòng thủ (05/11/2026)
 import { taoNongDan } from "./dt3d_nong_dan.js"; // TC_D06C5: nút tìm nông dân rảnh + báo nông dân bị tấn công
 import { taoChonQuan } from "./dt3d_chon_quan.js"; // TC_D12C4a: chọn quân + lệnh đội hình
+import { taoQuanDanhQuan } from "./dt3d_quan_danh_quan.js"; // TC_D12C4d1: lính đánh lính / người của bé khác
 import "../dt_tuong.js"; // TC_D05C0a: sổ tướng chung (window.KC_DT_TUONG): danh sách tướng tải nền
 import { taoTuongBanDo } from "./dt3d_tuong_ban_do.js"; // TC_D05C0b2: Thủ lĩnh trên bản đồ là tướng thật
 import { taoLinhThat } from "./dt3d_linh_that.js"; // TC_D12C2: lính người thật
@@ -182,7 +183,7 @@ function themNongDan(x, z) {
 }
 
 // Thủ lĩnh + nông dân: làng mẫu đặt sẵn; thung lũng thật lấy từ máy chủ (dt3d_vung.js)
-let hoSoTl = be.hoSo, dvTl, hTl, vung = null, quaiBd = null, truBd = null, nongDanBd = null, chonQuan = null; // TC_D12C4a: chonQuan
+let hoSoTl = be.hoSo, dvTl, hTl, vung = null, quaiBd = null, truBd = null, nongDanBd = null, chonQuan = null, quanDq = null; // TC_D12C4a: chonQuan; TC_D12C4d1: quanDq
 if (VUNG) {
   let kho = null; try { localStorage.setItem("kc_dt_thu", "1"); kho = localStorage; } catch (e) { /* bị chặn: giữ trong bộ nhớ */ }
   const mayChu = GAME ? taoMayChuThat() : null; // trang thử ?vung: máy chủ giả trên máy
@@ -230,6 +231,13 @@ if (VUNG) {
       uiDk.quan = chonQuan;
     }
   } catch (e) { console.warn("Chưa dựng được phần chọn quân", e); }
+  // TC_D12C4d1: QUÂN ĐÁNH QUÂN: đang chọn lính + chạm người của bé khác = lệnh Đánh; tự vào trận, Gác, Tiến đánh; máy chủ giữ trận
+  try {
+    if (chonQuan && quaiBd && vung.mayChu.tqXem && window.KC_DT_QUAN_DANH_QUAN) {
+      quanDq = taoQuanDanhQuan({ ctx, lang, vung, mayChu: vung.mayChu, ten: be.ten || "khach", cauHinh, baoGoiY, quaiBd, am: amChon, quanDs: () => chonQuan.ds() });
+      if (quanDq) uiDk.chamBan = h => quanDq.chamBan(h);
+    }
+  } catch (e) { console.warn("Chưa dựng được phần quân đánh quân", e); }
   // KC_06F1: tin chưa đọc của bé (câu bị trả lại đã được thay câu khác ở công trình); không chặn việc vào làng
   if (GAME) setTimeout(() => moThongBao({ mayChu: vung.mayChu }).catch(() => null), 1200);
   // TC_D34B: hết trận có câu hỏi -> màn "Ôn lại trận vừa rồi" (bắt buộc); lượt ôn còn chờ hiện lại khi vào thung lũng
@@ -520,6 +528,7 @@ window.__dt3d = { cauHinh, fps: 0, lenhVe: 0, tamGiac: 0, taiMs: 0, soByte, doHo
   chonDv: id => { const h = boNv.dsHinh.find(k => k.dv.idMayChu === id || k.dv === dvTl && id === 'tl'); dk.chon(h || null); return !!h; }, // TC_D06C2d: thử chọn người
   vung: vung && vung.moc, // thung lũng thật
   quai: quaiBd && quaiBd.moc, // TC_D06A: quái trên bản đồ
+  get quanDq() { return quanDq && quanDq.moc; }, // TC_D12C4d1
   tru: truBd && truBd.moc, // TC_D06C2g: trụ phòng thủ
   nongDan: nongDanBd && nongDanBd.moc, // TC_D06C5: nút nông dân rảnh + báo bị tấn công
   thuGon: thuGon.moc, // TC_D06D6c
@@ -578,3 +587,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 02/12/2026 - BƯỚC: TC_D12C4a (dt3d_chon_quan.js: chọn quân + lệnh đội hình, uiDk.quan; móc __dt3d.quan / diemDat)
 // 02/12/2026 - BƯỚC: TC_D12C4b (quanDs cho phần quái (chạm quái khi đang chọn lính = lệnh Đánh))
 // 02/12/2026 - BƯỚC: TC_D12C4c (đưa sổ tướng + tướng của bé cho quái trên bản đồ (bộ phép, hư ảnh); móc thử __dt3d.cauHinh)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (dựng phần quân đánh quân (dt3d_quan_danh_quan.js), __dt3d.quanDq)
