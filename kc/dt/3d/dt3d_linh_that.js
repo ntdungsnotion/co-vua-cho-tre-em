@@ -92,6 +92,28 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     vatTheGioi.scale.divideScalar(s.x || 1); // vật đo theo ô thế giới; xương đã co theo tỉ lệ người
     xuong.add(vatTheGioi);
   }
+  // ---- vũ khí MỘT TAY nằm TRONG NẮM TAY (02/12/2026, người dùng: "bộ binh cầm vũ khí cách xa"): trước đây gốc vũ khí đặt ở
+  // khớp cổ tay -> cán hở khỏi bàn tay. Nay tính nắm tay từ chính xương ngón (vị trí gốc ngón không đổi theo động tác):
+  //   f = cổ tay -> gốc ngón giữa; a = ngón út -> ngón trỏ (cán chạy dọc theo đây, đầu vũ khí phía ngón cái);
+  //   n = phía lòng bàn tay (phía ngón cái). Cán nằm dưới đốt ngón đầu, lưỡi quay theo f (hướng nắm đấm, như cầm búa).
+  //   vk.lechNam = [dọc f, dọc n] (tỉ lệ dài bàn tay) chỉnh tay trong linh.json nếu cần; vk.xoayCan = độ xoay quanh cán.
+  function ganNamTay(goc, ben, vk, vat) {
+    const xuong = tim(goc, ben + "Hand"), giua = tim(goc, ben + "HandMiddle1"), tro = tim(goc, ben + "HandIndex1"), ut = tim(goc, ben + "HandPinky1"), cai = tim(goc, ben + "HandThumb1");
+    if (!xuong || !giua || !tro || !ut) return ganTay(goc, ben + "Hand", vat);
+    const L = giua.position.length() || 1, f = giua.position.clone().normalize();
+    const a = new THREE.Vector3().subVectors(tro.position, ut.position); a.addScaledVector(f, -a.dot(f)).normalize();
+    const n = new THREE.Vector3().crossVectors(f, a);
+    if (cai && cai.position.dot(n) < 0) n.negate();
+    const lech = vk.lechNam || [0.3, 0.32];
+    goc.updateWorldMatrix(true, true);
+    const s = new THREE.Vector3(); xuong.getWorldScale(s);
+    vat.scale.divideScalar(s.x || 1);
+    vat.position.copy(giua.position).addScaledVector(f, L * lech[0]).addScaledVector(n, L * lech[1]);
+    const x = new THREE.Vector3().crossVectors(a, f).normalize(), z = new THREE.Vector3().crossVectors(x, a);
+    vat.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, a, z));
+    if (vk.xoayCan) vat.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(TRUC_Y, vk.xoayCan * Math.PI / 180));
+    xuong.add(vat);
+  }
 
   // ---- vũ khí BÁM HAI TAY (02/12/2026, người dùng: "cung phải để dọc, dây cung kéo vào trong lòng lính"; "kỵ binh đánh,
   // lính cần cầm thương đâm"): gắn cứng vào một xương tay thì cổ tay xoay theo động tác làm vũ khí lệch. Thay vào đó mỗi lần
@@ -188,18 +210,34 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     if (m.vk && (m.vk.dung === "cung" || m.vk.huong === "tay_kia")) { // bám hai tay, đặt lại sau mỗi lần tua động tác
       const theoTay = ganHaiTay(nguoi, m.vk);
       if (theoTay) { const cn = nguoi.capNhat; nguoi.capNhat = d => { cn(d); theoTay(); }; }
-    } else if (m.vk) { const v = dungVuKhi(m.vk); if (v) ganTay(nguoi.goc, m.vk.tay === "trai" ? "LeftHand" : "RightHand", v); }
+    } else if (m.vk) { const v = dungVuKhi(Object.assign({}, m.vk, { xoay: [0, 0, 0] })); if (v) ganNamTay(nguoi.goc, m.vk.tay === "trai" ? "Left" : "Right", m.vk, v); }
     if (!m.ngua) return Object.assign(nguoi, { tocChan: k => (k === "chay" ? S.tocChay : S.tocDi) * nguoi.cao });
     // kị binh: ngựa + người trên yên
     const vo = new THREE.Group(), ngua = dungNgua(m.ngua);
     vo.add(ngua.goc);
     const yen = m.ngua.yen || [0, 0.6, 0];
-    nguoi.vo.position.set(yen[0], yen[1], yen[2]); vo.add(nguoi.vo);
+    // 02/12/2026 (người dùng: "khi chạy, người đang bị cố định trong khi mình ngựa nhấp nhô"): người ngồi trong nhóm `lung`
+    // bám xương lưng ngựa (Torso): mỗi khung lấy độ lệch của xương ấy so với lúc ngựa đứng yên, áp cho cả người (nhấp nhô + chúi)
+    const lung = new THREE.Group(); lung.matrixAutoUpdate = false; vo.add(lung);
+    nguoi.vo.position.set(yen[0], yen[1], yen[2]); lung.add(nguoi.vo);
+    const xLung = ngua.goc.getObjectByName(m.ngua.xuongLung || "Torso");
+    const mNghi = new THREE.Matrix4(), mG = new THREE.Matrix4(), mGi = new THREE.Matrix4(), mX = new THREE.Matrix4();
+    const lungNgua = () => { // vị trí xương lưng trong hệ ngua.goc
+      ngua.goc.updateMatrix(); ngua.goc.updateMatrixWorld(true);
+      return mX.copy(ngua.goc.matrixWorld).invert().multiply(xLung.matrixWorld);
+    };
+    if (xLung) { ngua.capNhat(0); mNghi.copy(lungNgua()).invert(); }
+    function theoLung() {
+      if (!xLung) return;
+      mG.copy(ngua.goc.matrix); mGi.copy(mG).invert();
+      lung.matrix.copy(mG).multiply(lungNgua()).multiply(mNghi).multiply(mGi); // G · (lưng bây giờ · lưng lúc đứng⁻¹) · G⁻¹
+      lung.matrixWorldNeedsUpdate = true;
+    }
     return {
       vo, goc: nguoi.goc, cao: nguoi.cao + yen[1],
       // đánh: ngựa đứng / đi tiếp, người ngồi đâm thương (CuoiDanh); kiểu khác người ngồi yên
       dien(kieu, khiXong) { ngua.dien(kieu === "chem" ? "dung" : kieu); nguoi.dien(kieu === "chem" ? "chem" : "dung"); if (khiXong) setTimeout(khiXong, 600); },
-      capNhat(d) { ngua.capNhat(d); nguoi.capNhat(d); }, doDai: k => nguoi.doDai(k),
+      capNhat(d) { ngua.capNhat(d); theoLung(); nguoi.capNhat(d); }, doDai: k => nguoi.doDai(k),
       tocChan: k => (k === "chay" ? S.tocNguaPhi : S.tocNguaDi) * (m.ngua.dai || 1.25)
     };
   }
@@ -208,7 +246,7 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
     so, cua, tao, mau,
     tocChan: k => (k === "chay" ? S.tocChay : S.tocDi),
     muc: () => ({ dayDu: mayTinh() ? S.dayDuMayTinh : S.dayDu }),
-    // 02/12/2026: chỉ người thật sự dùng ở các thời kỳ (Meshy chỉ để so ở trang xem thử, bé không phải tải)
+    // 02/12/2026: chỉ người thật sự dùng ở các thời kỳ 
     tepCanTai: () => [so.dongTac, ...[...new Set(Object.values(so.thoiKy).map(k => (k === "@tienSu" ? so.tienSu : k)))].map(k => so.nguoi[k] && so.nguoi[k].tep), ...Object.values(so.vuKhi).map(v => v.tep), ...Object.values(so.ngua).map(n => n.tep)].filter(Boolean)
   };
   return lt;
@@ -216,3 +254,4 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
 // 01/12/2026 - BƯỚC: TC_D12C2 (tạo mới)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (vũ khí bám hai tay: giáo huong tay_kia, cung dọc + dây kéo theo tay kia + mũi tên; kị binh đánh = người đâm thương, ngựa đứng)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (người dùng chọn Tripo cho người tiền sử; tải nền chỉ người đang dùng)
+// 02/12/2026 08:xx - BƯỚC: TC_D12C2 (rìu nằm trong nắm tay tính từ xương ngón: ganNamTay; kị binh: người bám xương lưng ngựa khi ngựa nhấp nhô)

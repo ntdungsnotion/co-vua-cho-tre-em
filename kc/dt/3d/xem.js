@@ -73,7 +73,7 @@ if (phan === "tai_nguyen") {
 } else if (phan === "quan") {
   banDo = banDoNho({ rong: 24, cao: 18, suoi: { rong: 2.2, diem: [[-30, -30], [-29, -30]] } });
   lang = LANG.taoLang({ banDo, cauHinh, chungLoai: "nhan" });
-  ghiChu = "Hàng sau: lính Đồ đá (bộ binh rìu đá, cung binh, kị binh, thầy hồi máu). Hàng trước: lính các đời sau. Nút dưới: đổi người tiền sử, động tác, thêm 30 lính.";
+  ghiChu = "Hàng sau: lính Đồ đá (bộ binh rìu đá, cung binh, kị binh, thầy hồi máu). Hàng trước: lính các đời sau. Nút dưới: động tác, thêm 30 lính.";
   camX = 10; camZ = 7.5; zoom = 1.55;
 } else {
   banDo = banDoThu;
@@ -98,7 +98,7 @@ if (phan === "nhan_vat") {
   ctx.moiKhung(dt => boNv.capNhat(dt));
 }
 if (phan === "quan") await dungQuan();
-// TC_D12C2: lính người thật (dt3d_linh_that.js) + so sánh Tripo / Meshy, động tác, 30 lính, FPS. Đồ hoạ Nhẹ: chibi KayKit.
+// TC_D12C2: lính người thật (dt3d_linh_that.js) (người tiền sử Tripo), động tác, 30 lính, FPS. Đồ hoạ Nhẹ: chibi KayKit.
 async function dungQuan() {
   const qs = new URLSearchParams(location.search);
   const so = await fetch(duongDan("../du_lieu/linh.json"), { cache: "no-cache" }).then(r => r.json());
@@ -107,6 +107,8 @@ async function dungQuan() {
   for (const [k, v] of qs) {
     if (k.startsWith("xoay_") && so.vuKhi[k.slice(5)]) so.vuKhi[k.slice(5)].xoay = v.split(",").map(Number);
     if (k.startsWith("nam_") && so.vuKhi[k.slice(4)]) so.vuKhi[k.slice(4)].nam = +v;
+    if (k.startsWith("lech_") && so.vuKhi[k.slice(5)]) so.vuKhi[k.slice(5)].lechNam = v.split(",").map(Number); // 02/12/2026: rìu trong nắm tay
+    if (k.startsWith("can_") && so.vuKhi[k.slice(4)]) so.vuKhi[k.slice(4)].xoayCan = +v;
     if (k === "yen") for (const n of Object.values(so.ngua)) n.yen = v.split(",").map(Number);
     if (k === "daiNgua") for (const n of Object.values(so.ngua)) n.dai = +v;
     if (k === "cuoi") { const [tay, dui, dang, goi] = v.split(",").map(Number); for (const n of Object.values(so.ngua)) n.theCuoi = { tay, dui, dang, goi }; }
@@ -155,8 +157,6 @@ async function dungQuan() {
   };
   nut("➕ 30 lính", () => themNhieu(30));
   nut("➕ 100 lính", () => themNhieu(100));
-  const ts = so.tienSu === "meshy" ? "tripo" : "meshy";
-  nut("Tiền sử: " + (so.tienSu === "meshy" ? "Meshy" : "Tripo") + " → " + (ts === "meshy" ? "Meshy" : "Tripo"), () => { qs.set("tienSu", ts); location.search = qs.toString(); });
   const nhe0 = docDoHoa() === "nhe"; // điện thoại màn nhỏ, điểm ảnh dày tự vào Nhẹ (dt3d_canh.js) -> nút đổi để xem lính người thật
   nut("Đồ hoạ: " + (nhe0 ? "🪶 Nhẹ → ✨ Đẹp" : "✨ Đẹp → 🪶 Nhẹ"), () => { luuDoHoa(nhe0 ? "dep" : "nhe"); location.reload(); });
   const dem = document.createElement("span"); dem.id = "xSoLinh"; dem.textContent = dsDv.length + " lính"; dem.style.alignSelf = "center"; thanh.appendChild(dem);
@@ -174,3 +174,4 @@ ctx.batDau(cam.camera);
 // 01/12/2026 - BƯỚC: TC_D12C2 (phần 🪖 Quân: lính người thật, Tripo / Meshy, động tác, 30 lính, FPS; tham số chỉnh nhanh xoay_ / yen / cuoi / gan)
 // 02/12/2026 05:xx - BƯỚC: TC_D12C2 (nút Đồ hoạ Nhẹ ⇄ Đẹp; ➕30 lính xếp tiếp hàng tới 240 lính = 8 người chơi × 30)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (trang thử tới 800 lính, nút ➕100, hàng 30)
+// 02/12/2026 08:xx - BƯỚC: TC_D12C2 (bỏ nút đổi Tripo / Meshy: người dùng chọn Tripo, bản Meshy ra khỏi repo; ?lech_ / ?can_ chỉnh rìu trong nắm tay)
