@@ -537,3 +537,4 @@ function qdttHoanTac(id) {
   });
 }
 // 26/11/2026 - BƯỚC: TC_D05C0c (tạo mới)
+// 02/12/2026 - BƯỚC: TC_D12C4c (bảng 🪄 Phép giúp quân trong thẻ ✨ Kỹ năng; bộ kỹ năng gán = phép)

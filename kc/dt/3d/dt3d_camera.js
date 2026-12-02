@@ -131,3 +131,4 @@ export function taoCamera(ctx, vungVe, { rong: W, cao: H }) {
 }
 // 28/10/2026 12:17 - BƯỚC: TC_D03A
 // 02/12/2026 - BƯỚC: TC_D12C4a (chuột trái kéo = khung chọn quân khiKhung, chuột phải / giữa kéo = kéo bản đồ; người dùng chọn)
+// 02/12/2026 - BƯỚC: TC_D12C4c (keoMh: dời cảnh theo điểm ảnh (bảng câu hỏi mở thì đẩy trận lên trên bảng))

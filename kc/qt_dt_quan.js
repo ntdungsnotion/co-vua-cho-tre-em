@@ -431,3 +431,4 @@ function qqLuu() {
 }
 // 01/12/2026 - BƯỚC: TC_D12C1 (tạo mới)
 // 02/12/2026 - BƯỚC: TC_D12C4b (thẻ ⚔️ Lính đánh quái (quan.danhQuai))
+// 02/12/2026 - BƯỚC: TC_D12C4c (3 ô hệ số lính yếu + thẻ 🪄 Phép giúp quân)

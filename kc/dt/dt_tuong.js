@@ -147,3 +147,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = KC_DT_TUONG;
 })(typeof window !== "undefined" ? window : globalThis);
 // 25/11/2026 - BƯỚC: TC_D05C0a (tạo module)
+// 02/12/2026 - BƯỚC: TC_D12C4c (kiem(): kiểm khối phep của kỹ năng)

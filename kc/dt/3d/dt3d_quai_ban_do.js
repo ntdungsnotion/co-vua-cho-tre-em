@@ -1308,3 +1308,4 @@ export async function taoQuaiBanDo(the) {
 // 26/11/2026 - BƯỚC: TC_D06D6b (⚠️ mở bảng trận: mỗi hàng ⚔️ Vào trận + 👀 Tới chỗ; đang có ⚠️ thì ẩn ⚔️)
 // 02/12/2026 - BƯỚC: TC_D12C4b (QUÂN ĐÁNH QUÁI: Phòng vệ, lệnh Đánh, Tiến đánh, mũi tên bay, lính hết máu mờ dần, mauQuan / quaiThang)
 // 02/12/2026 17:10 - BƯỚC: TC_D12C4b (lính không tới được tầm đánh: thử ô quanh quái, tự đánh thì bỏ + làm tiếp lệnh; lệnh của bé ưu tiên số 1: chỉ báo 🚧)
+// 02/12/2026 - BƯỚC: TC_D12C4c (PHÉP GIÚP QUÂN: nút ❓, bảng câu hỏi, Thủ lĩnh / hư ảnh tung phép, dời camera; nhãn máu số nguyên)

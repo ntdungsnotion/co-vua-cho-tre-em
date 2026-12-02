@@ -440,3 +440,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (catKhung: lính / nông dân ngoài màn hình ẩn h.goc, KayKit khỏi tua; đo 240/400/800 lính)
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (lính đánh: chờ hết động tác đánh mới nhát mới)
 // 02/12/2026 - BƯỚC: TC_D12C4b (lính trong trận đánh quái: một nhát mỗi đòn lõi báo (dv.nhatSo); túi tên chibi)
+// 02/12/2026 - BƯỚC: TC_D12C4c (Thủ lĩnh tướng thật diễn "phep" khi dv.phepSo tăng (phép giúp quân))

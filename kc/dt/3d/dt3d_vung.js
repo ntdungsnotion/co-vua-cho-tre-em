@@ -1348,3 +1348,4 @@ export async function vaoThungLung(the) {
 // 02/12/2026 - BƯỚC: TC_D12C4a (lính của bé vào lõi làng: đi theo đường + tốc độ riêng, đi tiếp lệnh máy chủ khi tải lại; guiQuan gửi lệnh
 //              theo nhóm mayChu.lenhQuan; soi sáng tamNhinDv; ttLinh có ❤️ ⚔️ 🛡; vung.quan cho dt3d_chon_quan.js; moc.linh + di / kieu)
 // 02/12/2026 - BƯỚC: TC_D12C4b (vung.quan.Q + mat(dv) (lính hết máu rời làng, không vẽ lại))
+// 02/12/2026 - BƯỚC: TC_D12C4c (máu lính ở ô xem là số nguyên)
