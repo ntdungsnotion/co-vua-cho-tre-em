@@ -216,7 +216,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       if (!dsHinh.includes(h)) return; // đã bỏ trong lúc chờ
       if (kq && kq.glb) {
         h.bd = kq.bd || opt.tuongBd;
-        const t = h.bd.tao(kq.glb, kq.mau);
+        const t = h.bd.tao(kq.glb, kq.mau, dv.laLinh ? dv.mauPhe : undefined); // TC_D12C4e: lính người thật nhuộm áo màu phe
         h.goc = new THREE.Group(); h.goc.add(t.vo); vo.add(h.goc); h.tuong = t; h.maTuong = kq.mau.ma;
       } else { // KayKit (kq.hoSo: hồ sơ biết muộn, vd giới của bạn): dựng bằng hàm cũ rồi chuyển phần hình vào vỏ này
         const k = taoKayKit(dv, vaiTro, (kq && kq.hoSo) || hoSo); xoa(k);
@@ -233,7 +233,8 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     const goc = nhanBanXuong(glbNv.scene);
     const laThuLinh = vaiTro === "thu_linh";
     const mauDa = NV.BANG.da[hoSo.mauDa], mauToc = NV.BANG.toc[hoSo.mauToc];
-    const anh = anhDaDoiMau(mauDa, mauToc, laThuLinh ? NV.BANG.ao[hoSo.mauAo] : hoSo.mauLinh || MAU_NONG_DAN[hoSo.chungLoai]); // TC_D12C3: lính tạm theo màu loại
+    // TC_D12C3: lính tạm theo màu loại; TC_D12C4e: lính / nông dân có màu phe của chủ (dv.mauPhe) thì áo màu phe (Thủ lĩnh giữ áo bé chọn)
+    const anh = anhDaDoiMau(mauDa, mauToc, laThuLinh ? NV.BANG.ao[hoSo.mauAo] : dv.mauPhe || hoSo.mauLinh || MAU_NONG_DAN[hoSo.chungLoai]);
     let vlRieng = null, xuongDau = null, xuongNguc = null, xuongTay = null;
     const hien = PHU_KIEN_VAI_TRO[vaiTro] || PHU_KIEN_VAI_TRO.nong_dan, vuKhi = {}; // TC_D12C3: lính (vaiTro = mã loại quân) như nông dân
     goc.traverse(o => {
@@ -434,6 +435,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (Thủ lĩnh tướng thật: tao(..., tuong) qua opt.tuongBd = dt3d_tuong_ban_do.js; chờ tải thì chưa hiện;
 //              Đi / Chạy tua theo tốc độ thật; mức hoạt ảnh theo khung hình, tối đa dayDu tướng chạy đủ)
 // 01/12/2026 - BƯỚC: TC_D12C3 (lính tạm: vaiTro = mã loại quân, hoSo.mauLinh / vuKhiLinh (gay | xien | cung | null) / coLinh; taoCung)
+// 03/12/2026 - BƯỚC: TC_D12C4e (dv.mauPhe: áo chibi lính / nông dân màu phe; lính người thật bd.tao(glb, mau, mauPhe))
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (gậy gỗ taoGay theo chỗ cầm rìu hai tay; h.vuKhiTran cho dien; opt.coNongDan = cỡ nông dân)
 // 01/12/2026 - BƯỚC: TC_D12C2 (lính người thật: tao(dv có laLinh, ..., tuong) với kq.bd = dt3d_linh_that.js; tocChan theo hình; mức hoạt ảnh theo từng bộ dựng)
 // 02/12/2026 05:xx - BƯỚC: TC_D12C2 (sửa sau khi người dùng xem: cung chibi cầm đúng giữa cánh cung; kị binh chibi gọi h.sauCapNhat, người cưỡi Idle khi đi)
@@ -441,3 +443,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 02/12/2026 06:xx - BƯỚC: TC_D12C2 (lính đánh: chờ hết động tác đánh mới nhát mới)
 // 02/12/2026 - BƯỚC: TC_D12C4b (lính trong trận đánh quái: một nhát mỗi đòn lõi báo (dv.nhatSo); túi tên chibi)
 // 02/12/2026 - BƯỚC: TC_D12C4c (Thủ lĩnh tướng thật diễn "phep" khi dv.phepSo tăng (phép giúp quân))
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (dv.mauPhe: áo chibi lính / nông dân màu phe; lính người thật bd.tao(glb, mau, mauPhe))

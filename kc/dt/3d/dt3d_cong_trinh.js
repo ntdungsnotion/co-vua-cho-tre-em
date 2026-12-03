@@ -22,16 +22,19 @@
 // LUẬT NỐI: dùng ctx (dt3d_canh.js), moHinh (dt3d_mo_hinh.js), diaHinh.doCao (dt3d_dia_hinh.js),
 //           lang (lõi: congTrinh, sự kiện cong_trinh / xay_xong / bo_cong_trinh).
 //   TC_D12C3 (01/12/2026): nhà sinh lính (taoNhaSinh): Trại bộ binh, Bãi tập bắn, Chuồng ngựa, Trạm Xá, Xưởng công thành.
+//   TC_D12C4e (03/12/2026): opt = { mauPhe(chu | null = chính bé) -> hex, doMai }: lưới đánh dấu userData.phe (mái, vải lều, cờ)
+//     nhuộm màu phe của chủ công trình (dt3d_mau_phe.js nhuomNhom). Tường / cổng / ruộng không nhuộm.
 // BƯỚC: TC_D02A (tách từ dt_lang_3d.js của TC_D01C); TC_D02B2a (chưa có lều); TC_D02B2b (bé dựng lều);
 //       TC_D02C (tường, cổng, tháp canh); TC_D03B1 (4 kho, nhà ở); TC_D03B2 (ruộng); TC_D03C (chòi)
 // NGÀY: 23/10/2026; 26/10/2026; 27/10/2026; 28/10/2026; 28/10/2026 15:30; 28/10/2026 19:05; 28/10/2026 23:40
 // ================================================================
 import * as THREE from "three";
 import { bam } from "./dt3d_canh.js";
+import { nhuomNhom } from "./dt3d_mau_phe.js"; // TC_D12C4e
 
 const TI_LEU = 3.4; // như lều làng mẫu (móng 2 x 2 ô)
 
-export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
+export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang, opt = {}) {
   const nhe = ctx.nhe, doCao = diaHinh.doCao;
   const gocCua = Math.atan2(huongCam.x, huongCam.z) + 0.35; // cửa lều quay về phía camera
 
@@ -48,7 +51,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
       anhVaiLeu = new THREE.CanvasTexture(cv); anhVaiLeu.colorSpace = THREE.SRGBColorSpace; anhVaiLeu.wrapS = THREE.RepeatWrapping; anhVaiLeu.repeat.x = 3;
     }
     const vai = new THREE.Mesh(new THREE.ConeGeometry(R, C, 9, 1, true), new THREE.MeshLambertMaterial({ map: anhVaiLeu, side: THREE.DoubleSide }));
-    vai.position.y = C / 2; vai.castShadow = vai.receiveShadow = !nhe; leu.add(vai);
+    vai.position.y = C / 2; vai.castShadow = vai.receiveShadow = !nhe; vai.userData.phe = true; leu.add(vai); // TC_D12C4e: vải lều nhuộm màu phe
     const vlGo = new THREE.MeshLambertMaterial({ color: "#6b4524" });
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * Math.PI * 2, coc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, C * 1.25, 5), vlGo);
@@ -99,7 +102,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
     g.add(hop(a * 2.6, 0.12, a * 2.6, vlGoSang, 0, C, 0));
     for (const [sx, sz, r, s] of [[0, -1, 2.5, 0.06], [0, 1, 2.5, 0.06], [-1, 0, 0.06, 2.5], [1, 0, 0.06, 2.5]]) g.add(hop(a * r, 0.35, a * s, vlCoc, sx * a * 1.25, C + 0.25, sz * a * 1.25));
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(cot(0.04, 0.04, 0.8, vlCoc, sx * a * 1.2, C + 0.45, sz * a * 1.2));
-    const mai = new THREE.Mesh(new THREE.ConeGeometry(a * 2.1, 0.8, 4), vlRom); mai.position.y = C + 1.2; mai.rotation.y = Math.PI / 4; mai.castShadow = !nhe; g.add(mai);
+    const mai = new THREE.Mesh(new THREE.ConeGeometry(a * 2.1, 0.8, 4), vlRom); mai.position.y = C + 1.2; mai.rotation.y = Math.PI / 4; mai.castShadow = !nhe; mai.userData.phe = true; g.add(mai);
     for (let i = 0; i < 3; i++) g.add(hop(a * 1.4, 0.05, 0.05, vlCoc, 0, 0.5 + i * 0.6, a)); // thang
     return g;
   }
@@ -117,9 +120,9 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
     no.add(hop(0.1, 0.1, a * 2.2, vlGoSang, 0, 0, 0));
     no.rotation.y = Math.atan2(huongCam.x, huongCam.z); g.add(no);
     g.userData.no = no; g.userData.caoNo = C + 0.3; // TC_D06C2h: dt3d_tru.js quay nỏ về phía người bị bắn, tên bay ra từ đây
-    const mai = new THREE.Mesh(new THREE.ConeGeometry(a * 2.2, 0.9, 4), vlMaiDo); mai.position.y = C + 1.05; mai.rotation.y = Math.PI / 4; mai.castShadow = !nhe; g.add(mai);
+    const mai = new THREE.Mesh(new THREE.ConeGeometry(a * 2.2, 0.9, 4), vlMaiDo); mai.position.y = C + 1.05; mai.rotation.y = Math.PI / 4; mai.castShadow = !nhe; mai.userData.phe = true; g.add(mai);
     g.add(cot(0.025, 0.025, 0.8, vlCoc, a * 0.9, C + 1.65, -a * 0.9));
-    const co = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), vlCoDo); co.position.set(a * 0.9 + 0.21, C + 1.9, -a * 0.9); g.add(co);
+    const co = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), vlCoDo); co.position.set(a * 0.9 + 0.21, C + 1.9, -a * 0.9); co.userData.phe = true; g.add(co);
     return g;
   }
   // Đống gạch khi trụ thua (máy chủ xoá sau tru.hongGiay giây): đá vụn + gỗ gãy + khói nhẹ là mảng xám thấp
@@ -140,7 +143,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
   function maiHai(r, s, c, y) { // mái 2 mái (lăng trụ tam giác) dài theo trục x
     const hinh = new THREE.Shape(); hinh.moveTo(-s / 2, 0); hinh.lineTo(0, c); hinh.lineTo(s / 2, 0); hinh.lineTo(-s / 2, 0);
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(hinh, { depth: r, bevelEnabled: false }), vlRom);
-    m.rotation.y = Math.PI / 2; m.position.set(-r / 2, y, 0); m.castShadow = !nhe; return m;
+    m.rotation.y = Math.PI / 2; m.position.set(-r / 2, y, 0); m.castShadow = !nhe; m.userData.phe = true; return m; // TC_D12C4e: mái nhuộm màu phe
   }
   function dongHang(loai, g, z) { // đống hàng trước cửa kho
     if (loai === "kho_go") for (let i = 0; i < 5; i++) { const k = cot(0.11, 0.11, 0.9, vlCoc, -0.3 + (i % 3) * 0.24 + (i > 2 ? 0.12 : 0), 0.12 + (i > 2 ? 0.2 : 0), z); k.rotation.z = Math.PI / 2; g.add(k); }
@@ -171,7 +174,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
   function taoNhaO(ct) {
     const g = new THREE.Group(), R = Math.min(ct.rong, ct.sau) * 0.34;
     const vach = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.05, 0.85, 12), vlDat); vach.position.y = 0.43; vach.castShadow = vach.receiveShadow = !nhe; g.add(vach);
-    const mai = new THREE.Mesh(new THREE.ConeGeometry(R * 1.35, 1.05, 12), vlRom); mai.position.y = 0.85 + 0.5; mai.castShadow = !nhe; g.add(mai);
+    const mai = new THREE.Mesh(new THREE.ConeGeometry(R * 1.35, 1.05, 12), vlRom); mai.position.y = 0.85 + 0.5; mai.castShadow = !nhe; mai.userData.phe = true; g.add(mai);
     const cua = hop(0.32, 0.55, 0.05, new THREE.MeshBasicMaterial({ color: "#2a1a10" }), 0, 0.3, R * 1.0); g.add(cua);
     g.add(cot(0.04, 0.04, 0.35, vlCoc, 0, 1.95, 0)); // cọc chóp mái
     g.rotation.y = gocCua;
@@ -193,7 +196,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
       if (cao > 0.6) g.add(new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 5), vlCoc).translateX(x).translateY(cao + 0.07).translateZ(z));
     }
   }
-  function coCam(g, x, z, cao, vl) { g.add(cot(0.025, 0.025, cao, vlCoc, x, cao / 2, z)); const co = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), vl); co.position.set(x + 0.25, cao - 0.2, z); g.add(co); }
+  function coCam(g, x, z, cao, vl) { g.add(cot(0.025, 0.025, cao, vlCoc, x, cao / 2, z)); const co = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), vl); co.position.set(x + 0.25, cao - 0.2, z); co.userData.phe = true; g.add(co); }
   function taoNhaSinh(ct) {
     const g = new THREE.Group(), r = ct.rong * 0.92, s = ct.sau * 0.92, L = ct.loai;
     if (L === "trai_bo_binh") {
@@ -348,6 +351,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
       : laNhaSinh(ct.loai) ? taoNhaSinh(ct) // TC_D12C3
       : taoLeu(TI_LEU * Math.min(ct.rong, ct.sau) / 2); // TC_D03B1: kho + nhà ở; TC_D03B2: ruộng; TC_D03C: chòi
     nha.position.y = -0.05; nhom.add(nha);
+    if (opt.mauPhe) nhuomNhom(nha, opt.mauPhe(ct.cuaMinh === false ? ct.chu : null), opt.doMai); // TC_D12C4e: mái / vải lều / cờ màu phe của chủ
     nhom.userData.congTrinh = ct;
     ctx.canh.add(nhom);
     const h = { ct, nhom, nha, mong, nay: 0, laRuong: ct.loai === "ruong" };
@@ -482,3 +486,4 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang) {
 // 05/11/2026 - BƯỚC: TC_D06C2d (sửa lỗi t chưa khai báo ở hiệu ứng nhà sụp)
 // 07/11/2026 23:5x - BƯỚC: TC_D06C7a (cổng mở khi có người đi qua)
 // 08/11/2026 - BƯỚC: TC_D06C7b (ô rào bị đánh sập: cọc gãy)
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (nhuộm màu phe mái nhà / vải lều / cờ theo chủ công trình)

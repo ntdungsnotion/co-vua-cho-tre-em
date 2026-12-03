@@ -660,8 +660,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
 .d3ThanhLinh i { display: block; height: 5px; border-radius: 3px; background: rgba(20, 16, 10, .75); outline: 1px solid rgba(255, 243, 214, .8); overflow: hidden; }
 .d3ThanhLinh b { display: block; height: 100%; width: 100%; transition: width .3s ease-out, background-color .3s; } /* TC_D12C4b: tụt mượt */
 .d3TlMau b { background: #4cd964; }
-.d3ThanhLinh[data-thap="1"] .d3TlMau b { background: #ff5a4a; }
+.d3ThanhLinh[data-thap="1"] .d3TlMau b { background: #ff9f0a; } /* TC_D12C4e: lính mình sắp hết máu = cam (đỏ dành cho địch) */
 .d3TlTrung b { background: #4aa8ff; }
+/* TC_D12C4e: người của bé khác đang trong trận = địch: thanh máu ĐỎ, viền đỏ, không thanh trung thành */
+.d3ThanhLinh[data-dich="1"] .d3TlMau b { background: #ff3b30; }
+.d3ThanhLinh[data-dich="1"] .d3TlMau { outline-color: rgba(255, 120, 110, .95); }
+.d3ThanhLinh[data-dich="1"] .d3TlTrung { display: none; }
 @media (max-width: 499px), (max-height: 500px) and (max-device-width: 499px), (max-height: 500px) and (max-device-height: 499px), (max-width: 600px) and (pointer: fine), (max-height: 500px) and (pointer: fine) {
   .d3ChonNhieu, .d3NhomQuan { font-size: .92rem; }
   .d3NhomQuan { min-width: 34px; }
@@ -720,3 +724,4 @@ body.d3DangHoi .d3Duoi, body.d3DangHoi #d3MoDuoi { display: none !important; }
 }
 @media (max-width: 499px) { .d3BhDap.d3BhDai { grid-template-columns: 1fr; } }
 /* 02/12/2026 - BƯỚC: TC_D12C4c */
+/* 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thanh máu địch đỏ data-dich, lính mình gần hết máu cam) */

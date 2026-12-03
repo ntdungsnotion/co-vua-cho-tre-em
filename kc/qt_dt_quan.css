@@ -87,6 +87,13 @@
   .qqBangLoai td .qqMd { display: none; }
   .qqThat { background: transparent; padding: 2px 4px; }
 }
+textarea.qqPhe, input[type="text"].qqPhe { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--mau-vien); border-radius: 8px; font-family: inherit; font-size: 0.95rem; background: #fff; }
+input[type="text"].qqPhe { min-height: 36px; }
+.qqO.daSua .qqPhe { background: #fff6d6; border-color: #f0d27a; }
+.qqO.chuaLuu .qqPhe { border: 2px solid var(--mau-chinh); }
+.qqO.loi .qqPhe { border-color: var(--mau-that-bai); background: #fff1f1; }
+
 @media (min-width: 1700px) {
   .qqLuoi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* 03/12/2026 22:10 - BƯỚC: TC_D12C4e (ô Màu riêng / Thử tên trong thẻ 🎨 Màu phe) */

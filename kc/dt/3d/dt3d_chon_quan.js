@@ -68,10 +68,16 @@ export function taoChonQuan(o) {
     hopDau.setFromObject(h.goc); h._caoDau = Math.max(0.8, hopDau.max.y - h.vo.position.y); h._caoDauGoc = h.goc;
     return h._caoDau;
   }
-  function veThanh(ds) {
+  // TC_D12C4e: người đang trong trận quân đánh quân (dt3d_quan_danh_quan.js thanh()) cũng có thanh: địch ĐỎ (data-dich), mình xanh;
+  // máu / tối đa theo trận (nông dân, Thủ lĩnh, lính bé khác không có chỉ số lính ở đây)
+  let thanhTran = null;
+  function veThanh(dsChonNay) {
     const con = new Set();
+    const them = thanhTran ? thanhTran() : [], tq = new Map(them.map(x => [x.h, x]));
+    const ds = dsChonNay.concat(them.map(x => x.h).filter(h => !dsChonNay.includes(h)));
     if (thanhBat && o.lop) for (const h of ds) {
-      if (!h.vo.visible) continue;
+      if (!h.vo || !h.vo.visible) continue;
+      const t = tq.get(h);
       con.add(h);
       let el = thanh.get(h);
       if (!el) {
@@ -79,8 +85,11 @@ export function taoChonQuan(o) {
         el.innerHTML = '<i class="d3TlMau"><b></b></i><i class="d3TlTrung"><b></b></i>';
         o.lop.appendChild(el); thanh.set(h, el);
       }
-      const cs = quan.chiSo(h.dv.vaiTro, h.dv.bienThe), hp = cs ? cs.hp : 1, mau = h.dv.mau == null ? hp : h.dv.mau;
+      const cs = t ? null : quan.chiSo(h.dv.vaiTro, h.dv.bienThe), hp = t ? Math.max(1, t.toiDa || 1) : cs ? cs.hp : 1;
+      const mau = t ? t.hp : h.dv.mau == null ? hp : h.dv.mau;
       const fm = Math.max(0, Math.min(1, mau / hp)), ft = Math.max(0, Math.min(1, (h.dv.trungThanh == null ? 100 : h.dv.trungThanh) / 100));
+      const dich = t && t.dich ? "1" : "";
+      if (el.dataset.dich !== dich) el.dataset.dich = dich;
       const [bm, bt2] = el.querySelectorAll("b");
       const wm = Math.round(fm * 100) + "%", wt = Math.round(ft * 100) + "%";
       if (bm.style.width !== wm) { bm.style.width = wm; el.dataset.thap = fm < 0.35 ? "1" : ""; }
@@ -345,10 +354,13 @@ export function taoChonQuan(o) {
     tienDanh: () => tienDanh, datTienDanh, // TC_D12C4b
     thanhBat: () => thanhBat,
     datThanh(b) { thanhBat = !!b; try { localStorage.setItem(KHOA_THANH, thanhBat ? "1" : "0"); } catch (e) { /* chỉ nhớ trong lượt */ } },
+    datThanhTran(fn) { thanhTran = typeof fn === "function" ? fn : null; }, // TC_D12C4e
     moc: {
       thanh: () => [...thanh.values()].filter(el => el.isConnected).length, // số thanh đang vẽ trên đầu lính
+      thanhDich: () => [...thanh.values()].filter(el => el.isConnected && el.dataset.dich === "1").length, // TC_D12C4e: số thanh đỏ (địch)
       nhom: () => nhom.map(a => a.slice()), nhieu: () => nhieu, chon: () => dsChon().map(h => h.dv.idMayChu), datNhieu(b) { nhieu = !!b; nutNhieu.setAttribute("aria-pressed", String(nhieu)); } }
   };
 }
 // 02/12/2026 - BƯỚC: TC_D12C4a (tạo file)
 // 02/12/2026 - BƯỚC: TC_D12C4b (nút ⚔️➜ Tiến đánh + phím A, dv.lenhLuc / lenhDen cho trận đánh quái)
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thanh máu người trong trận quân đánh quân: datThanhTran, địch đỏ data-dich)

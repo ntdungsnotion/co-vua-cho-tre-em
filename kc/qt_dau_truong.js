@@ -39,7 +39,7 @@ QD.NHOM = [
   { ma: "congtrinh", ten: "🏠 Công trình", the: [["cau_hinh", "congTrinh", { moiCon: true }]], bang: ["kc_dt_loai_cong_trinh"] },
   { ma: "quai", ten: "👾 Quái & đồ rơi", the: [["cau_hinh", "quaiBanDo"], ["cau_hinh_tran_dau", "quai"]], bang: ["kc_dt_loai_quai", "kc_dt_vat_pham"] },
   { ma: "tru", ten: "🏹 Trụ, phá & sửa nhà", the: [["cau_hinh", "tru"], ["cau_hinh", "muaCau"], ["cau_hinh", "sua"], ["cau_hinh", "chay"], ["cau_hinh", "thuVien"]] },
-  { ma: "quan", ten: "🪖 Quân (số thô)", the: [["cau_hinh", "quan"], ["cau_hinh", "camHoa"]] }, // TC_D12C1: bảng đủ ở mục 🪖 Quân (qt_dt_quan.js)
+  { ma: "quan", ten: "🪖 Quân (số thô)", the: [["cau_hinh", "quan"], ["cau_hinh", "camHoa"], ["cau_hinh", "phe"]] }, // TC_D12C1: bảng đủ ở mục 🪖 Quân (qt_dt_quan.js); TC_D12C4e: + phe (🎨 Màu phe)
   { ma: "tran", ten: "⚔️ Trận đấu", the: [["cau_hinh_tran_dau", "*"]] },
   { ma: "trinhdo", ten: "🎓 Độ khó câu hỏi", the: [["cau_hinh_trinh_do", "*"]] },
   { ma: "khac", ten: "🧩 Số khác", the: [["cau_hinh", "*"]] },
@@ -712,3 +712,4 @@ function qdHoanTac(id) {
   });
 }
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (nhãn "co": Cỡ nông dân ở Bản đồ + Trận đấu › Nông dân)
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (đưa khối "phe" vào nhóm Quân (số thô) khỏi mục Số khác)

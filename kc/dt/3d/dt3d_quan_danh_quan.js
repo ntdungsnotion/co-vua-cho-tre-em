@@ -10,10 +10,14 @@
 //   - LỆNH CỦA BÉ ƯU TIÊN SỐ 1: bé ra lệnh khác cho lính đang trong trận -> lính rời trận ngay (mayChu.tqRut), không tự vào lại 15 giây.
 //   - Hỏi đáp + phép: trận có người của bé thì có nút ❓ (phần bảng câu hỏi + phép của dt3d_quai_ban_do.js, khoá "tq:<id>"); bé trả
 //     lời đúng -> máy chủ kiểm câu rồi ghi phép vào trận (mayChu.tqPhep), mọi máy thấy cùng phép.
-// HÀM KHAI RA: taoQuanDanhQuan(o) -> { chamBan(h) (đang chọn quân + chạm người bé khác -> true nếu đã ra lệnh), moc }
-//   o = { ctx, lang, vung, mayChu, ten, cauHinh, baoGoiY, quaiBd, quanDs () -> [hình lính đang chọn], am }
+//   - TC_D12C4e: cung binh trong trận bắn MŨI TÊN BAY (dt3d_mui_ten.js); thanh máu người trong trận: thanh() -> dt3d_chon_quan.js
+//     (địch đỏ, mình xanh).
+// HÀM KHAI RA: taoQuanDanhQuan(o) -> { chamBan(h) (đang chọn quân + chạm người bé khác -> true nếu đã ra lệnh), thanh(), moc }
+//   o = { ctx, lang, vung, mayChu, ten, cauHinh, baoGoiY, quaiBd, quanDs () -> [hình lính đang chọn], am, diaHinh }
 // BƯỚC: TC_D12C4d1 - NGÀY: 03/12/2026
 // ================================================================
+import { taoMuiTenBay } from "./dt3d_mui_ten.js"; // TC_D12C4e
+
 export function taoQuanDanhQuan(o) {
   const { ctx, lang, vung, mayChu, cauHinh, baoGoiY } = o;
   const DQN = window.KC_DT_QUAN_DANH_QUAN, QV = vung.quan || null;
@@ -25,6 +29,7 @@ export function taoQuanDanhQuan(o) {
   const boQua = new Map();  // id lính của bé -> giờ (ms) hết bỏ qua (vừa rút / vừa bị từ chối)
   const tuChoi = new Map(), dangGui = new Set(); // id người bé khác -> giờ hết thử đánh lại (bị từ chối: bảo hộ / xa)
   let henXem = 0, dangXem = false, henQuet = 0, soThang = 0, soThua = 0, soLenh = 0;
+  let dsThanh = []; // TC_D12C4e: [{ h, hp, toiDa, dich }] người đang trong trận (vẽ thanh máu)
   const gio = () => mayChu.gio();
   const sig = r => r.tv.length + "|" + r.tv.map(e => e.roi || 0).join(",") + "|" + r.sk.length + "|" + JSON.stringify(r.ket || null);
   const linhMinh = () => QV.dsHinh().map(h => h.dv);
@@ -218,12 +223,35 @@ export function taoQuanDanhQuan(o) {
   }
   const thayDv = d => (vung.suong ? vung.suong.muc(Math.floor(d.x), Math.floor(d.z)) === window.KC_DT_BAN_DO.SANG : true);
 
+  // ---------- TC_D12C4e: mũi tên bay khi người đánh xa (cung binh: tầm ≥ 2,5 ô) đánh trong trận ----------
+  // Lõi trận trừ máu ngay lúc đòn (sự kiện "danh"); tên bay ngắn (0,15-0,5 giây) từ người bắn tới mục tiêu, cả đòn trượt (tên cắm đất cạnh).
+  let muiTen = null, soTenBay = 0;
+  function banTen(T, e, a, d) {
+    if (ctx.nghiVe || ctx.chayNen || !o.diaHinh) return;
+    const tv = T.rec.tv.find(x => x.id === e.tu);
+    if (!tv || tv.ct) return; // trụ: dt3d_tru.js tự vẽ tên của trụ
+    const cs = QV.chiSo(tv.loai, tv.bienThe);
+    if (!cs || !(cs.tam >= 2.5)) return;
+    const dich = d;
+    if (!thayDv(a) && !thayDv(dich)) return;
+    if (!muiTen) muiTen = taoMuiTenBay(ctx);
+    const g = Math.atan2(dich.x - a.x, dich.z - a.z), dh = o.diaHinh.doCaoDi;
+    const tu = { x: a.x + Math.sin(g) * 0.3, y: dh(a.x, a.z) + 0.85, z: a.z + Math.cos(g) * 0.3 };
+    const lech = e.trung ? 0 : 0.6; // trượt: cắm đất cạnh mục tiêu
+    const den = { x: dich.x + lech * Math.cos(g), y: dh(dich.x, dich.z) + (e.trung ? (d.ct ? 0.9 : 0.6) : 0.05), z: dich.z - lech * Math.sin(g) };
+    const kc = Math.hypot(den.x - tu.x, den.z - tu.z);
+    const DQ = Q.danhQuai || {}; // tốc độ + vòng cung tên dùng chung với lính đánh quái (Quản trị › 🪖 Quân)
+    muiTen.ban(tu, den, Math.max(0.15, Math.min(0.5, kc / (DQ.tenOMoiGiay || 10))), DQ.tenVong); soTenBay++;
+  }
+
   // ---------- mỗi khung ----------
   function moiKhung(dt) {
     const bay = Date.now();
     if (bay >= henXem) { henXem = bay + (tran.size ? XEM_MS : XEM_MS * 2); xem(); }
     if (bay >= henQuet) { henQuet = bay + 500; if (!ctx.chayNen) quet(); }
     const t = gio();
+    dsThanh = []; // TC_D12C4e: người đang trong trận -> thanh máu trên đầu (dt3d_chon_quan.js): địch đỏ, mình xanh
+    const hMinh = new Map(QV.dsHinh().map(h => [h.dv, h]));
     for (const T of tran.values()) {
       if (T.xong) continue;
       for (const e of T.td.chayToi(t)) {
@@ -231,6 +259,7 @@ export function taoQuanDanhQuan(o) {
           T.dich.set(e.tu, e.den);
           const a = viTri(e.tu), d = viTri(e.den);
           if (a && d && o.am && !ctx.nghiVe && ((a.cuaMinh || !a.laBan) || thayDv(a))) { if (e.trung) o.am.trung(0, false, 0.1); else o.am.ne && o.am.ne(0); }
+          if (a && d) banTen(T, e, a, d); // TC_D12C4e: cung binh bắn mũi tên bay
         } else if (e.kieu === "het") het(T, e.id, false);
         else if (e.kieu === "ket") { ketThuc(T); break; }
       }
@@ -244,6 +273,7 @@ export function taoQuanDanhQuan(o) {
         if (u.chu === tenMinh) {
           const dv = dvMinh(u.id); if (!dv) continue;
           dv.mau = u.hp;
+          { const h = hMinh.get(dv); if (h) dsThanh.push({ h, hp: u.hp, toiDa: u.toiDa, dich: false }); }
           // LỆNH CỦA BÉ ƯU TIÊN SỐ 1: bé ra lệnh khác -> rời trận ngay
           if (T.lenh.has(u.id) && (dv.lenhLuc || 0) !== T.lenh.get(u.id)) {
             T.lenh.delete(u.id); boQua.set(dv.id, bay + BO_QUA_MS);
@@ -265,6 +295,7 @@ export function taoQuanDanhQuan(o) {
         } else {
           const b = banCua(u.id); if (!b) continue;
           b.dv.mau = u.hp; b.dv.danhQuai = d ? { x: d.x, z: d.z } : null;
+          if (b.h) dsThanh.push({ h: b.h, hp: u.hp, toiDa: u.toiDa, dich: true }); // TC_D12C4e: người bé khác trong trận = địch, thanh đỏ
         }
       }
     }
@@ -318,7 +349,10 @@ export function taoQuanDanhQuan(o) {
 
   return {
     chamBan, chamCtBan,
+    thanh: () => dsThanh, // TC_D12C4e
     moc: {
+      thanh: () => dsThanh.map(x => ({ id: x.h.dv.idMayChu != null ? x.h.dv.idMayChu : x.h.dv.idBan, chu: x.h.dv.chu, hp: x.hp, toiDa: x.toiDa, dich: x.dich })),
+      tenBay: () => soTenBay,
       ds: () => [...tran.values()].map(T => ({ id: T.rec.id, benA: T.rec.benA, benB: T.rec.benB, ben: T.ben, vang: T.rec.vang, xong: T.xong, ket: T.td.ket(),
         ct: T.rec.ct == null ? null : T.rec.ct, coCau: !!T.rec.coCau,
         tv: T.td.ds().map(u => ({ id: u.id, ben: u.ben, chu: u.chu, loai: u.loai, hp: u.hp, toiDa: u.toiDa, song: u.song, roi: u.roi, ct: u.ct, lct: u.lct })), sk: T.rec.sk.length })),
@@ -335,3 +369,4 @@ export function taoQuanDanhQuan(o) {
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (tạo file)
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (lính đánh CÔNG TRÌNH bé khác: chamCtBan -> tqDanhCt, công trình là thành viên id âm (thanh máu, sụp),
 //   lính đứng sát mép móng, bảng hỏi câu phòng thủ (nguon -> tqCau / tqTl))
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (mũi tên bay của cung binh trong trận; thanh() máu người trong trận: địch đỏ / mình xanh)
