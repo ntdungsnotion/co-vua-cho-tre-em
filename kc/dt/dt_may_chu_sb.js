@@ -180,6 +180,18 @@
       async mauQuan(ten, ds, giu) {
         return goi("kc_dt_mau_quan", { p_ds: (ds || []).map(d => ({ dv: d.dv, mau: Math.max(0, Math.round(Number(d.mau) || 0)) })), p_giu: Number.isInteger(giu) ? giu : null });
       },
+      // TC_D12C4d1: QUÂN ĐÁNH QUÂN (SQL supabase_tc_d12c4d1_quan_danh_quan.sql): máy chủ giữ trận (bản ghi tran, xem dt_quan_danh_quan.js)
+      //   tqDanh(ds id lính, dich id người bé khác) -> { ok, tran } | ma bao_ho / xa_qua / khong_danh / dang_tran
+      //   tqVao(tran, ds) (người của bé vào bên mình) / tqRut(tran, ds) (bé ra lệnh khác) -> { ok, tran }
+      //   tqPhep(tran, maLuot, hu) (bé trả lời đúng: phép vào bên mình) -> { ok, phep, tran } | ma cau
+      //   tqXem() -> { ok, ds: [tran], gio }
+      async tqDanh(ten, ds, dich) { return goi("kc_dt_tq_danh", { p_ds: (ds || []).filter(Number.isInteger), p_dich: dich }); },
+      async tqVao(ten, tran, ds) { return goi("kc_dt_tq_vao", { p_tran: tran, p_ds: (ds || []).filter(Number.isInteger) }); },
+      async tqRut(ten, tran, ds) { return goi("kc_dt_tq_rut", { p_tran: tran, p_ds: (ds || []).filter(Number.isInteger) }); },
+      async tqPhep(ten, tran, maLuot, hu) {
+        return goi("kc_dt_tq_phep", { p_tran: tran, p_ma_luot: maLuot, p_hu: hu ? { kieu: hu.kieu, heSo: hu.heSo, giay: hu.giay, tiLe: hu.tiLe } : null });
+      },
+      async tqXem() { return goi("kc_dt_tq_xem", {}); },
       async bangRoiDo() { return goi("kc_dt_doc_roi_do", {}); },
       async nhatDo(ten, id, dv) { return goi("kc_dt_nhat_do", { p_id: id, p_dv: dv }); },
       async catDo(ten, dv) { return goi("kc_dt_cat_do", { p_dv: dv }); }, // TC_D06C5: nông dân cầm đồ về tới Lều / kho
@@ -341,3 +353,4 @@
 // 27/11/2026 - BƯỚC: KC_11C (ttTraLoi gửi kèm p_hanh_vi khi có: chống bấm bừa)
 // 27/11/2026 - BƯỚC: KC_11D (goiPhanHoi: RPC kc_kn_gui cho hộp kháng nghị 🙋 ở màn ôn)
 // 02/12/2026 - BƯỚC: TC_D12C4b (mauQuan -> kc_dt_mau_quan)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (tqDanh / tqVao / tqRut / tqPhep / tqXem -> kc_dt_tq_*)

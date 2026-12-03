@@ -235,7 +235,8 @@
       return tre({ ok: false, ma: "lenh" });
     }
     // dap(id): đáp án đúng (CHỈ kịch bản thử dùng để bấm đúng; trang trận không gọi được)
-    return { goi, soCau: cau.length, dap: id => { const c = theoId.get(id); return c ? c.dung[0] : null; } };
+    // daCham(maLuot): kết quả đã chấm (máy chủ giả Đấu Trường kiểm câu trả lời đúng trước khi nhận phép, TC_D12C4d1)
+    return { goi, soCau: cau.length, dap: id => { const c = theoId.get(id); return c ? c.dung[0] : null; }, daCham: ma => (daCham.has(ma) ? daCham.get(ma) : null) };
   }
 
   goc.KC_DT_NGUON_KHO = { tao, khoGia, doiCau, dapAnNhanh }; // KC_06B3: dapAnNhanh(cau) cho trận trụ / công trình (chấm ngay)
@@ -243,3 +244,4 @@
 // 11/11/2026 - BƯỚC: KC_06B2
 // 12/11/2026 - BƯỚC: KC_06B2 (chấm nhanh trên máy: lô kèm muoi + k, máy chủ chấm ở nền)
 // 12/11/2026 - BƯỚC: KC_06B3 (xuất dapAnNhanh cho trận trụ / công trình của bạn)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (khoGia.daCham(maLuot))

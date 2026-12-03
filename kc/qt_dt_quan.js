@@ -287,6 +287,16 @@ function qqVeNang() {
     [[["quan", "hoTro", "hanGiay"], "Giây trả lời một câu"], [["quan", "hoTro", "hoiChieuGiay"], "Chờ sau mỗi câu (giây)"],
       [["quan", "hoTro", "banKinhHienDien"], "Thủ lĩnh tự tung khi cách ≤ (ô)"], [["quan", "hoTro", "xacSuatChinh"], "Phép chính ra (0-1)"],
       [["quan", "hoTro", "huAnhGiay"], "Hư ảnh hiện (giây)"]]);
+  // TC_D12C4d1: quân đánh quân (lõi dt/dt_quan_danh_quan.js = SQL kc_dt_tq_tinh; máy chủ đọc cùng số)
+  h += qqTheO("🤺 Quân đánh quân (Thung Lũng)", "Lính đánh lính / người của bé khác ngoài vòng bảo hộ. Bé vắng mặt (Thung Lũng › lang.vangMat.sauGiay) thì quân đánh với số 'Bé vắng'. Chọn số vắng bằng mô phỏng repo_rieng kiem_thu/quan_danh_quan_node.js --quet (ngang đội có bé đúng ~70 %).",
+    [[["quan", "danhQuan", "xacSuatTrung"], "Bé đang chơi: trúng mỗi đòn (0-1)"], [["quan", "danhQuan", "vangMat", "xacSuatTrung"], "Bé vắng: trúng mỗi đòn (0-1)"],
+      [["quan", "danhQuan", "toiDaGiay"], "Trận dài tối đa (giây, quá thì hoà)"], [["quan", "danhQuan", "nhipMs"], "Bước tính trận (ms)"],
+      [["quan", "danhQuan", "nguoi", "thu_linh", "nhipGiay"], "Thủ lĩnh: giây một đòn"], [["quan", "danhQuan", "nguoi", "nong_dan", "nhipGiay"], "Nông dân: giây một đòn"],
+      [["quan", "danhQuan", "keoO"], "Đồng đội gần (ô) tự vào chống trả"], [["quan", "danhQuan", "cachO"], "Lính tấn công: tầm nhìn + (ô)"],
+      [["quan", "danhQuan", "gacO"], "Gác: đánh người tới gần (ô)"], [["quan", "danhQuan", "hanPhepGiay"], "Câu đúng dùng tung phép trong (giây)"],
+      [["quan", "danhQuan", "phepToiDa", "heSoCong"], "Phép: tăng công tối đa ×"], [["quan", "danhQuan", "phepToiDa", "heSoThu"], "Phép: tăng thủ tối thiểu ×"],
+      [["quan", "danhQuan", "phepToiDa", "giay"], "Phép: tối đa (giây)"], [["quan", "danhQuan", "phepToiDa", "tiLe"], "Phép: hồi / đòn tối đa (tỉ lệ)"],
+      [["quan", "danhQuan", "xemGiay"], "Trang hỏi trận mỗi (giây)"]]);
   Object.keys(Q.mau || {}).forEach(function (m) {
     var M = Q.mau[m];
     h += qqTheO("👥 Quân mẫu: " + (M.ten || m), "Dùng cho máy tự chơi, ▶ Xem thử, mô phỏng. Chỉ ghi số + cấp; chỉ số luôn tính bằng lõi.",
@@ -432,3 +442,4 @@ function qqLuu() {
 // 01/12/2026 - BƯỚC: TC_D12C1 (tạo mới)
 // 02/12/2026 - BƯỚC: TC_D12C4b (thẻ ⚔️ Lính đánh quái (quan.danhQuai))
 // 02/12/2026 - BƯỚC: TC_D12C4c (3 ô hệ số lính yếu + thẻ 🪄 Phép giúp quân)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (thẻ 🤺 Quân đánh quân (quan.danhQuan))

@@ -89,6 +89,7 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     }
     if (trungNv) {
       const h = trungNv.object.userData.hinh;
+      if (h.dv.laBan && ui.chamBan && ui.quan && ui.quan.co() && ui.chamBan(h)) return; // TC_D12C4d1: đang chọn lính + chạm người bé khác = lệnh Đánh
       if (h.dv.laBan) { ui.baoGoiY((ui.loiBan && ui.loiBan(h)) || "Đây là người của bạn khác."); return; }
       // TC_D12C4a: lính của bé -> phần chọn quân (chọn / đúp / chọn nhiều); đang chọn quân + chạm Thủ lĩnh = theo
       if (ui.quan && h.dv.laLinh) {
@@ -233,3 +234,4 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
 // 26/11/2026 - BƯỚC: TC_D06D8 (boXem: chạm đất bỏ vật đang xem thì đóng luôn nút của Lều / Ruộng)
 // 02/12/2026 - BƯỚC: TC_D12C4a (ui.quan = dt3d_chon_quan.js: chạm lính -> chọn quân; đang chọn quân: chạm đất / nguồn = đi theo đội hình,
 //   chạm công trình của mình = gác, chạm Thủ lĩnh = theo; bỏ chọn tất cả bỏ cả quân)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (đang chọn lính + chạm người bé khác = lệnh Đánh (ui.chamBan))

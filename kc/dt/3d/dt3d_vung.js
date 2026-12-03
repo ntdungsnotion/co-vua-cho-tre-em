@@ -387,7 +387,7 @@ export async function vaoThungLung(the) {
   }
   function themBan(d) {
     const laTl = d.loai === "thu_linh", cl = d.chungLoai || "nhan", laLinh = laQuan(d.loai); // TC_D12C3: lính của bạn
-    const dv = { laBan: true, laLinh, chu: d.chu, vaiTro: d.loai, bienThe: d.bienThe || null, ten: (laTl ? "Thủ lĩnh" : laLinh ? tenLinh(d.loai) : "Nông dân") + " của " + d.chu,
+    const dv = { laBan: true, laLinh, idBan: d.id, chu: d.chu, vaiTro: d.loai, bienThe: d.bienThe || null, ten: (laTl ? "Thủ lĩnh" : laLinh ? tenLinh(d.loai) : "Nông dân") + " của " + d.chu,
       x: d.x, z: d.z, huongMuon: 0, duong: [], trangThai: "dung", viec: null, mang: { loai: null, so: 0 }, ranh: false, chay: false };
     // TC_D05C0b2: Thủ lĩnh bạn = tướng thật của sổ tướng (chế độ Nhẹ: KayKit đúng giới); chưa biết hồ sơ / chưa có file thì CHƯA HIỆN
     const tuong = laTl && the.tuongBan ? hoSoTlBan(d.chu, cl).then(hs => Promise.resolve(the.tuongBan(hs)).then(kq => kq || { hoSo: NV.chuanHoa({ chungLoai: hs.chungLoai, gioi: hs.gioi }) })) : undefined;
@@ -421,7 +421,7 @@ export async function vaoThungLung(the) {
       if (n && lang.dangSong(n)) { dv.trangThai = "lam"; dv.viec = n; dv.huongMuon = Math.atan2(n.x - dv.x, n.z - dv.z); }
       else if (dv.danhQuai && p.xong) { dv.trangThai = "danh"; dv.viec = null; dv.huongMuon = Math.atan2(dv.danhQuai.x - dv.x, dv.danhQuai.z - dv.z); } // TC_D06C1: đang đánh quái (phần quái đặt danhQuai)
       else { dv.trangThai = "dung"; dv.viec = null; }
-      b.h.vo.visible = suong.muc(Math.floor(dv.x), Math.floor(dv.z)) === BD.SANG;
+      b.h.vo.visible = !dv.chet && suong.muc(Math.floor(dv.x), Math.floor(dv.z)) === BD.SANG; // TC_D12C4d1: hết máu trong trận quân đánh quân thì ẩn
     }
   } // TC_D03A: nhà bạn đang dựng lớn theo tiến độ máy chủ trả (dongBoCongTrinh), không đoán theo giờ đặt móng
   dongBoBan(quanh.donVi);
@@ -1349,3 +1349,4 @@ export async function vaoThungLung(the) {
 //              theo nhóm mayChu.lenhQuan; soi sáng tamNhinDv; ttLinh có ❤️ ⚔️ 🛡; vung.quan cho dt3d_chon_quan.js; moc.linh + di / kieu)
 // 02/12/2026 - BƯỚC: TC_D12C4b (vung.quan.Q + mat(dv) (lính hết máu rời làng, không vẽ lại))
 // 02/12/2026 - BƯỚC: TC_D12C4c (máu lính ở ô xem là số nguyên)
+// 03/12/2026 - BƯỚC: TC_D12C4d1 (dv.idBan cho người của bạn; người bạn hết máu trong trận (dv.chet) thì ẩn)
