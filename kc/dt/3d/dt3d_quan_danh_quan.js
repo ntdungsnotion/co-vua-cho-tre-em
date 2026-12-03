@@ -109,7 +109,9 @@ export function taoQuanDanhQuan(o) {
         const b = banCua(idBan), chu = b ? b.dv.chu : "bạn";
         baoGoiY(kq && kq.ma === "bao_ho" ? "🛡️ " + chu + " vắng mặt · làng đang có vòng sáng bảo hộ"
           : kq && kq.ma === "xa_qua" ? "🚧 Lính ở xa quá · đưa lính tới gần rồi đánh"
-          : kq && kq.ma === "dang_tran" ? "⚔️ Đang giao chiến với bạn khác" : "❌ " + ((kq && kq.lyDo) || "Không đánh được"));
+          : kq && kq.ma === "dang_tran" ? "⚔️ Đang giao chiến với bạn khác"
+          : kq && kq.ma === "khong_danh" ? "❌ Chưa đánh được " + ((b && b.ten) || "người này") + " · đang nghỉ ở Lều hoặc đã hết máu" // mã chung của máy chủ nói "công trình": câu riêng cho người
+          : "❌ " + ((kq && kq.lyDo) || "Không đánh được"));
       }
       return false;
     }).catch(() => false);
