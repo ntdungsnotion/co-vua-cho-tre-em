@@ -24,7 +24,12 @@
 //                      | { t, kieu: "ket", thang }], hp(id), song(id), ds() -> [{ id, ben, hp, toiDa, song }], ket(), t() }
 //   tinh(tran, ch, tMs) -> { hp: { id: máu }, ket: null | { thang, t } } (chạy một mạch; máy chủ giả + bài thử)
 //   ch = cauHinh.quan.danhQuan + { khac: cauHinh.quan.khac, heSoThu, toiThieu (cauHinh.quan.satThuong) } (xem chuanCh)
-// BƯỚC: TC_D12C4d1 - NGÀY: 03/12/2026
+//   TC_D12C4d2 (03/12/2026): CÔNG TRÌNH là một thành viên tv { ct: 1, lct: loại công trình, loai: "cong_trinh" | "tuong_cong" (cột khắc),
+//     hp = máu còn, toiDa = số câu × máu mỗi câu, mc = máu mỗi câu, def = thủ công trình, xa = 1; trụ có cong + nhip, công trình thường nhip 0 }.
+//     Đòn vào công trình: max(toiThieu, làm tròn(công × khắc × bùa công − thủ)) (trừ trọn thủ). Phép đòn nhắm người trước; chỉ còn
+//     công trình thì mất làm tròn(tiLe × mc). tran.ct = id công trình BÉ RA LỆNH đánh: chọn địch = cận chiến id nhỏ nhất -> công trình
+//     đó -> id nhỏ nhất (lính không quay sang trụ bên cạnh trước).
+// BƯỚC: TC_D12C4d1 - NGÀY: 03/12/2026 · sửa TC_D12C4d2 03/12/2026
 // ================================================================
 (function (goc) {
   "use strict";
@@ -48,7 +53,8 @@
     const rng = () => { s ^= (s << 13) >>> 0; s >>>= 0; s ^= s >>> 17; s ^= (s << 5) >>> 0; s >>>= 0; return s / 4294967296; };
     const tv = (tran.tv || []).map(u => ({ id: u.id, ben: u.ben, chu: u.chu, loai: u.loai, hp: Math.max(0, Math.floor(so(u.hp, 1))),
       vaoHp: Math.max(0, Math.floor(so(u.hp, 1))), toiDa: Math.max(1, Math.floor(so(u.toiDa, so(u.hp, 1)))), cong: so(u.cong, 0), def: so(u.def, 0),
-      nhip: Math.max(0, Math.floor(so(u.nhip, 0))), xa: u.xa ? 1 : 0, vao: Math.floor(so(u.vao, B0)), roi: u.roi == null ? null : Math.floor(u.roi), tiep: null }))
+      nhip: Math.max(0, Math.floor(so(u.nhip, 0))), xa: u.xa ? 1 : 0, vao: Math.floor(so(u.vao, B0)), roi: u.roi == null ? null : Math.floor(u.roi), tiep: null,
+      ct: u.ct ? 1 : 0, lct: u.lct, mc: Math.max(1, Math.floor(so(u.mc, 1))) }))
       .sort((a, b) => a.id - b.id);
     const sk = (tran.sk || []).map((e, i) => Object.assign({ i }, e, { t: Math.floor(so(e.t, B0)) })).sort((a, b) => a.t - b.t || a.i - b.i);
     const vaoCuoi = tv.reduce((m, u) => Math.max(m, u.vao), B0);
@@ -59,6 +65,8 @@
     const song = (u, t) => u.hp > 0 && u.vao <= t && (u.roi == null || t < u.roi);
     let tNay = B0 - T, iSk = 0, ket = null;
 
+    // TC_D12C4d2: trận đánh công trình: bên a đánh CÔNG TRÌNH BÉ RA LỆNH (tran.ct) ngay sau người cận chiến che trước
+    const chinh = tran.ct != null ? tv.find(u => u.id === -tran.ct && u.ct) || null : null;
     function chonDich(ben, t) {
       let can = null, bat = null;
       for (const u of tv) {
@@ -66,7 +74,7 @@
         if (!u.xa && !can) can = u;
         if (!bat) bat = u;
       }
-      return can || bat;
+      return can || (chinh && chinh.ben !== ben && song(chinh, t) ? chinh : null) || bat;
     }
     function apPhep(e, t, ra) {
       const ben = e.ben === "b" ? "b" : "a";
@@ -77,10 +85,11 @@
       } else if (e.kieu === "hoi_mau") {
         for (const u of tv) if (u.ben === ben && song(u, t)) u.hp = Math.min(u.vaoHp, u.hp + lam(u.toiDa * Math.max(0, so(e.tiLe, 0))));
       } else if (e.kieu === "sat_thuong") {
+        // TC_D12C4d2: nhắm NGƯỜI trước (máu nhiều nhất); chỉ còn công trình thì công trình mất tiLe × máu MỘT câu (mc)
         let d = null;
-        for (const u of tv) if (u.ben !== ben && song(u, t) && (!d || u.hp > d.hp)) d = u;
+        for (const u of tv) if (u.ben !== ben && song(u, t) && (!d || (d.ct && !u.ct) || (d.ct === u.ct && u.hp > d.hp))) d = u;
         if (d) {
-          d.hp = Math.max(0, d.hp - Math.max(1, lam(d.toiDa * Math.max(0, so(e.tiLe, 0)))));
+          d.hp = Math.max(0, d.hp - Math.max(1, lam((d.ct ? d.mc : d.toiDa) * Math.max(0, so(e.tiLe, 0)))));
           if (d.hp <= 0) ra.push({ t, kieu: "het", id: d.id });
         }
       }
@@ -98,7 +107,8 @@
         const trung = rng() < xs(u.ben);
         let st = 0;
         if (trung) {
-          st = Math.max(ch.toiThieu, lam(u.cong * khac(u.loai, d.loai) * hsBua(u.ben, "cong", t) - ch.heSoThu * d.def));
+          // công trình nhận công − TRỌN thủ (dac_ta_quan.md 3.8); đơn vị nhận công − heSoThu × thủ
+          st = Math.max(ch.toiThieu, lam(u.cong * khac(u.loai, d.loai) * hsBua(u.ben, "cong", t) - (d.ct ? 1 : ch.heSoThu) * d.def));
           const ht = hsBua(d.ben, "thu", t);
           if (ht !== 1) st = Math.max(1, lam(st * ht));
           d.hp = Math.max(0, d.hp - st);
@@ -124,7 +134,7 @@
       chayToi,
       hp: id => { const u = tim(id); return u ? u.hp : null; },
       song: id => { const u = tim(id); return !!u && song(u, tNay); },
-      ds: () => tv.map(u => ({ id: u.id, ben: u.ben, chu: u.chu, loai: u.loai, hp: u.hp, toiDa: u.toiDa, song: song(u, tNay), roi: u.roi })),
+      ds: () => tv.map(u => ({ id: u.id, ben: u.ben, chu: u.chu, loai: u.loai, hp: u.hp, toiDa: u.toiDa, song: song(u, tNay), roi: u.roi, ct: u.ct, lct: u.lct })),
       bua: ben => { const r = {}; for (const k of ["cong", "thu"]) { const b = bua[ben] && bua[ben][k]; if (b && tNay < b.den) r[k] = { heSo: b.heSo, con: (b.den - tNay) / 1000 }; } return r; },
       ket: () => ket, t: () => tNay
     };
@@ -143,3 +153,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (tạo file)
+// 03/12/2026 - BƯỚC: TC_D12C4d2 (công trình là thành viên trận: trừ trọn thủ, phép đòn nhắm người trước)

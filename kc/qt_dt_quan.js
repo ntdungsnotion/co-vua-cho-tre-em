@@ -297,6 +297,10 @@ function qqVeNang() {
       [["quan", "danhQuan", "phepToiDa", "heSoCong"], "Phép: tăng công tối đa ×"], [["quan", "danhQuan", "phepToiDa", "heSoThu"], "Phép: tăng thủ tối thiểu ×"],
       [["quan", "danhQuan", "phepToiDa", "giay"], "Phép: tối đa (giây)"], [["quan", "danhQuan", "phepToiDa", "tiLe"], "Phép: hồi / đòn tối đa (tỉ lệ)"],
       [["quan", "danhQuan", "xemGiay"], "Trang hỏi trận mỗi (giây)"]]);
+  // TC_D12C4d2: lính đánh công trình (cùng trận với quân đánh quân; máu công trình = số câu × máu mỗi câu ở thẻ công trình)
+  h += qqTheO("🧱 Lính đánh công trình (Thung Lũng)", "Lính đánh nhà / trụ / rào của bé khác ngoài vòng bảo hộ. Mỗi đòn trúng: công lính × khắc 'công trình' − thủ công trình. Bé tấn công trả lời câu phòng thủ của công trình, đúng thì có phép. Bảng cân bằng: repo_rieng kiem_thu/quan_danh_ct_node.js.",
+    [[["quan", "danhCt", "cachO"], "Lính tấn công: tầm nhìn + (ô, tới mép)"], [["quan", "danhCt", "truNhipGiay"], "Trụ của chủ: giây một phát"],
+      [["quan", "danhCt", "keoTru"], "Trụ gần tự bắn trả (1 = có, 0 = không)"]]);
   Object.keys(Q.mau || {}).forEach(function (m) {
     var M = Q.mau[m];
     h += qqTheO("👥 Quân mẫu: " + (M.ten || m), "Dùng cho máy tự chơi, ▶ Xem thử, mô phỏng. Chỉ ghi số + cấp; chỉ số luôn tính bằng lõi.",
@@ -443,3 +447,4 @@ function qqLuu() {
 // 02/12/2026 - BƯỚC: TC_D12C4b (thẻ ⚔️ Lính đánh quái (quan.danhQuai))
 // 02/12/2026 - BƯỚC: TC_D12C4c (3 ô hệ số lính yếu + thẻ 🪄 Phép giúp quân)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (thẻ 🤺 Quân đánh quân (quan.danhQuan))
+// 03/12/2026 - BƯỚC: TC_D12C4d2 (thẻ 🧱 Lính đánh công trình (quan.danhCt))

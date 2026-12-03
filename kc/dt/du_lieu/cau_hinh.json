@@ -185,6 +185,8 @@
     "danhQuan": { "nhipMs": 100, "toiDaGiay": 300, "xacSuatTrung": 0.07, "vangMat": { "xacSuatTrung": 0.11 },
       "nguoi": { "thu_linh": { "nhipGiay": 1.6, "tam": 1.2 }, "nong_dan": { "nhipGiay": 2, "tam": 1 } },
       "keoO": 4, "cachO": 2, "gacO": 5, "phepToiDa": { "heSoCong": 2, "heSoThu": 0.3, "giay": 20, "tiLe": 0.5 }, "hanPhepGiay": 60, "xemGiay": 2 },
+    "_ghiChuDanhCt": "TC_D12C4d2 (03/12/2026, LUAT_DAU_TRUONG.md luật 1 'QUÂN ĐÁNH CÔNG TRÌNH', dac_ta_cong_trinh.md 0B): LÍNH ĐÁNH CÔNG TRÌNH của bé khác, cùng trận tất định với quân đánh quân (danhQuan). Máu công trình = số câu × máu mỗi câu (giữ luật 0B); mỗi đòn trúng mất max(1, công lính × khắc 'cong_trinh' / 'tuong_cong' − thủ công trình). Bé tấn công chạm ❓ trả lời CÂU PHÒNG THỦ của công trình (người dùng 03/12/2026), đúng thì Thủ lĩnh / hư ảnh tung phép. cachO = lính tấn công cách MÉP công trình không quá tầm nhìn lính + bấy nhiêu ô. truNhipGiay = trụ của chủ bắn lính mỗi bấy nhiêu giây (trúng theo xacSuatTrung của bên chủ, như lính), công = công của trụ. keoTru = 1: trụ của chủ có tầm phủ chỗ đánh tự vào trận chống trả; 0: không.",
+    "danhCt": { "cachO": 2, "truNhipGiay": 2, "keoTru": 1 },
     "doiHinh": { "cach": 1, "hangCung": 2, "rongToiDa": 6,
       "vai": { "bo_binh": "truoc", "xe_pha_cua": "truoc", "cung_binh": "sau", "thay_hoi_mau": "cuoi", "xe_ban_da": "cuoi", "ki_binh": "canh" } },
     "diChuyen": { "cachNhau": 0.6, "choCongGiay": 3, "theoLaiO": 2.5, "chamDupMs": 350 },
