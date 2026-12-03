@@ -1175,14 +1175,20 @@ export async function taoQuaiBanDo(the) {
   let tqh = null;
   const laTq = k => typeof k === "string" && k.startsWith("tq:");
   // phép trong trận quân đánh quân: máy chủ kiểm câu (maLuot) rồi ghi phép vào trận (mọi máy cùng thấy); ở đây chỉ vẽ
+  // kieu: ưu tiên phép có hiệu ứng kiểu đó (TC_D12C4d2: đánh công trình = "sat_thuong" cho hình khớp đòn đánh thẳng); không có thì phép bất kỳ
+  function chonPhepTq(kieu) {
+    const bo = PH.boPhep(the.soTuong, the.mauTuong ? the.mauTuong() : null), loc = kieu ? bo.filter(k => { const h = PH.hieuUng(k); return h && h.kieu === kieu; }) : [];
+    const kn = PH.chon(loc.length ? loc : bo, CHT), hu = PH.hieuUng(kn); return hu ? { kn, hu } : null;
+  }
   function tungPhepTq(k) {
     if (!tqh || !pb || !tqh.con(k.khoa)) return null;
     const tam = tqh.tam(k.khoa); if (!tam) return null;
-    const kn = PH.chon(PH.boPhep(the.soTuong, the.mauTuong ? the.mauTuong() : null), CHT), hu = PH.hieuUng(kn);
+    // TC_D12C4d2: câu phòng thủ của công trình: phép đã chọn trước khi chấm, máy chủ ghi cùng lúc chấm (k.phepChon) -> không gửi lại
+    const pc = k.phepChon || chonPhepTq(), kn = pc && pc.kn, hu = pc && pc.hu;
     if (!hu) return null;
     const ranh = !trongTran && !dangToi && conNghi() <= 0 && lang.donVi.includes(dvTl) && dvTl.mau !== 0;
     const nguoi = PH.nguoiTung({ tl: { x: dvTl.x, z: dvTl.z, ranh }, tam, ch: CHT });
-    tqh.phep(k.khoa, hu, k.maLuot);
+    if (!k.phepChon) tqh.phep(k.khoa, hu, k.maLuot);
     pb.tung({ nguoi, dvTl, tam, kn, hu, huAnhGiay: CHT.huAnhGiay, quai: () => tqh.dich(k.khoa), linh: () => tqh.linh(k.khoa) });
     soPhep++; dsPhep.push({ ma: kn.ma, kieu: hu.kieu, nguoi, tq: true });
     the.baoGoiY("✨ " + kn.ten);
@@ -1191,7 +1197,8 @@ export async function taoQuaiBanDo(the) {
   const bt = coPhep ? taoBangTran({ mayChu, be: the.be, ch: CHT, lop: document.body, khiXong: k => { if (k.dung) { if (laTq(k.khoa)) tungPhepTq(k); else tungPhep(k.khoa); } veNutHoi(); }, khiHien: k => traNhin(k),
     // bảng ở tới hết trận (người dùng 02/12/2026): trận xong thì chuyển sang trận khác của bé đang đánh, không còn thì đóng
     conTran: k => { if (laTq(k)) return !!(tqh && tqh.con(k)); const f = doi.get(k); return !!(f && f.linh.size); },
-    tranKhac: () => { for (const f of doi.values()) if (f.danh && f.linh.size) return f.r.id; return tqh ? tqh.khac() : null; } }) : null;
+    tranKhac: () => { for (const f of doi.values()) if (f.danh && f.linh.size) return f.r.id; return tqh ? tqh.khac() : null; },
+    nguonRieng: k => (laTq(k) && tqh && tqh.nguon ? tqh.nguon(k, chonPhepTq) : null) }) : null; // TC_D12C4d2: câu phòng thủ của công trình
   if (bt) {
     try { pb = taoPhepBanDo({ ctx, diaHinh, nhe: !!ctx.nhe, tuongBd: the.tuongBd || null, tuongBe: the.tuongBe || null, cauHinh, layCamera: () => cam.camera }); }
     catch (e) { console.warn("Chưa dựng được hình phép", e); }
@@ -1357,3 +1364,4 @@ export async function taoQuaiBanDo(the) {
 // 02/12/2026 17:10 - BƯỚC: TC_D12C4b (lính không tới được tầm đánh: thử ô quanh quái, tự đánh thì bỏ + làm tiếp lệnh; lệnh của bé ưu tiên số 1: chỉ báo 🚧)
 // 02/12/2026 - BƯỚC: TC_D12C4c (PHÉP GIÚP QUÂN: nút ❓, bảng câu hỏi, Thủ lĩnh / hư ảnh tung phép, dời camera; nhãn máu số nguyên)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (bảng hỏi đáp + phép dùng chung cho trận quân đánh quân (khoá tq:, datTranQuan), moLinh)
+// 03/12/2026 - BƯỚC: TC_D12C4d2 (lính đánh công trình: bảng lấy câu phòng thủ qua tqh.nguon, phép chọn trước khi chấm (chonPhepTq))

@@ -192,6 +192,16 @@
         return goi("kc_dt_tq_phep", { p_tran: tran, p_ma_luot: maLuot, p_hu: hu ? { kieu: hu.kieu, heSo: hu.heSo, giay: hu.giay, tiLe: hu.tiLe } : null });
       },
       async tqXem() { return goi("kc_dt_tq_xem", {}); },
+      // TC_D12C4d2: LÍNH ĐÁNH CÔNG TRÌNH bé khác (cùng trận tất định; công trình = thành viên id âm)
+      //   tqDanhCt(ds id lính, ct id công trình) -> { ok, tran } | ma bao_ho / xa_qua / khong_danh / dang_tran
+      //   tqCau(tran) -> { ok, cau } câu phòng thủ kế tiếp của công trình (không đáp án; muoi + k để chấm ngay) | ma chua_cau
+      //   tqTl(tran, so, chon, hu) -> { ok, dung, dapAnDung, loiGiai, phep } (máy chủ chấm; đúng -> phép vào bên tấn công)
+      async tqDanhCt(ten, ds, ct) { return goi("kc_dt_tq_danh_ct", { p_ds: (ds || []).filter(Number.isInteger), p_ct: ct }); },
+      async tqCau(ten, tran) { return goi("kc_dt_tq_cau", { p_tran: tran }); },
+      async tqTl(ten, tran, so, chon, hu) {
+        return goi("kc_dt_tq_tl", { p_tran: tran, p_so: so, p_chon: Number.isInteger(chon) ? chon : null,
+          p_hu: hu ? { kieu: hu.kieu, heSo: hu.heSo, giay: hu.giay, tiLe: hu.tiLe } : null });
+      },
       async bangRoiDo() { return goi("kc_dt_doc_roi_do", {}); },
       async nhatDo(ten, id, dv) { return goi("kc_dt_nhat_do", { p_id: id, p_dv: dv }); },
       async catDo(ten, dv) { return goi("kc_dt_cat_do", { p_dv: dv }); }, // TC_D06C5: nông dân cầm đồ về tới Lều / kho
@@ -354,3 +364,4 @@
 // 27/11/2026 - BƯỚC: KC_11D (goiPhanHoi: RPC kc_kn_gui cho hộp kháng nghị 🙋 ở màn ôn)
 // 02/12/2026 - BƯỚC: TC_D12C4b (mauQuan -> kc_dt_mau_quan)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (tqDanh / tqVao / tqRut / tqPhep / tqXem -> kc_dt_tq_*)
+// 03/12/2026 - BƯỚC: TC_D12C4d2 (tqDanhCt / tqCau / tqTl -> kc_dt_tq_danh_ct / _cau / _tl: lính đánh công trình, câu phòng thủ)

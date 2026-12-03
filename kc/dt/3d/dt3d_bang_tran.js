@@ -24,7 +24,9 @@
 // BƯỚC: TC_D12C4c - NGÀY: 02/12/2026 (sửa 22:xx: bảng thay thanh dưới, ở tới hết trận)
 // ================================================================
 
-export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tranKhac }) {
+//   TC_D12C4d2: nguonRieng(khoa) -> null (kho câu chung) | { lay() -> Promise<câu | null>, cham(câu, chon | null) -> Promise<{ dung, dapAnDung, phepChon }> }
+//     = câu PHÒNG THỦ của công trình đang bị lính đánh (máy chủ giữ đáp án, chấm, ghi phép); khiXong trả thêm phepChon.
+export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tranKhac, nguonRieng }) {
   const C = Object.assign({ hanGiay: 15, hoiChieuGiay: 3 }, ch || {});
   const NK = window.KC_DT_NGUON_KHO, CTD = window.KC_DT_CHON_TD;
   const lopBe = () => Math.max(1, Math.min(12, Math.floor(be.lop) || 2));
@@ -74,12 +76,17 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
     oKq.textContent = "…"; oKq.className = "d3BhKq"; oDap.innerHTML = ""; $(".d3BhChu").textContent = ""; $(".d3BhHinh").hidden = true; $(".d3BhNghe").hidden = true;
     thanhGio.style.transform = "scaleX(1)";
     try {
-      await dung();
-      const ds = kho.mon.length ? kho.mon : Object.keys(kho.nguon), mon = ds[Math.floor(Math.random() * ds.length)];
-      const x = await kho.cauTiep(bo, hs, mon);
+      const nr = nguonRieng ? nguonRieng(khoa) : null; // TC_D12C4d2: câu phòng thủ của công trình
+      let x;
+      if (nr) x = { cau: await nr.lay() };
+      else {
+        await dung();
+        const ds = kho.mon.length ? kho.mon : Object.keys(kho.nguon), mon = ds[Math.floor(Math.random() * ds.length)];
+        x = await kho.cauTiep(bo, hs, mon);
+      }
       if (!x || !x.cau) throw new Error("không có câu");
       const t = bayGio();
-      cauNay = { cau: x.cau, tMo: t, han: t + C.hanGiay * 1000, khoa, daChon: null, ket: null };
+      cauNay = { cau: x.cau, tMo: t, han: t + C.hanGiay * 1000, khoa, daChon: null, ket: null, nr };
       soCau++;
       if (!bang.hidden) veCau();
     } catch (e) {
@@ -112,6 +119,7 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
     xong(cn, !!(kq && kq.dung), false, kq);
   }
   function cham(cn, chon) {
+    if (cn.nr) return Promise.resolve(cn.nr.cham(cn.cau, chon)).catch(() => null); // TC_D12C4d2: máy chủ chấm câu phòng thủ
     return kho.cham(cn.cau, chon, Math.max(0, (bayGio() - cn.tMo) / 1000), {}).then(kq => {
       if (kq && !kq.loi && bo) { try { bo.ghiKetQua(hs, cn.cau, !!kq.dung); } catch (e) { /* bản tạm trình độ: bỏ qua */ } }
       return kq;
@@ -128,7 +136,8 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
     oKq.className = "d3BhKq " + (dung ? "dung" : "sai");
     bang.classList.toggle("d3BhXongDung", dung);
     try { const T = window.KC_AM_THANH && window.KC_AM_THANH.tieng; if (T && !hetGio && !bang.hidden) (dung ? T.dung : T.sai)(); } catch (e) { /* thiếu tiếng: vẫn chơi */ }
-    if (khiXong) khiXong({ khoa: cn.khoa, dung, hetGio, maLuot: (cn.cau && cn.cau.maLuot) || null }); // TC_D12C4d1: maLuot cho máy chủ kiểm phép trận quân đánh quân
+    if (khiXong) khiXong({ khoa: cn.khoa, dung, hetGio, maLuot: (cn.cau && cn.cau.maLuot) || null, // TC_D12C4d1: maLuot cho máy chủ kiểm phép trận quân đánh quân
+      phepChon: (kq && kq.phepChon) || null }); // TC_D12C4d2: phép máy chủ đã ghi cùng câu phòng thủ
     cauNay = null; // câu đã xong: kết quả còn trên bảng tới khi câu mới hiện
     ketCu = { dung, hetGio };
   }
@@ -190,3 +199,4 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
 }
 // 02/12/2026 - BƯỚC: TC_D12C4c (tạo file); 22:xx (người dùng thử: bảng thay thanh dưới, ở tới hết trận, ✕ thoát; câu mới tự hiện)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (khiXong trả maLuot (máy chủ kiểm câu trước khi nhận phép))
+// 03/12/2026 - BƯỚC: TC_D12C4d2 (nguonRieng: câu phòng thủ của công trình khi lính đánh công trình; khiXong trả phepChon)

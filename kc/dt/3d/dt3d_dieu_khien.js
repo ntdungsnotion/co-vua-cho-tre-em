@@ -110,6 +110,7 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     // TC_D12C4a: ĐANG CHỌN QUÂN: chạm công trình đã xong của mình = gác; chạm nguồn / đất = đi (đội hình)
     if (ui.quan && ui.quan.co()) {
       const ctQ = ui.chamCongTrinh ? ui.chamCongTrinh(tia) : null;
+      if (ctQ && !ctQ.cuaMinh && ui.chamCtBan && ui.chamCtBan(ctQ)) return; // TC_D12C4d2: công trình bé khác = lệnh Đánh
       if (ctQ && ui.quan.chamCt(ctQ)) return;
       const nQ = taiNguyen.chon(tia);
       if (nQ && (!ui.thayNguon || ui.thayNguon(nQ))) { ui.quan.chamDat({ x: nQ.o.x, y: nQ.o.y }); return; }
@@ -235,3 +236,4 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
 // 02/12/2026 - BƯỚC: TC_D12C4a (ui.quan = dt3d_chon_quan.js: chạm lính -> chọn quân; đang chọn quân: chạm đất / nguồn = đi theo đội hình,
 //   chạm công trình của mình = gác, chạm Thủ lĩnh = theo; bỏ chọn tất cả bỏ cả quân)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (đang chọn lính + chạm người bé khác = lệnh Đánh (ui.chamBan))
+// 03/12/2026 - BƯỚC: TC_D12C4d2 (đang chọn lính + chạm công trình bé khác = lệnh Đánh (ui.chamCtBan))

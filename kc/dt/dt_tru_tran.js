@@ -54,7 +54,10 @@
   // TC_D06C7b (người dùng 08/11/2026, dac_ta_pha_thanh.md 3.1 + 7.2): máu công trình = soCau x mauMoiCau; mỗi câu bé đúng công trình
   // mất max(1, CÔNG người đánh - thủ công trình). CÔNG người đánh: tru.congThuLinh / tru.congNongDan theo chủng loại.
   const congNguoi = (CH, cl, laDan) => { const b = (laDan ? CH.tru.congNongDan : CH.tru.congThuLinh) || {}; return b[cl] || b.nhan || 20; };
-  const beDanhCt = (CH, so, cl, laDan) => Math.max(1, congNguoi(CH, cl, laDan) - (so.thu || 0));
+  // TC_D12C4d2 (người dùng 03/12/2026, kiểu Warcraft: máu mỗi câu 100): Thủ lĩnh / nông dân đánh công trình mạnh gấp tru.heSoPhaCt (5)
+  // -> Thủ lĩnh 20 × 5 = 100 = đúng một câu phá một hàng rào như khi máu mỗi câu còn 20. SQL: kc_dt_be_danh
+  const heSoPha = CH => { const h = (CH.tru || {}).heSoPhaCt; return typeof h === "number" && h > 0 ? h : 1; };
+  const beDanhCt = (CH, so, cl, laDan) => Math.max(1, Math.floor(congNguoi(CH, cl, laDan) * heSoPha(CH) + 0.5) - (so.thu || 0));
 
   // TC_D06C7b: công trình THƯỜNG bị bé khác đánh (congTrinh.<loai>.danh; trụ không tính: trụ dùng khối tru); Lều không có danh
   const laDanh = (CH, loai) => !!(CH.congTrinh && CH.congTrinh[loai] && CH.congTrinh[loai].danh && !CH.congTrinh[loai].tru);
@@ -203,3 +206,4 @@
 // 08/11/2026 16:xx - BƯỚC: TC_D06C7e (ganCauMua: câu bé tự chọn; giaSua / giaySua: sửa bằng tài nguyên, nông dân sửa; mucChay: cháy nhỏ / to)
 // 09/11/2026 - BƯỚC: TC_D06E (doiCau: bé đổi từng câu bằng thư viện câu hỏi)
 // 12/11/2026 - BƯỚC: KC_06B3 (duDoan: trang trận trụ / công trình chấm ngay trên máy)
+// 03/12/2026 - BƯỚC: TC_D12C4d2 (beDanhCt × tru.heSoPhaCt: máu mỗi câu 100, Thủ lĩnh đánh công trình 100)

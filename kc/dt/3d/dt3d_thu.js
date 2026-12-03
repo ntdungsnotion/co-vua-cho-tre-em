@@ -236,6 +236,7 @@ if (VUNG) {
     if (chonQuan && quaiBd && vung.mayChu.tqXem && window.KC_DT_QUAN_DANH_QUAN) {
       quanDq = taoQuanDanhQuan({ ctx, lang, vung, mayChu: vung.mayChu, ten: be.ten || "khach", cauHinh, baoGoiY, quaiBd, am: amChon, quanDs: () => chonQuan.ds() });
       if (quanDq) uiDk.chamBan = h => quanDq.chamBan(h);
+      if (quanDq) uiDk.chamCtBan = ct => quanDq.chamCtBan(ct); // TC_D12C4d2: đang chọn lính + chạm công trình bé khác = lệnh Đánh
     }
   } catch (e) { console.warn("Chưa dựng được phần quân đánh quân", e); }
   // KC_06F1: tin chưa đọc của bé (câu bị trả lại đã được thay câu khác ở công trình); không chặn việc vào làng
