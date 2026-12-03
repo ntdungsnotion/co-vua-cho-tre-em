@@ -1175,7 +1175,11 @@ export async function taoQuaiBanDo(the) {
   let tqh = null;
   const laTq = k => typeof k === "string" && k.startsWith("tq:");
   // phép trong trận quân đánh quân: máy chủ kiểm câu (maLuot) rồi ghi phép vào trận (mọi máy cùng thấy); ở đây chỉ vẽ
-  function chonPhepTq() { const kn = PH.chon(PH.boPhep(the.soTuong, the.mauTuong ? the.mauTuong() : null), CHT), hu = PH.hieuUng(kn); return hu ? { kn, hu } : null; }
+  // kieu: ưu tiên phép có hiệu ứng kiểu đó (TC_D12C4d2: đánh công trình = "sat_thuong" cho hình khớp đòn đánh thẳng); không có thì phép bất kỳ
+  function chonPhepTq(kieu) {
+    const bo = PH.boPhep(the.soTuong, the.mauTuong ? the.mauTuong() : null), loc = kieu ? bo.filter(k => { const h = PH.hieuUng(k); return h && h.kieu === kieu; }) : [];
+    const kn = PH.chon(loc.length ? loc : bo, CHT), hu = PH.hieuUng(kn); return hu ? { kn, hu } : null;
+  }
   function tungPhepTq(k) {
     if (!tqh || !pb || !tqh.con(k.khoa)) return null;
     const tam = tqh.tam(k.khoa); if (!tam) return null;

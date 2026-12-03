@@ -297,14 +297,15 @@ export function taoQuanDanhQuan(o) {
       lan(0);
     },
     // TC_D12C4d2: lính của bé đang đánh CÔNG TRÌNH bé khác (bên a) và công trình có câu phòng thủ -> bảng hỏi đúng câu đó;
-    // máy chủ chấm (kc_dt_tq_tl), đúng thì ghi luôn phép đã chọn trước (chonPhep). Không có câu -> null (kho câu chung như C4d1).
+    // máy chủ chấm (kc_dt_tq_tl), đúng thì máy chủ ghi đòn THẲNG vào công trình (dap_ct: hư ảnh 75 % / Thủ lĩnh có mặt 100 % đòn Thủ lĩnh);
+    // trang chỉ diễn hình phép kiểu đòn đánh (chonPhep("sat_thuong")). Không có câu -> null (kho câu chung như C4d1).
     nguon: (k, chonPhep) => {
       const T = tuKhoa(k);
       if (!T || T.rec.ct == null || T.ben !== "a" || !T.rec.coCau || !mayChu.tqCau) return null;
       return {
         lay: () => Promise.resolve(mayChu.tqCau(ten, T.rec.id)).then(kq => (kq && kq.ok && kq.cau ? kq.cau : null)),
         cham: (cau, chon) => {
-          const pc = chon == null ? null : chonPhep();
+          const pc = chon == null ? null : chonPhep("sat_thuong");
           return Promise.resolve(mayChu.tqTl(ten, T.rec.id, cau.so, chon, pc && pc.hu)).then(kq => {
             if (!kq || !kq.ok) return null;
             if (kq.tran) nhan(kq.tran);

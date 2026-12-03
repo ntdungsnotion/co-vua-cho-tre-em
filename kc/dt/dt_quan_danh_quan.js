@@ -39,11 +39,15 @@
   // gộp số cân bằng từ cauHinh.quan (máy bé, máy chủ giả)
   function chuanCh(quan) {
     quan = quan || {};
-    const d = quan.danhQuan || {}, st = quan.satThuong || {};
+    const d = quan.danhQuan || {}, st = quan.satThuong || {}, dc = quan.danhCt || {};
     return {
       nhipMs: Math.max(20, Math.floor(so(d.nhipMs, 100))), toiDaGiay: so(d.toiDaGiay, 300),
       xacSuatTrung: so(d.xacSuatTrung, 0.07), vangMat: { xacSuatTrung: so((d.vangMat || {}).xacSuatTrung, 0.4) },
-      khac: quan.khac || {}, heSoThu: so(st.heSoThu, 0.5), toiThieu: so(st.toiThieu, 1)
+      khac: quan.khac || {}, heSoThu: so(st.heSoThu, 0.5), toiThieu: so(st.toiThieu, 1),
+      // TC_D12C4d2 (người dùng 03/12/2026): đánh CÔNG TRÌNH: không đánh trượt (xacSuatTrung), công lính × heSoCong (mọi công trình khắc lính),
+      // trừ loại trong khongGiam (xe công thành: đã tăng ở bảng khắc)
+      ct: { heSoCong: so(dc.heSoCong, 1), xacSuatTrung: typeof dc.xacSuatTrung === "number" ? dc.xacSuatTrung : null,
+        khongGiam: Array.isArray(dc.khongGiam) ? dc.khongGiam : ["xe_pha_cua", "xe_ban_da"] }
     };
   }
 
@@ -54,7 +58,7 @@
     const tv = (tran.tv || []).map(u => ({ id: u.id, ben: u.ben, chu: u.chu, loai: u.loai, hp: Math.max(0, Math.floor(so(u.hp, 1))),
       vaoHp: Math.max(0, Math.floor(so(u.hp, 1))), toiDa: Math.max(1, Math.floor(so(u.toiDa, so(u.hp, 1)))), cong: so(u.cong, 0), def: so(u.def, 0),
       nhip: Math.max(0, Math.floor(so(u.nhip, 0))), xa: u.xa ? 1 : 0, vao: Math.floor(so(u.vao, B0)), roi: u.roi == null ? null : Math.floor(u.roi), tiep: null,
-      ct: u.ct ? 1 : 0, lct: u.lct, mc: Math.max(1, Math.floor(so(u.mc, 1))) }))
+      ct: u.ct ? 1 : 0, lct: u.lct, mc: Math.max(1, Math.floor(so(u.mc, 1))), tl: typeof u.tl === "number" ? u.tl : null }))
       .sort((a, b) => a.id - b.id);
     const sk = (tran.sk || []).map((e, i) => Object.assign({ i }, e, { t: Math.floor(so(e.t, B0)) })).sort((a, b) => a.t - b.t || a.i - b.i);
     const vaoCuoi = tv.reduce((m, u) => Math.max(m, u.vao), B0);
@@ -84,6 +88,11 @@
         bua[ben][k] = { heSo: cu ? (k === "cong" ? Math.max(cu.heSo, hs) : Math.min(cu.heSo, hs)) : hs, den: cu ? Math.max(cu.den, den) : den };
       } else if (e.kieu === "hoi_mau") {
         for (const u of tv) if (u.ben === ben && song(u, t)) u.hp = Math.min(u.vaoHp, u.hp + lam(u.toiDa * Math.max(0, so(e.tiLe, 0))));
+      } else if (e.kieu === "dap_ct") {
+        // TC_D12C4d2: bé trả lời đúng câu phòng thủ -> Thủ lĩnh / hư ảnh đánh THẲNG công trình (st máy chủ tính: × đòn Thủ lĩnh)
+        let d = chinh && chinh.ben !== ben && song(chinh, t) ? chinh : null;
+        if (!d) for (const u of tv) if (u.ct && u.ben !== ben && song(u, t)) { d = u; break; }
+        if (d) { d.hp = Math.max(0, d.hp - Math.max(1, lam(so(e.st, 0)))); if (d.hp <= 0) ra.push({ t, kieu: "het", id: d.id }); }
       } else if (e.kieu === "sat_thuong") {
         // TC_D12C4d2: nhắm NGƯỜI trước (máu nhiều nhất); chỉ còn công trình thì công trình mất tiLe × máu MỘT câu (mc)
         let d = null;
@@ -104,11 +113,14 @@
         const d = chonDich(u.ben, t);
         if (!d) continue;
         u.tiep = t + u.nhip;
-        const trung = rng() < xs(u.ben);
+        // TC_D12C4d2: trụ bắn theo tỉ lệ đúng của trụ (tl); đánh công trình không trượt (ch.ct.xacSuatTrung, null = như đánh người)
+        const pTrung = u.ct && u.tl != null ? u.tl : d.ct && ch.ct && ch.ct.xacSuatTrung != null ? ch.ct.xacSuatTrung : xs(u.ben);
+        const trung = rng() < pTrung;
         let st = 0;
         if (trung) {
-          // công trình nhận công − TRỌN thủ (dac_ta_quan.md 3.8); đơn vị nhận công − heSoThu × thủ
-          st = Math.max(ch.toiThieu, lam(u.cong * khac(u.loai, d.loai) * hsBua(u.ben, "cong", t) - (d.ct ? 1 : ch.heSoThu) * d.def));
+          // công trình nhận công × heSoCong − TRỌN thủ (dac_ta_quan.md 3.8); đơn vị nhận công − heSoThu × thủ
+          const hc = d.ct && ch.ct && ch.ct.khongGiam.indexOf(u.loai) < 0 ? ch.ct.heSoCong : 1;
+          st = Math.max(ch.toiThieu, lam(u.cong * khac(u.loai, d.loai) * hc * hsBua(u.ben, "cong", t) - (d.ct ? 1 : ch.heSoThu) * d.def));
           const ht = hsBua(d.ben, "thu", t);
           if (ht !== 1) st = Math.max(1, lam(st * ht));
           d.hp = Math.max(0, d.hp - st);

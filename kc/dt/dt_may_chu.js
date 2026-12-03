@@ -527,7 +527,7 @@
         const s = TT.soCt(CH, c), tru = TT.laTru(CH, c.loai), DC = QC.danhCt || {};
         return { id: -c.id, ben, chu: c.chu, loai: c.loai === "tuong" || c.loai === "cong" ? "tuong_cong" : "cong_trinh", lct: c.loai, ct: 1,
           hp: Math.min(c.mau == null ? s.mauToiDa : c.mau, s.mauToiDa), toiDa: s.mauToiDa, mc: s.mauMoiCau, cong: tru ? (s.cong || 0) : 0, def: s.thu || 0,
-          nhip: tru ? Math.floor((DC.truNhipGiay == null ? 2 : DC.truNhipGiay) * 1000 + 0.5) : 0, xa: 1, vao: bay, roi: null };
+          nhip: tru ? Math.floor((DC.truNhipGiay == null ? 2 : DC.truNhipGiay) * 1000 + 0.5) : 0, xa: 1, vao: bay, roi: null, tl: tru ? s.tiLe : null };
       }
       const dangCt = id => ds().find(t => !t.ket && t.tv.some(e => e.id === -id && e.roi == null)) || null;
       function ghiMau(t, hp, bay, chi) {
@@ -721,12 +721,14 @@
           const c = bay - t.cauMo > (han + tre) * 1000 ? null : (Number.isInteger(chon) ? chon : null);
           const ok = c != null && dung.indexOf(c) >= 0;
           t.cauSo++; t.cauMo = null;
+          // đúng -> Thủ lĩnh (có mặt: cách chỗ đánh ≤ banKinhHienDien, không nghỉ) / hư ảnh đánh THẲNG công trình (= SQL kc_dt_tq_tl)
           let e = null;
-          const K = ["tang_cong", "tang_thu", "hoi_mau", "sat_thuong"], M = DQ.phepToiDa || {}, so = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
-          if (ok && hu && K.indexOf(hu.kieu) >= 0) {
-            e = { t: bay, ben: "a", kieu: hu.kieu, ct: t.cauSo,
-              heSo: hu.kieu === "tang_cong" ? Math.min(Math.max(so(hu.heSo, 1), 1), so(M.heSoCong, 2)) : hu.kieu === "tang_thu" ? Math.min(Math.max(so(hu.heSo, 1), so(M.heSoThu, 0.3)), 1) : 1,
-              giay: Math.min(Math.max(so(hu.giay, 0), 0), so(M.giay, 20)), tiLe: Math.min(Math.max(so(hu.tiLe, 0), 0), so(M.tiLe, 0.5)) };
+          if (ok) {
+            const c = tt.congTrinh.find(x => x.id === t.ct), DC = QC.danhCt || {}, be = tt.be[ten] || {};
+            const tl = tlCua(ten), p = tl && viTri(tl), R = ((QC.hoTro || {}).banKinhHienDien || 8);
+            const coMat = !!(p && Math.hypot(p.x - t.x, p.z - t.z) <= R && (be.nghiDen || 0) <= bay);
+            const st = c && TT ? Math.max(1, Math.floor(TT.beDanhCt(CH, TT.soCt(CH, c), be.chungLoai || "nhan", false) * (coMat ? (DC.phepThuLinh == null ? 1 : DC.phepThuLinh) : (DC.phepHuAnh == null ? 0.75 : DC.phepHuAnh)) + 0.5)) : 1;
+            e = { t: bay, ben: "a", kieu: "dap_ct", st, coMat, ct: t.cauSo };
             t.sk = t.sk.concat([e]);
           }
           luu();

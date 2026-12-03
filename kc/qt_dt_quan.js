@@ -300,7 +300,10 @@ function qqVeNang() {
   // TC_D12C4d2: lính đánh công trình (cùng trận với quân đánh quân; máu công trình = số câu × máu mỗi câu ở thẻ công trình)
   h += qqTheO("🧱 Lính đánh công trình (Thung Lũng)", "Lính đánh nhà / trụ / rào của bé khác ngoài vòng bảo hộ. Mỗi đòn trúng: công lính × khắc 'công trình' − thủ công trình. Bé tấn công trả lời câu phòng thủ của công trình, đúng thì có phép. Bảng cân bằng: repo_rieng kiem_thu/quan_danh_ct_node.js.",
     [[["quan", "danhCt", "cachO"], "Lính tấn công: tầm nhìn + (ô, tới mép)"], [["quan", "danhCt", "truNhipGiay"], "Trụ của chủ: giây một phát"],
-      [["quan", "danhCt", "keoTru"], "Trụ gần tự bắn trả (1 = có, 0 = không)"]]);
+      [["quan", "danhCt", "keoTru"], "Trụ gần tự bắn trả (1 = có, 0 = không)"],
+      [["quan", "danhCt", "xacSuatTrung"], "Lính đánh công trình: trúng (0-1, 1 = không trượt)"], [["quan", "danhCt", "heSoCong"], "Lính đánh công trình: công × (thêm, ngoài bảng khắc)"],
+      [["quan", "danhCt", "phepHuAnh"], "Trả lời đúng: hư ảnh đánh × đòn Thủ lĩnh"], [["quan", "danhCt", "phepThuLinh"], "Trả lời đúng: Thủ lĩnh có mặt đánh × đòn Thủ lĩnh"],
+      [["tru", "heSoPhaCt"], "Thủ lĩnh / nông dân đánh công trình: công ×"]]);
   Object.keys(Q.mau || {}).forEach(function (m) {
     var M = Q.mau[m];
     h += qqTheO("👥 Quân mẫu: " + (M.ten || m), "Dùng cho máy tự chơi, ▶ Xem thử, mô phỏng. Chỉ ghi số + cấp; chỉ số luôn tính bằng lõi.",
