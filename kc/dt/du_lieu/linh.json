@@ -7,9 +7,10 @@
   "tuiTen": { "xuong": "Spine2", "lech": [-0.12, -0.08, 0], "xoay": [-25, 0, -10], "co": 1 },
   "tienSu": "tripo",
   "_tienSu": "mẫu người cho thời kỳ Đồ đá (khoá trong nguoi). Người dùng CHỌN TRIPO 02/12/2026; bản Meshy đã chuyển ra kho 3D ngoài repo (E:/Filen/3d/linh_tien_su_meshy.glb), không còn trong game",
+  "_nhuom": "TC_D12C4e (03/12/2026): vùng ÁO nhuộm màu phe của chủ (dt3d_mau_phe.js). Mỗi dòng [sắc từ, sắc tới (độ 0-360), sáng từ, sáng tới (0-1), độ đậm tối thiểu (0-1)]: điểm ảnh thuộc một dòng thì đổi sắc sang màu phe, giữ sáng tối. Người tiền sử: da báo (cùng sắc với da người, tách bằng độ sáng). Đời sau: vải xanh lam + chùm lông / áo choàng đỏ",
   "nguoi": {
-    "tripo": { "tep": "linh_tien_su.glb", "ten": "Người tiền sử (Tripo)" },
-    "doi_sau": { "tep": "linh_doi_sau.glb", "ten": "Lính các đời sau (Tripo)" }
+    "tripo": { "tep": "linh_tien_su.glb", "ten": "Người tiền sử (Tripo)", "nhuom": [[27, 42, 0.25, 0.52, 0.45]] },
+    "doi_sau": { "tep": "linh_doi_sau.glb", "ten": "Lính các đời sau (Tripo)", "nhuom": [[195, 250, 0.1, 0.85, 0.12], [355, 360, 0.25, 0.75, 0.45], [0, 14, 0.25, 0.75, 0.45]] }
   },
   "thoiKy": { "do_da": "@tienSu", "do_dong": "doi_sau", "do_sat": "doi_sau", "de_quoc": "doi_sau" },
   "loai": {

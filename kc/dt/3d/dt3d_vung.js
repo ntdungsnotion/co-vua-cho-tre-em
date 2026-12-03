@@ -84,6 +84,7 @@ export async function vaoThungLung(the) {
   const { ctx, cam, lang, banDo, cauHinh, boNv, dk, uiDk, be, $, baoGoiY, themNongDan } = the;
   const CB = cauHinh.banDo, CT = cauHinh.congTrinh, W = banDo.rong, H = banDo.cao;
   const ten = be.ten, tenChuan = String(ten).trim().toLowerCase();
+  const mauPhe = chu => (window.KC_DT_MAU_PHE ? KC_DT_MAU_PHE.mau(cauHinh, chu) : null); // TC_D12C4e: màu phe mỗi bé (dt/dt_mau_phe.js)
   const R = CT.leu.rong, S = CT.leu.sau;
   // TC_D12C3: nhà sinh lính + lính (dt_nha_sinh.js; cấu hình quan.loai.*)
   const NS = window.KC_DT_NHA_SINH;
@@ -326,7 +327,7 @@ export async function vaoThungLung(the) {
     const cs = chiSoLinh(d.loai, d.bienThe);
     Object.assign(dv, { laLinh: true, cuaMinh: true, chu: d.chu, idMayChu: d.id, bienThe: d.bienThe || null, tocRieng: cs ? cs.tocDo : null,
       tocDo: l && l.toc > 0 ? l.toc : cs ? cs.tocDo : null, hpToiDa: cs ? cs.hp : null, mau: Number.isFinite(d.mau) ? d.mau : null,
-      lenhKieu: (l && l.kieu) || null, lenhBia: l && Number.isInteger(l.bia) ? l.bia : null });
+      lenhKieu: (l && l.kieu) || null, lenhBia: l && Number.isInteger(l.bia) ? l.bia : null, mauPhe: mauPhe(d.chu || ten) }); // TC_D12C4e
     if (!p.xong) dv.x = p.x, dv.z = p.z; // đang đi dở: đứng đúng chỗ máy chủ tính (themDonVi đã dời về tâm ô)
     dv.huongMuon = p.huong != null && !p.xong ? p.huong : Math.atan2(cam.camera ? cam.camera.position.x - dv.x : 0, cam.camera ? cam.camera.position.z - dv.z : 1);
     // TC_D12C2: đồ hoạ Đầy đủ = lính người thật (the.linhBan -> dt3d_linh_that.js); Nhẹ / không có hình = chibi KayKit
@@ -388,7 +389,8 @@ export async function vaoThungLung(the) {
   function themBan(d) {
     const laTl = d.loai === "thu_linh", cl = d.chungLoai || "nhan", laLinh = laQuan(d.loai); // TC_D12C3: lính của bạn
     const dv = { laBan: true, laLinh, idBan: d.id, chu: d.chu, vaiTro: d.loai, bienThe: d.bienThe || null, ten: (laTl ? "Thủ lĩnh" : laLinh ? tenLinh(d.loai) : "Nông dân") + " của " + d.chu,
-      x: d.x, z: d.z, huongMuon: 0, duong: [], trangThai: "dung", viec: null, mang: { loai: null, so: 0 }, ranh: false, chay: false };
+      x: d.x, z: d.z, huongMuon: 0, duong: [], trangThai: "dung", viec: null, mang: { loai: null, so: 0 }, ranh: false, chay: false,
+      mauPhe: laTl ? null : mauPhe(d.chu) }; // TC_D12C4e: áo lính / nông dân của bạn màu phe của bạn ấy
     // TC_D05C0b2: Thủ lĩnh bạn = tướng thật của sổ tướng (chế độ Nhẹ: KayKit đúng giới); chưa biết hồ sơ / chưa có file thì CHƯA HIỆN
     const tuong = laTl && the.tuongBan ? hoSoTlBan(d.chu, cl).then(hs => Promise.resolve(the.tuongBan(hs)).then(kq => kq || { hoSo: NV.chuanHoa({ chungLoai: hs.chungLoai, gioi: hs.gioi }) })) : undefined;
     // TC_D12C2: lính của bạn: hình theo thời kỳ của chủ (biết qua kc_dt_thu_linh_vung)
@@ -1350,3 +1352,4 @@ export async function vaoThungLung(the) {
 // 02/12/2026 - BƯỚC: TC_D12C4b (vung.quan.Q + mat(dv) (lính hết máu rời làng, không vẽ lại))
 // 02/12/2026 - BƯỚC: TC_D12C4c (máu lính ở ô xem là số nguyên)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (dv.idBan cho người của bạn; người bạn hết máu trong trận (dv.chet) thì ẩn)
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (gán mauPhe cho lính của mình và người của bạn lúc tạo hình)

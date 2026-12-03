@@ -20,7 +20,7 @@
 var QQ = {
   MAN: "dautruong-quan",
   THE: [{ ma: "loai", ten: "🪖 Loại quân" }, { ma: "heso", ten: "⚖️ Hệ số" }, { ma: "nha", ten: "🏠 Nhà sinh & thầy" },
-    { ma: "nang", ten: "📈 Nâng cấp & mẫu" }, { ma: "thu", ten: "▶ Xem thử" }],
+    { ma: "nang", ten: "📈 Nâng cấp & mẫu" }, { ma: "phe", ten: "🎨 Màu phe" }, { ma: "thu", ten: "▶ Xem thử" }], // TC_D12C4e: 🎨 Màu phe
   COT: [["hp", "❤️ Máu"], ["uyLuc", "⚔️ Uy lực"], ["str", "Sức mạnh"], ["def", "🛡️ Thủ"], ["agi", "💨 Nhanh"], ["tam", "🎯 Tầm"],
     ["tamToiThieu", "Tầm tối thiểu"], ["tocDo", "👟 Tốc"], ["nhipDanh", "⏱ Nhịp"], ["tamNhin", "👁 Tầm nhìn"], ["choO", "🏠 Chỗ ở"],
     ["khauPhan", "🍖/phút"], ["giaySinh", "⏳ Giây sinh"]],
@@ -131,6 +131,7 @@ function qqVe() {
   else if (QQ.the === "heso") html = qqVeHeSo();
   else if (QQ.the === "nha") html = qqVeNha();
   else if (QQ.the === "nang") html = qqVeNang();
+  else if (QQ.the === "phe") html = qqVePhe(); // TC_D12C4e
   else html = qqVeThu();
   qqEl("qqNoiDung").innerHTML = html;
   qqCapNhatThat();
@@ -383,6 +384,68 @@ function qqCapNhatDem() {
   qqEl("qqLuu").disabled = QQ.dangLuu || !QQ.coMayChu;
 }
 
+// ----------------------------------------------------------------
+// TC_D12C4e: 🎨 MÀU PHE: bảng màu (áo lính / nông dân, mái nhà mỗi bé), màu riêng khi hai bé trùng, độ nhuộm mái; thử tên
+// ----------------------------------------------------------------
+function qqPhe() { if (!QQ.ht.phe) QQ.ht.phe = {}; return QQ.ht.phe; } // khối phe ở gốc file cau_hinh (không trong quan)
+function qqRiengChu(r) { return Object.keys(r || {}).map(function (k) { return k + " = " + r[k]; }).join("\n"); }
+function qqVePhe() {
+  var p = qqPhe(), md = QQ.md.phe || {}, dl = (QQ.daLuu && QQ.daLuu.phe) || {}, MP = window.KC_DT_MAU_PHE;
+  var bang = MP ? MP.bang(QQ.ht) : (p.bangMau || []);
+  var bangDl = MP ? MP.bang(QQ.daLuu) : (dl.bangMau || []);
+  var lopO = function (a, b, c) {
+    return "qqO" + (JSON.stringify(a) !== JSON.stringify(b) ? " daSua" : "")
+      + (JSON.stringify(a) !== JSON.stringify(c) ? " chuaLuu" : "");
+  };
+  var html = '<div class="qdThe qqTheRong"><h4>🎨 Màu phe của mỗi bé</h4>'
+    + '<p class="qqGhi">Lính, nông dân (áo) và nhà (mái, vải lều, cờ) của mỗi bé tô một màu. Máy tự gán màu theo tên đăng nhập, mọi máy thấy giống nhau. '
+    + 'Thủ lĩnh giữ áo bé chọn. Hai bé trùng màu thì đặt <em>Màu riêng</em> bên dưới.</p>'
+    + '<div class="qqCacO">' + bang.map(function (m, i) {
+      return '<label class="' + lopO(m, (md.bangMau || [])[i], bangDl[i]) + '"><span class="qqNhan">Màu ' + (i + 1) + '</span>'
+        + '<input type="color" class="qqPhe" data-kieu="mau" data-i="' + i + '" value="' + qqHtml(m) + '" aria-label="Màu phe số ' + (i + 1) + '"></label>';
+    }).join("") + "</div>"
+    + '<div class="qqCacO">' + qqO(["phe", "doMai"], "Độ nhuộm mái (0-1)") + "</div>"
+    + '<label class="' + lopO(p.rieng || {}, md.rieng || {}, dl.rieng || {}) + '" style="margin-top:8px"><span class="qqNhan">Màu riêng (mỗi dòng: tên đăng nhập = số màu 1-' + bang.length + ')</span>'
+    + '<textarea class="qqPhe" data-kieu="rieng" rows="3" style="width:100%;max-width:28em" aria-label="Màu riêng từng bé">' + qqHtml(qqRiengChu(p.rieng)) + "</textarea></label>"
+    + '<div class="qqCacO"><label class="qqO"><span class="qqNhan">Thử tên</span><input type="text" class="qqPhe" data-kieu="thu" id="qqPheThu" placeholder="vd minh" aria-label="Thử tên đăng nhập"></label>'
+    + '<span id="qqPheKq" class="qqGhi"></span></div></div>';
+  return html;
+}
+function qqSuaPhe(o) {
+  var p = qqPhe(), md = QQ.md.phe || {}, dl = (QQ.daLuu && QQ.daLuu.phe) || {}, MP = window.KC_DT_MAU_PHE, k = o.getAttribute("data-kieu");
+  var bangLen = (MP ? MP.bang(QQ.ht) : (p.bangMau || [])).length;
+  var nhan = o.closest(".qqO");
+  if (k === "mau") {
+    var i = +o.getAttribute("data-i");
+    var b = (MP ? MP.bang(QQ.ht) : (p.bangMau || [])).slice(); b[i] = o.value; p.bangMau = b;
+    var bDl = MP ? MP.bang(QQ.daLuu) : (dl.bangMau || []);
+    if (nhan) {
+      nhan.classList.toggle("daSua", o.value !== (md.bangMau || [])[i]);
+      nhan.classList.toggle("chuaLuu", o.value !== bDl[i]);
+    }
+  } else if (k === "rieng") {
+    var r = {}, loi = false;
+    o.value.split(/\n/).forEach(function (dong) {
+      if (!dong.trim()) return;
+      var m = dong.split("="); var ten = (m[0] || "").trim().toLowerCase(), so = Math.floor(Number((m[1] || "").trim()));
+      if (!ten || !(so >= 1 && so <= bangLen)) { loi = true; return; } r[ten] = so;
+    });
+    if (nhan) {
+      nhan.classList.toggle("loi", loi);
+      nhan.classList.toggle("daSua", JSON.stringify(r) !== JSON.stringify(md.rieng || {}));
+      nhan.classList.toggle("chuaLuu", JSON.stringify(r) !== JSON.stringify(dl.rieng || {}));
+    }
+    p.rieng = r;
+  }
+  var t = qqEl("qqPheThu"), kq = qqEl("qqPheKq");
+  if (t && kq && MP) {
+    var ten = t.value.trim();
+    kq.innerHTML = ten ? 'Màu của <strong>' + qqHtml(ten) + '</strong>: số ' + (MP.so(QQ.ht, ten) + 1)
+      + ' <span style="display:inline-block;width:1.2em;height:1.2em;vertical-align:middle;border-radius:4px;background:' + qqHtml(MP.mau(QQ.ht, ten)) + '"></span>' : "";
+  }
+  qqCapNhatDem();
+}
+
 function qqGanSuKien() {
   var noi = qqEl("qqNoiDung");
   qqEl("qqChips").addEventListener("click", function (su) {
@@ -396,6 +459,7 @@ function qqGanSuKien() {
     qqCapNhatThat();
   });
   noi.addEventListener("input", function (su) {
+    if (su.target.matches(".qqPhe")) { qqSuaPhe(su.target); return; } // TC_D12C4e
     var o = su.target; if (!o.matches(".qqNhap")) return;
     var d = JSON.parse(o.getAttribute("data-d")), v;
     if (o.getAttribute("data-mang")) {
@@ -451,3 +515,4 @@ function qqLuu() {
 // 02/12/2026 - BƯỚC: TC_D12C4c (3 ô hệ số lính yếu + thẻ 🪄 Phép giúp quân)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (thẻ 🤺 Quân đánh quân (quan.danhQuan))
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (thẻ 🧱 Lính đánh công trình (quan.danhCt))
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thẻ 🎨 Màu phe (phe.bangMau, phe.doMai, phe.rieng))

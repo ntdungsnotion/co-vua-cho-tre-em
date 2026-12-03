@@ -153,7 +153,9 @@ ctx.moiKhung(dt => lang.capNhat(dt)); // lõi chạy trước, các phần vẽ 
 const moHinh = taoBoMoHinh(ctx, glbLang);
 const cam = taoCamera(ctx, vungVe, banDo);
 const diaHinh = taoDiaHinh(ctx, moHinh, banDo, lang);
-const congTrinhVe = taoCongTrinh(ctx, moHinh, diaHinh, banDo, cam.huong, lang);
+// TC_D12C4e: màu phe mỗi bé (dt/dt_mau_phe.js): chu = null -> chính bé; làng mẫu (không phải game) cũng tô theo tên bé đang xem
+const mauPheCua = chu => (window.KC_DT_MAU_PHE ? KC_DT_MAU_PHE.mau(cauHinh, chu || be.ten || "khach") : null);
+const congTrinhVe = taoCongTrinh(ctx, moHinh, diaHinh, banDo, cam.huong, lang, { mauPhe: mauPheCua, doMai: (cauHinh.phe || {}).doMai });
 let chayBd = null; // TC_D06C7e
 try { if (window.KC_DT_TRU_TRAN) chayBd = taoChay({ ctx, lang, cauHinh, doCao: diaHinh.doCao, hinhCt: id => congTrinhVe.hinhCt(id) }); } catch (e) { console.warn("Chưa dựng được lửa cháy", e); }
 const taiNguyen = taoTaiNguyen(ctx, moHinh, diaHinh, lang);
@@ -177,6 +179,7 @@ let soNongDan = 0;
 function themNongDan(x, z) {
   const i = soNongDan++;
   const dv = lang.themDonVi("nong_dan", x, z, "Nông dân " + (i + 1));
+  dv.mauPhe = mauPheCua(null); // TC_D12C4e: áo nông dân màu phe của bé
   boNv.tao(dv, "nong_dan", NV.hoSoNongDan(lang.chungLoai, i));
   $("d3SoNd").textContent = soNongDan;
   return dv;
@@ -234,7 +237,8 @@ if (VUNG) {
   // TC_D12C4d1: QUÂN ĐÁNH QUÂN: đang chọn lính + chạm người của bé khác = lệnh Đánh; tự vào trận, Gác, Tiến đánh; máy chủ giữ trận
   try {
     if (chonQuan && quaiBd && vung.mayChu.tqXem && window.KC_DT_QUAN_DANH_QUAN) {
-      quanDq = taoQuanDanhQuan({ ctx, lang, vung, mayChu: vung.mayChu, ten: be.ten || "khach", cauHinh, baoGoiY, quaiBd, am: amChon, quanDs: () => chonQuan.ds() });
+      quanDq = taoQuanDanhQuan({ ctx, lang, vung, mayChu: vung.mayChu, ten: be.ten || "khach", cauHinh, baoGoiY, quaiBd, am: amChon, quanDs: () => chonQuan.ds(), diaHinh });
+      if (quanDq && chonQuan.datThanhTran) chonQuan.datThanhTran(() => quanDq.thanh()); // TC_D12C4e: thanh máu người trong trận (địch đỏ)
       if (quanDq) uiDk.chamBan = h => quanDq.chamBan(h);
       if (quanDq) uiDk.chamCtBan = ct => quanDq.chamCtBan(ct); // TC_D12C4d2: đang chọn lính + chạm công trình bé khác = lệnh Đánh
     }
@@ -541,6 +545,11 @@ window.__dt3d = { cauHinh, fps: 0, lenhVe: 0, tamGiac: 0, taiMs: 0, soByte, doHo
     soTuong: boNv.dsHinh.filter(h => h.tuong).length, nhe: NHE }),
   hinhTl: () => hTl, // bài thử đo sải chân (tc_d05c0b2_sai_chan_chrome.mjs)
   moCong: id => { const h = congTrinhVe.hinhCt(id); return h ? (h.mo || 0) : null; }, // TC_D06C7a: độ mở cánh cổng 0..1
+  // TC_D12C4e: màu các lưới nhuộm phe (mái, vải lều, cờ) của một công trình; ảnh áo của một người (idMayChu của mình / idBan của bạn)
+  maiCt: id => { const h = congTrinhVe.hinhCt(id); if (!h || !h.nha) return null; const ds = []; h.nha.traverse(o => { if (o.isMesh && o.userData.phe) ds.push("#" + o.material.color.getHexString()); }); return ds; },
+  aoNguoi: id => { const h = boNv.dsHinh.find(k => k.dv.idMayChu === id || k.dv.idBan === id); if (!h || !h.goc) return null; let m = null;
+    h.goc.traverse(o => { if (!m && o.isMesh && o.material && o.material.map) m = o.material.map; });
+    return { mauPhe: h.dv.mauPhe || null, tuong: !!h.tuong, map: m && m.uuid, canvas: !!(m && m.isCanvasTexture) }; },
   chay: id => (chayBd ? (id == null ? chayBd.so() : chayBd.muc(id)) : null) // TC_D06C7e: mức lửa đang vẽ (0 / 1 nhỏ / 2 to), không id: số công trình đang cháy
 };
 ctx.khiDo(so => {
@@ -589,3 +598,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 02/12/2026 - BƯỚC: TC_D12C4b (quanDs cho phần quái (chạm quái khi đang chọn lính = lệnh Đánh))
 // 02/12/2026 - BƯỚC: TC_D12C4c (đưa sổ tướng + tướng của bé cho quái trên bản đồ (bộ phép, hư ảnh); móc thử __dt3d.cauHinh)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (dựng phần quân đánh quân (dt3d_quan_danh_quan.js), __dt3d.quanDq)
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (màu phe nông dân + nhà, nối thanh() địch đỏ & mũi tên bay, móc maiCt / aoNguoi)

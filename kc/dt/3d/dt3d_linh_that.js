@@ -10,7 +10,8 @@
 //   taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) -> lt = {
 //     cua(loai, thoiKy) -> undefined (Nhẹ / loại không có hình) | { glb, mau, bd } | Promise<{ glb, mau, bd } | null>
 //                          (đối số thứ 4 của boNv.tao; bd = lt để bộ nhân vật gọi bd.tao / bd.tocChan / bd.muc)
-//     tao(glb, mau) -> hình { vo, goc, cao, dien(kieu, khiXong), capNhat(dt), tocChan(kieu) }
+//     tao(glb, mau, mauPhe?) -> hình { vo, goc, cao, dien(kieu, khiXong), capNhat(dt), tocChan(kieu) }
+//                          (TC_D12C4e: mauPhe "#rrggbb" = nhuộm vùng áo theo màu phe của chủ, dt3d_mau_phe.js)
 //     tocChan(kieu), muc() -> { dayDu }, tepCanTai() -> [tên file] (cho tải nền), so }
 //   so = linh.json đã đọc; dongTac = gltf dong_tac_linh.glb; taiTep(tep) -> Promise<gltf>
 // BƯỚC: TC_D12C2 - NGÀY: 01/12/2026
@@ -19,6 +20,7 @@ import * as THREE from "three";
 import { clone as nhanBanXuong } from "../../thu_vien/three/utils/SkeletonUtils.js";
 import { taoBoTuong } from "./dt3d_tuong.js";
 import { ganTuiTen } from "./dt3d_mui_ten.js"; // TC_D12C4b
+import { nhuomVatLieu } from "./dt3d_mau_phe.js"; // TC_D12C4e
 
 // dự phòng khi cau_hinh.json thiếu banDo.linh (Quản trị sửa được): dayDu = số lính chạy hoạt ảnh mỗi khung (điện thoại / máy tính)
 const MAC_DINH = { dayDu: 16, dayDuMayTinh: 40, tocDi: 0.77, tocChay: 1.58, tocNguaDi: 0.55, tocNguaPhi: 2.2 };
@@ -225,12 +227,14 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
   }
 
   // ---- dựng một lính
-  function tao(glb, m) {
+  function tao(glb, m, mauPhe) {
     const l = m.l, bang = {};
     for (const [kieu, clip] of Object.entries(so.bo[l.bo] || {}))
       bang[kieu] = clip === "@cuoi" ? { clip: "Cuoi", lap: true } : clip === "@cuoiDanh" ? { clip: "CuoiDanh", lap: false } : { clip, lap: LAP.has(kieu) };
     const nguoi = boTuong.tao(glb, { bangRieng: bang, theCuoi: m.ngua ? (m.ngua.theCuoi || true) : false, cuoiDanh: l.cuoiDanh }, l.cao || 0.95);
     ctx.canh.remove(nguoi.vo);
+    // TC_D12C4e: nhuộm vùng áo theo màu phe của chủ (sổ linh.json nguoi.<mẫu>.nhuom); chỉ lưới người, không vũ khí / ngựa
+    if (mauPhe && m.nguoi.nhuom) nguoi.goc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material = nhuomVatLieu(o.material, m.nguoi.nhuom, mauPhe); });
     if (m.vk && (m.vk.dung === "cung" || m.vk.huong === "tay_kia")) { // bám hai tay, đặt lại sau mỗi lần tua động tác
       const theoTay = ganHaiTay(nguoi, m.vk);
       if (theoTay) { const cn = nguoi.capNhat; nguoi.capNhat = d => { cn(d); theoTay(); }; }
@@ -282,3 +286,4 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
 // 02/12/2026 08:xx - BƯỚC: TC_D12C2 (rìu nằm trong nắm tay tính từ xương ngón: ganNamTay; kị binh: người bám xương lưng ngựa khi ngựa nhấp nhô)
 // 02/12/2026 08:5x - BƯỚC: TC_D12C2 (rìu: dời trục cán trong file về gốc, tamCan, người dùng báo rìu vẫn xa tay)
 // 02/12/2026 - BƯỚC: TC_D12C4b (túi tên sau lưng (linh.json tuiTen), khiNha lúc nhả dây cung)
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (tao(glb, m, mauPhe): nhuộm áo theo màu phe, linh.json nguoi.*.nhuom)

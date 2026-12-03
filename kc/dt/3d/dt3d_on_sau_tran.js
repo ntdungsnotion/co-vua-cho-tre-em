@@ -22,6 +22,10 @@ export function ganOnSauTran({ mayChu, be, baoGoiY, goc = "" }) {
   if (!mayChu || !mayChu.ttOnTao || !window.KC_TT) return null;
   const moLuc = new Map(); // khung trận -> giờ mở
   let dangOn = false, choHoi = null, hen = 0, hopMoi = null;
+  // TC_D12C4e: bảng câu hỏi giữa trận ở Thung Lũng (lớp d3DangHoi trên body, dt3d_bang_tran.js) đang mở -> KHÔNG mời ôn đè lên:
+  // giữ lượt (choLuot), bảng đóng thì mời. Đang mời mà bảng mở -> đóng lặng lời mời, bảng đóng thì mời lại.
+  let choLuot = null, luotMoi = null;
+  const dangHoi = () => document.body.classList.contains("d3DangHoi");
 
   function sauTran(tuLuc) {
     choHoi = choHoi == null ? tuLuc : Math.min(choHoi, tuLuc);
@@ -52,8 +56,11 @@ export function ganOnSauTran({ mayChu, be, baoGoiY, goc = "" }) {
     if (dangOn) return;
     // một trận khác đang mở (quái lao tới...): đợi trận đóng, lúc đó máy chủ gộp câu vào lượt này
     if (document.querySelector(".d3Tran")) return;
-    dangOn = true;
+    if (dangHoi()) { choLuot = luot; return; } // TC_D12C4e
+    dangOn = true; luotMoi = luot;
     const chon = await moi(luot);
+    luotMoi = null;
+    if (chon === "tat" && dangHoi()) choLuot = luot; // TC_D12C4e: bảng câu hỏi vừa mở -> mời lại khi bảng đóng
     if (chon !== "co") {
       if (chon === "khong") await boLuot(luot, "de_sau");
       dangOn = false;
@@ -76,6 +83,7 @@ export function ganOnSauTran({ mayChu, be, baoGoiY, goc = "" }) {
     } catch (e) { console.warn("Màn ôn lỗi", e); }
     if (kq && kq.dong === "bo") await boLuot(luot, "thoat"); // TC_D34D: ✕ giữa chừng = bỏ lượt, mất thưởng
     dangOn = false;
+    if (!dangHoi() && choLuot) { const l = choLuot; choLuot = null; setTimeout(() => { if (!dangHoi()) moOn(l); else choLuot = l; }, 600); }
     const k = kq && kq.ketQua;
     if (k && baoGoiY) baoGoiY("📚 Ôn xong " + (k.dungGoc || 0) + "/" + (k.soCauGoc || 0) + (k.kc > 0 ? " · 💎 +" + k.kc : ""));
     if (choHoi != null) hoiMayChu(); // có trận kết thúc trong lúc ôn
@@ -89,6 +97,13 @@ export function ganOnSauTran({ mayChu, be, baoGoiY, goc = "" }) {
     }
   });
   mo.observe(document.body, { childList: true });
+  // TC_D12C4e: theo dõi bảng câu hỏi giữa trận (lớp d3DangHoi trên body)
+  let hoiTruoc = dangHoi();
+  new MutationObserver(() => {
+    const h = dangHoi(); if (h === hoiTruoc) return; hoiTruoc = h;
+    if (h) { if (hopMoi) { if (luotMoi) choLuot = luotMoi; hopMoi.tat(); } return; }
+    if (choLuot && !dangOn) { const l = choLuot; choLuot = null; setTimeout(() => { if (!dangHoi()) moOn(l); else choLuot = l; }, 600); }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
   // vào thung lũng: lượt ôn còn chờ hiện lại; không có thì gom câu sai của trận vừa chơi mà chưa kịp ôn (≤ 1 giờ)
   (async () => {
@@ -107,3 +122,4 @@ export function ganOnSauTran({ mayChu, be, baoGoiY, goc = "" }) {
 // 27/11/2026 - BƯỚC: TC_D34D (ôn không bắt buộc: bảng mời Ôn ngay / Để sau, ✕ thoát mất thưởng, mayChu.ttOnBo)
 // 27/11/2026 - BƯỚC: KC_11C (traLoi chuyển hanhVi cho mayChu.ttTraLoi: chống bấm bừa)
 // 27/11/2026 - BƯỚC: KC_11D (goi.rpc = mayChu.goiPhanHoi: hộp 🙋 bé phản hồi lượt ⛔)
+// 03/12/2026 22:01 - BƯỚC: TC_D12C4e (bảng mời ôn không đè bảng câu hỏi giữa trận ở Thung Lũng: chờ bảng đóng rồi mời)
