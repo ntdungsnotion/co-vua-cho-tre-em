@@ -963,6 +963,32 @@
         luu();
         return { ok: true, mat, gio: gio() };
       },
+      // TC_D12C4d3: lính dẫn đầu rời trận còn sống -> chuyển khoá quái sang lính khác của bé (cùng luật SQL kc_dt_quai_chuyen_khoa)
+      async quaiChuyenKhoa(ten, id, tu, sang, mau) {
+        ten = tenChuan(ten);
+        if (!tt.be[ten]) return { ok: false, lyDo: "Con chưa vào thung lũng." };
+        const bay = gio(), pTu = Number(tu), pSang = Number(sang);
+        if (id == null || !Number.isFinite(pTu) || !Number.isFinite(pSang) || pTu === pSang) return { ok: false, ma: "lenh", lyDo: "Lệnh không đúng." };
+        const q = (tt.quai || []).find(k => k.id === id);
+        if (!q || q.chay) return { ok: false, ma: "quai_mat", lyDo: "Quái đã chạy mất rồi." };
+        if (!cungNguoi(q.khoa, ten, pTu)) return { ok: false, ma: "khong_giu", lyDo: "Quái đã đi chỗ khác." };
+        const g = cuaBe(ten).find(d => d.id === pSang && laLinhLoai(d.loai));
+        if (!g) return { ok: false, ma: "khong_phai_nguoi", lyDo: "Đây không phải lính của con." };
+        if ((tt.quai || []).some(k => k !== q && k.khoa && k.khoa.ten === ten && k.khoa.dv === g.id)) {
+          return { ok: false, ma: "dang_giu_khac", lyDo: "Lính này đang giữ quái khác." };
+        }
+        if (mau != null && Number.isFinite(Number(mau))) {
+          const dvTu = cuaBe(ten).find(d => d.id === pTu && laLinhLoai(d.loai));
+          if (dvTu) {
+            const m = Math.max(1, Math.floor(Number(mau)));
+            dvTu.mau = dvTu.mau == null ? m : Math.min(dvTu.mau, m);
+          }
+        }
+        q.khoa.dv = g.id;
+        q.khoa.luc = bay;
+        luu();
+        return { ok: true, quai: banGhiQuai(q), gio: bay };
+      },
       // TC_D12C4d1: QUÂN ĐÁNH QUÂN (như SQL supabase_tc_d12c4d1_quan_danh_quan.sql; lõi tất định dt_quan_danh_quan.js)
       async tqDanh(ten, ds, dich) { return tq.danh(tenChuan(ten), ds, dich); },
       async tqVao(ten, tran, ds) { return tq.vao(tenChuan(ten), tran, ds); },
@@ -1754,3 +1780,4 @@
 // 02/12/2026 - BƯỚC: TC_D12C4b (mauQuan, lính giữ / đánh quái, lệnh tien_danh)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (máy chủ giả: tqDanh / tqVao / tqRut / tqPhep / tqXem (quân đánh quân); lính soi sương theo quan.loai.tamNhin như SQL)
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (máy chủ giả: tqDanhCt / tqCau / tqTl: lính đánh công trình, câu phòng thủ, công trình sụp)
+// 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (máy chủ giả: quaiChuyenKhoa chuyển khoá quái khi lính dẫn đầu rời trận còn sống)

@@ -79,6 +79,7 @@ export function taoNongDan(the) {
   const baoChu = bao.querySelector(".d3Chu"), baoSo = bao.querySelector(".d3BiDanhSo");
   (oChung || document.body).appendChild(bao);
   const biDanh = new Map(); // dv -> { loai, luc }
+  const biDanhKhac = new Map(); // khoa -> { ten, luc } (TC_D12C4d3: trận của lính)
   let dvBao = null, epBiDanh = false; // epBiDanh: kịch bản thử bật giả "nông dân đầu tiên bị quái đánh"
   function hienBao(co) {
     if (bao.hidden === !co) return;
@@ -88,19 +89,26 @@ export function taoNongDan(the) {
   }
   bao.addEventListener("click", e => {
     e.stopPropagation();
-    if (!dvBao || !lang.donVi.includes(dvBao)) { hienBao(false); return; }
-    // TC_D06D6b (người dùng 26/11/2026): chạm ⚠️ mở bảng trận (mỗi người bị đánh: ⚔️ Vào trận / 👀 Tới chỗ); chưa có trận thì như cũ
+    if (!dvBao && !biDanhKhac.size) { hienBao(false); return; }
+    // TC_D06D6b (người dùng 26/11/2026): chạm ⚠️ mở bảng trận (mỗi người / đội bị đánh: ⚔️ Vào trận / 👀 Tới chỗ); chưa có trận thì như cũ
     if (the.moBangTran && the.moBangTran()) return;
-    toiVaChon(dvBao);
-    const loai = (biDanh.get(dvBao) || {}).loai;
-    baoGoiY("👀 " + dvBao.ten + (loai === "tru" ? " đang bị trụ bắn · chạm chỗ xa trụ để dẫn đi trốn, hoặc bấm ⚔️ để đánh trả" : " đang bị quái tấn công · bấm ⚔️ để vào trận giúp"));
+    if (dvBao && lang.donVi.includes(dvBao)) {
+      toiVaChon(dvBao);
+      const loai = (biDanh.get(dvBao) || {}).loai;
+      baoGoiY("👀 " + dvBao.ten + (loai === "tru" ? " đang bị trụ bắn · chạm chỗ xa trụ để dẫn đi trốn, hoặc bấm ⚔️ để đánh trả" : " đang bị quái tấn công · bấm ⚔️ để vào trận giúp"));
+    }
   });
   function veBao() {
-    const ds = [...biDanh.entries()].sort((a, b) => b[1].luc - a[1].luc);
+    const ds = [...biDanh.entries()].map(([dv, v]) => ({ loai: "dan", dv, ten: dv.ten, luc: v.luc }))
+      .concat([...biDanhKhac.entries()].map(([khoa, v]) => ({ loai: "khac", khoa, ten: v.ten, luc: v.luc })))
+      .sort((a, b) => b.luc - a.luc);
     if (!ds.length) { dvBao = null; hienBao(false); return; }
-    dvBao = ds[0][0];
-    const chu = " " + dvBao.ten + " bị tấn công · 👀", so = ds.length > 1 ? String(ds.length) : "";
-    if (baoChu.textContent !== chu) { baoChu.textContent = chu; bao.setAttribute("aria-label", dvBao.ten + " bị tấn công, chạm để xem"); }
+    const dau = ds[0];
+    dvBao = dau.loai === "dan" ? dau.dv : (biDanh.size ? [...biDanh.keys()][0] : null);
+    const chu = dau.loai === "dan" ? " " + dau.ten + " bị tấn công · 👀" : " " + dau.ten + " đang giao chiến · ⚔️";
+    const nhan = dau.loai === "dan" ? dau.ten + " bị tấn công, chạm để xem" : dau.ten + " đang giao chiến, chạm để xem";
+    const so = ds.length > 1 ? String(ds.length) : "";
+    if (baoChu.textContent !== chu) { baoChu.textContent = chu; bao.setAttribute("aria-label", nhan); }
     if (baoSo.textContent !== so) { baoSo.textContent = so; baoSo.hidden = !so; }
     hienBao(true);
   }
@@ -112,8 +120,8 @@ export function taoNongDan(the) {
     const so = nut.querySelector("b");
     if (so.textContent !== String(n)) so.textContent = String(n);
     nut.setAttribute("aria-label", n + " nông dân đang rảnh, bấm để tìm");
-    // bị tấn công
-    const bay = Date.now(), con = new Set();
+    // bị tấn công (nông dân + trận của lính)
+    const bay = Date.now(), con = new Set(), conKhac = new Set();
     for (const dv of ds) {
       const loai = epBiDanh && dv === ds[0] ? "quai" : the.biTanCong ? the.biTanCong(dv) : null;
       if (!loai) continue;
@@ -121,6 +129,15 @@ export function taoNongDan(the) {
       if (!biDanh.has(dv)) biDanh.set(dv, { loai, luc: bay });
     }
     for (const dv of [...biDanh.keys()]) if (!con.has(dv)) biDanh.delete(dv);
+    const dsKhac = the.tranKhac ? (the.tranKhac() || []) : [];
+    for (const t of dsKhac) {
+      if (!t || !t.khoa) continue;
+      conKhac.add(t.khoa);
+      const cu = biDanhKhac.get(t.khoa);
+      if (!cu) biDanhKhac.set(t.khoa, { ten: t.ten, luc: bay });
+      else if (cu.ten !== t.ten) cu.ten = t.ten;
+    }
+    for (const k of [...biDanhKhac.keys()]) if (!conKhac.has(k)) biDanhKhac.delete(k);
     veBao();
   }
   let dem = 0;
@@ -140,3 +157,4 @@ export function taoNongDan(the) {
 // 07/11/2026 - BƯỚC: TC_D06C6 (nút 👑 tìm Thủ lĩnh, nút ✕ bỏ chọn)
 // 25/11/2026 - BƯỚC: TC_D06D4 (nút ⚠️ vào ô chung #d3OChung thay chỗ ⚙️; điện thoại chỉ ⚠️ + số người; móc thử thuBiDanh)
 // 26/11/2026 - BƯỚC: TC_D06D6b (chạm ⚠️ mở bảng trận của quaiBd; báo doiBao để ẩn ⚔️)
+// 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (hiện ⚠️ cho trận của lính qua tranKhac)

@@ -202,19 +202,36 @@ export function taoChonQuan(o) {
     }
     return -1;
   }
-  function taoNhom() {
-    const ds = dsChon(); if (!ds.length) return false;
+  function ganVaoNhom(i, ds) {
+    if (i < 0 || i >= NHOM_TOI_DA || !ds.length) return false;
     const song = new Set(quan.dsHinh().map(h => h.dv.idMayChu));
-    nhom = nhom.map(a => (a || []).filter(x => song.has(x)));
-    let i = nhom.findIndex(a => !a.length);
-    if (i < 0) i = nhom.length;
-    if (i >= NHOM_TOI_DA) { baoGoiY("❌ Đủ " + NHOM_TOI_DA + " nhóm."); return false; }
     const id = ds.map(h => h.dv.idMayChu).filter(x => x != null);
-    nhom = nhom.map(a => a.filter(x => !id.includes(x))); // lính chỉ ở một nhóm
+    if (!id.length) return false;
+    nhom = nhom.map(a => (a || []).filter(x => song.has(x) && !id.includes(x))); // lính chỉ ở một nhóm
+    while (nhom.length <= i) nhom.push([]);
     nhom[i] = id;
     while (nhom.length && !nhom[nhom.length - 1].length) nhom.pop();
     luuNhom(); veO();
     baoGoiY("👥 " + SO[i] + " · " + id.length + " lính.");
+    return true;
+  }
+  function taoNhom() {
+    const ds = dsChon(); if (!ds.length) return false;
+    const song = new Set(quan.dsHinh().map(h => h.dv.idMayChu));
+    const sach = nhom.map(a => (a || []).filter(x => song.has(x)));
+    let i = sach.findIndex(a => !a.length);
+    if (i < 0) i = sach.length;
+    if (i >= NHOM_TOI_DA) { baoGoiY("❌ Đủ " + NHOM_TOI_DA + " nhóm."); return false; }
+    return ganVaoNhom(i, ds);
+  }
+  function datNhom(i) { return ganVaoNhom(i, dsChon()); }
+  function chonDs(dsDv) {
+    if (!Array.isArray(dsDv) || !dsDv.length) return false;
+    const tap = new Set(dsDv);
+    const ds = quan.dsHinh().filter(h => tap.has(h.dv));
+    if (!ds.length) return false;
+    if (o.khiChonQuan) o.khiChonQuan();
+    datChon(ds);
     return true;
   }
   function boNhom() {
@@ -266,10 +283,32 @@ export function taoChonQuan(o) {
     baoGoiY(n ? (td ? "⚔️➜ " + n + " lính · tiến đánh." : "🪖 " + n + " lính · đi.") : "❌ Không tới được.");
     return true;
   }
+  let phimTruoc = { i: -1, t: 0 };
   addEventListener("keydown", e => {
-    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if ((e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && dsChon().length) { datTienDanh(true); baoGoiY("⚔️➜ · bật."); }
-    else if (e.key === "Escape" && tienDanh) datTienDanh(false);
+    if (e.target && (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable)) return;
+    if (document.body.classList.contains("d3DangHoi") || document.querySelector(".d3Tran")) return;
+    if ((e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && dsChon().length) { datTienDanh(true); baoGoiY("⚔️➜ · bật."); return; }
+    if (e.key === "Escape" && tienDanh) { datTienDanh(false); return; }
+    const mKey = /^[1-9]$/.test(e.key) ? Number(e.key) : (/^Digit([1-9])$/.test(e.code || "") ? Number(RegExp.$1) : 0);
+    if (mKey >= 1 && mKey <= NHOM_TOI_DA) {
+      const idx = mKey - 1;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+        if (dsChon().length) { e.preventDefault(); datNhom(idx); }
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        const ok = chonNhom(idx);
+        if (ok) {
+          e.preventDefault();
+          const bay = performance.now();
+          if (phimTruoc.i === idx && bay - phimTruoc.t < DUP_MS) {
+            const ds = dsChon();
+            if (ds.length) { let x = 0, z = 0; for (const h of ds) { x += h.dv.x; z += h.dv.z; } cam.nhinVe(x / ds.length, z / ds.length); }
+            phimTruoc = { i: -1, t: 0 };
+          } else phimTruoc = { i: idx, t: bay };
+        }
+      }
+    }
   });
   function giu() {
     const ds = dsChon(); if (!ds.length) return false;
@@ -350,7 +389,7 @@ export function taoChonQuan(o) {
   ctx.moiKhung(dt => { veVong(); veThanh(dsChon()); theoTiep(dt); if (DH) DH.tranhChen(lang.donVi.filter(d => d.laLinh), dt, DC); });
   setInterval(veO, 300); veO();
   return {
-    co: () => dsChon().length > 0, ds: dsChon, chamLinh, chamDat, chamThuLinh, chamCt, bo, tt, chonNhom, taoNhom, giu, ve,
+    co: () => dsChon().length > 0, ds: dsChon, chamLinh, chamDat, chamThuLinh, chamCt, bo, tt, chonNhom, taoNhom, datNhom, chonDs, giu, ve,
     tienDanh: () => tienDanh, datTienDanh, // TC_D12C4b
     thanhBat: () => thanhBat,
     datThanh(b) { thanhBat = !!b; try { localStorage.setItem(KHOA_THANH, thanhBat ? "1" : "0"); } catch (e) { /* chỉ nhớ trong lượt */ } },
@@ -358,9 +397,10 @@ export function taoChonQuan(o) {
     moc: {
       thanh: () => [...thanh.values()].filter(el => el.isConnected).length, // số thanh đang vẽ trên đầu lính
       thanhDich: () => [...thanh.values()].filter(el => el.isConnected && el.dataset.dich === "1").length, // TC_D12C4e: số thanh đỏ (địch)
-      nhom: () => nhom.map(a => a.slice()), nhieu: () => nhieu, chon: () => dsChon().map(h => h.dv.idMayChu), datNhieu(b) { nhieu = !!b; nutNhieu.setAttribute("aria-pressed", String(nhieu)); } }
+      nhom: () => nhom.map(a => a.slice()), datNhom, nhieu: () => nhieu, chon: () => dsChon().map(h => h.dv.idMayChu), datNhieu(b) { nhieu = !!b; nutNhieu.setAttribute("aria-pressed", String(nhieu)); } }
   };
 }
 // 02/12/2026 - BƯỚC: TC_D12C4a (tạo file)
 // 02/12/2026 - BƯỚC: TC_D12C4b (nút ⚔️➜ Tiến đánh + phím A, dv.lenhLuc / lenhDen cho trận đánh quái)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thanh máu người trong trận quân đánh quân: datThanhTran, địch đỏ data-dich)
+// 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (phím tắt Ctrl + 1..3 gán nhóm / 1..3 chọn nhóm, chonDs)

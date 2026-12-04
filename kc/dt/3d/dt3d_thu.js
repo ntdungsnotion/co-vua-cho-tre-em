@@ -222,6 +222,7 @@ if (VUNG) {
   try {
     nongDanBd = taoNongDan({ ctx, lang, boNv, dk, cam, baoGoiY, chung: document.querySelector(".d3Chung"), truocNut: $("d3VeLang"),
       biTanCong: dv => (quaiBd && quaiBd.biTanCong && quaiBd.biTanCong(dv) ? "quai" : truBd && truBd.biBan && truBd.biBan(dv) ? "tru" : null),
+      tranKhac: () => (quaiBd && quaiBd.dsCanhBao ? quaiBd.dsCanhBao() : []), // TC_D12C4d3: trận của lính hiện ở ⚠️
       moBangTran: () => !!(quaiBd && quaiBd.moBang && quaiBd.moBang()), doiBao: () => { if (quaiBd && quaiBd.veNut) quaiBd.veNut(); } }); // TC_D06D6b
     if (quaiBd && quaiBd.datAnNut) quaiBd.datAnNut(() => !!(nongDanBd && nongDanBd.moc.dangBao())); // TC_D06D6b: có ⚠️ thì ẩn ⚔️
   } catch (e) { console.warn("Chưa dựng được nút nông dân", e); }
@@ -232,12 +233,16 @@ if (VUNG) {
         xem: fn => { if (thanh) thanh.xem(fn); }, dauDich: (x, z) => dk.dauDich(x, z), dvTl: () => dvTl, ttLinh: dv => vung.ttLinh(dv),
         khiChonQuan: () => dk.boChonNguoi() });
       uiDk.quan = chonQuan;
+      if (quaiBd && quaiBd.datChonQuan) quaiBd.datChonQuan(ds => chonQuan.chonDs(ds)); // TC_D12C4d3
     }
   } catch (e) { console.warn("Chưa dựng được phần chọn quân", e); }
   // TC_D12C4d1: QUÂN ĐÁNH QUÂN: đang chọn lính + chạm người của bé khác = lệnh Đánh; tự vào trận, Gác, Tiến đánh; máy chủ giữ trận
   try {
     if (chonQuan && quaiBd && vung.mayChu.tqXem && window.KC_DT_QUAN_DANH_QUAN) {
-      quanDq = taoQuanDanhQuan({ ctx, lang, vung, mayChu: vung.mayChu, ten: be.ten || "khach", cauHinh, baoGoiY, quaiBd, am: amChon, quanDs: () => chonQuan.ds(), diaHinh });
+      quanDq = taoQuanDanhQuan({ ctx, lang, vung, mayChu: vung.mayChu, ten: be.ten || "khach", cauHinh, baoGoiY, quaiBd, am: amChon,
+        quanDs: () => chonQuan.ds(), diaHinh, cam,
+        chonQuanDs: ds => chonQuan && chonQuan.chonDs(ds),
+        chonDv: dv => { const h = boNv.dsHinh.find(k => k.dv === dv); if (h) dk.chon(h); } });
       if (quanDq && chonQuan.datThanhTran) chonQuan.datThanhTran(() => quanDq.thanh()); // TC_D12C4e: thanh máu người trong trận (địch đỏ)
       if (quanDq) uiDk.chamBan = h => quanDq.chamBan(h);
       if (quanDq) uiDk.chamCtBan = ct => quanDq.chamCtBan(ct); // TC_D12C4d2: đang chọn lính + chạm công trình bé khác = lệnh Đánh
@@ -599,3 +604,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 02/12/2026 - BƯỚC: TC_D12C4c (đưa sổ tướng + tướng của bé cho quái trên bản đồ (bộ phép, hư ảnh); móc thử __dt3d.cauHinh)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (dựng phần quân đánh quân (dt3d_quan_danh_quan.js), __dt3d.quanDq)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (màu phe nông dân + nhà, nối thanh() địch đỏ & mũi tên bay, móc maiCt / aoNguoi)
+// 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (nối ⚠️ trận của lính cho nongDanBd / quaiBd / quanDq)

@@ -60,6 +60,7 @@ export function taoQuanDanhQuan(o) {
     for (const e of rec.tv) if (e.chu === tenMinh && !T.lenh.has(e.id)) { const dv = dvMinh(e.id); if (dv) T.lenh.set(e.id, dv.lenhLuc || 0); }
     tran.set(rec.id, T);
     if (T.td.ket()) ketThuc(T);
+    if (o.quaiBd && o.quaiBd.veNut) o.quaiBd.veNut();
     return T;
   }
   function xem() {
@@ -111,6 +112,7 @@ export function taoQuanDanhQuan(o) {
       else { soThua++; baoGoiY("💨 Thua · " + chu); }
     }
     henXem = 0;
+    if (o.quaiBd && o.quaiBd.veNut) o.quaiBd.veNut();
     if (vung.hoiLai) setTimeout(() => vung.hoiLai(), 400); // máy chủ đã ghi máu / xoá người hết máu
   }
 
@@ -299,10 +301,12 @@ export function taoQuanDanhQuan(o) {
         }
       }
     }
+    if (tran.size > 0 && o.quaiBd && o.quaiBd.bangMo && o.quaiBd.bangMo() && o.quaiBd.veNut) o.quaiBd.veNut();
   }
   ctx.moiKhung(moiKhung);
 
   // ---------- hỏi đáp + phép (bảng của dt3d_quai_ban_do.js, khoá "tq:<id>") ----------
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const khoa = T => "tq:" + T.rec.id;
   const tuKhoa = k => tran.get(Number(String(k).slice(3))) || null;
   const minhCon = T => !!(T && !T.xong && T.ben && T.td.ds().some(u => u.ben === T.ben && u.song) && T.td.ds().some(u => u.ben !== T.ben && u.song));
@@ -311,10 +315,56 @@ export function taoQuanDanhQuan(o) {
     for (const u of T.td.ds()) if (u.song && (u.ben === T.ben) === minh) { const p = viTri(u.id); if (p) { x += p.x; z += p.z; n++; } }
     return n ? { x: x / n, z: z / n } : { x: T.rec.x, z: T.rec.z };
   };
+  function tenMinhTran(T) {
+    const ta = T.td.ds().filter(u => u.song && u.ben === T.ben);
+    if (T.rec.ct != null && T.ben === "b") {
+      const c = ctCua(-T.rec.ct) || { loai: (ta.find(u => u.ct) || {}).lct };
+      return "🧱 " + tenCt(c) + (ta.length > 1 ? " +" + (ta.length - 1) : "");
+    }
+    const soLinh = ta.filter(u => !u.ct && u.loai !== "nong_dan" && u.loai !== "thu_linh").length;
+    if (soLinh) return "🪖 " + soLinh + " lính";
+    return ta.length === 1 ? "🛡️ " + tenNguoi(ta[0]) : "🛡️ Đội " + ta.length;
+  }
+  function hangBang(T) {
+    const song = T.td.ds().filter(u => u.song);
+    const ta = song.filter(u => u.ben === T.ben), dich = song.filter(u => u.ben !== T.ben);
+    const hpTa = ta.reduce((s, u) => s + Math.max(0, Math.round(u.hp)), 0);
+    const toiTa = ta.reduce((s, u) => s + Math.max(1, Math.round(u.toiDa || 1)), 0);
+    const hpD = dich.reduce((s, u) => s + Math.max(0, Math.round(u.hp)), 0);
+    const toiD = dich.reduce((s, u) => s + Math.max(1, Math.round(u.toiDa || 1)), 0);
+    const doiTen = T.ben === "a" ? T.rec.benB : T.rec.benA;
+    const ctD = T.rec.ct != null && T.ben === "a" ? (ctCua(-T.rec.ct) || { loai: (dich.find(u => u.ct) || {}).lct }) : null;
+    const tenD = ctD ? "🧱 " + tenCt(ctD) + " · " + doiTen : "⚔️ " + doiTen + (dich.length > 1 ? " (" + dich.length + ")" : "");
+    const tenTa = tenMinhTran(T);
+    return {
+      khoa: khoa(T) + ":" + hpTa + ":" + hpD,
+      html: '<span class="d3BtQuai"><b>' + esc(tenD) + '</b><i>❤️ ' + hpD + "/" + toiD + "</i></span>"
+        + '<span class="d3BtVs">⚔️</span>'
+        + '<span class="d3BtDan"><b>' + esc(tenTa) + '</b><i' + (hpTa / Math.max(1, toiTa) < 0.3 ? ' class="d3Thap"' : "") + '>❤️ ' + hpTa + "/" + toiTa + "</i></span>",
+      nhan: tenTa + " vs " + doiTen,
+      vao: () => {
+        if (!minhCon(T)) return;
+        const a = tamBen(T, true), b = tamBen(T, false);
+        if (o.cam) o.cam.nhinVe((a.x + b.x) / 2, (a.z + b.z) / 2);
+        if (o.quaiBd && o.quaiBd.moHoi) o.quaiBd.moHoi(khoa(T));
+      },
+      xem: () => {
+        if (!minhCon(T)) return;
+        const a = tamBen(T, true);
+        if (o.cam) o.cam.nhinVe(a.x, a.z);
+        const tatCa = T.td.ds().filter(u => u.ben === T.ben && u.song).map(u => dvMinh(u.id)).filter(Boolean);
+        const linh = tatCa.filter(dv => dv.laLinh);
+        if (linh.length && o.chonQuanDs) o.chonQuanDs(linh);
+        else if (tatCa[0] && o.chonDv) o.chonDv(tatCa[0]);
+      }
+    };
+  }
+  if (o.quaiBd && o.quaiBd.themTranNgoai) o.quaiBd.themTranNgoai(() => [...tran.values()].filter(minhCon).map(hangBang));
   if (o.quaiBd && o.quaiBd.datTranQuan) o.quaiBd.datTranQuan({
     con: k => minhCon(tuKhoa(k)),
     khac: () => { for (const T of tran.values()) if (minhCon(T)) return khoa(T); return null; },
     nut: () => [...tran.values()].filter(minhCon).map(T => ({ khoa: khoa(T), tam: tamBen(T, true), dich: tamBen(T, false) })),
+    canhBao: () => [...tran.values()].filter(minhCon).map(T => ({ khoa: khoa(T), ten: tenMinhTran(T) })),
     tam: k => { const T = tuKhoa(k); return T ? tamBen(T, true) : null; },
     dich: k => { const T = tuKhoa(k); return T && minhCon(T) ? tamBen(T, false) : null; },
     linh: k => { const T = tuKhoa(k); return T && minhCon(T) ? T.td.ds().filter(u => u.ben === T.ben && u.song).map(u => dvMinh(u.id)).filter(Boolean) : []; },
@@ -370,3 +420,4 @@ export function taoQuanDanhQuan(o) {
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (lính đánh CÔNG TRÌNH bé khác: chamCtBan -> tqDanhCt, công trình là thành viên id âm (thanh máu, sụp),
 //   lính đứng sát mép móng, bảng hỏi câu phòng thủ (nguon -> tqCau / tqTl))
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (mũi tên bay của cung binh trong trận; thanh() máu người trong trận: địch đỏ / mình xanh)
+// 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (đưa trận quân đánh quân / công trình vào bảng ⚠️ và dsCanhBao)
