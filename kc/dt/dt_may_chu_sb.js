@@ -180,6 +180,11 @@
       async mauQuan(ten, ds, giu) {
         return goi("kc_dt_mau_quan", { p_ds: (ds || []).map(d => ({ dv: d.dv, mau: Math.max(0, Math.round(Number(d.mau) || 0)) })), p_giu: Number.isInteger(giu) ? giu : null });
       },
+      // TC_D12C4d3: linh dan dau roi tran con song -> chuyen khoa quai sang linh khac cung doi (luu mau linh roi)
+      async quaiChuyenKhoa(ten, id, tu, sang, mau) {
+        const m = Number.isFinite(mau) ? Math.max(1, Math.round(mau)) : null;
+        return goi("kc_dt_quai_chuyen_khoa", Object.assign({ p_id: id, p_tu: tu, p_sang: sang }, m != null ? { p_mau: m } : null));
+      },
       // TC_D12C4d1: QUÂN ĐÁNH QUÂN (SQL supabase_tc_d12c4d1_quan_danh_quan.sql): máy chủ giữ trận (bản ghi tran, xem dt_quan_danh_quan.js)
       //   tqDanh(ds id lính, dich id người bé khác) -> { ok, tran } | ma bao_ho / xa_qua / khong_danh / dang_tran
       //   tqVao(tran, ds) (người của bé vào bên mình) / tqRut(tran, ds) (bé ra lệnh khác) -> { ok, tran }
@@ -365,3 +370,4 @@
 // 02/12/2026 - BƯỚC: TC_D12C4b (mauQuan -> kc_dt_mau_quan)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (tqDanh / tqVao / tqRut / tqPhep / tqXem -> kc_dt_tq_*)
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (tqDanhCt / tqCau / tqTl -> kc_dt_tq_danh_ct / _cau / _tl: lính đánh công trình, câu phòng thủ)
+// 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (quaiChuyenKhoa -> kc_dt_quai_chuyen_khoa)
