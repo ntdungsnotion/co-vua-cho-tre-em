@@ -84,7 +84,7 @@ export async function vaoThungLung(the) {
   const { ctx, cam, lang, banDo, cauHinh, boNv, dk, uiDk, be, $, baoGoiY, themNongDan } = the;
   const CB = cauHinh.banDo, CT = cauHinh.congTrinh, W = banDo.rong, H = banDo.cao;
   const ten = be.ten, tenChuan = String(ten).trim().toLowerCase();
-  const mauPhe = chu => (window.KC_DT_MAU_PHE ? KC_DT_MAU_PHE.mau(cauHinh, chu) : null); // TC_D12C4e: màu phe mỗi bé (dt/dt_mau_phe.js)
+  const mauPhe = chu => (the.mauPheCua ? the.mauPheCua(chu) : (window.KC_DT_MAU_PHE ? KC_DT_MAU_PHE.mau(cauHinh, chu) : null)); // TC_D12C4e + TC_D12C4e2
   const R = CT.leu.rong, S = CT.leu.sau;
   // TC_D12C3: nhà sinh lính + lính (dt_nha_sinh.js; cấu hình quan.loai.*)
   const NS = window.KC_DT_NHA_SINH;
@@ -123,7 +123,20 @@ export async function vaoThungLung(the) {
     for (const loai in CT) if (CT[loai] && CT[loai].tru && !vao.congTrinh[loai]) delete CT[loai];
   }
   if (the.mayChu) lang.datMocTheoMayChu(true); // bản đồ chung: cây / mỏ cạn chỉ mọc lại theo máy chủ
-  const quanh = await mayChu.layQuanh(ten);
+  // TC_D12C4e2: màu phe đã chọn trong vùng (đồng bộ lúc vào và mỗi chu kỳ)
+  async function hoiMauPhe() {
+    if (!mayChu.mauPheDs) return null;
+    const kq = await mayChu.mauPheDs(ten).catch(() => null);
+    if (kq && kq.ok && the.capNhatMauPhe) the.capNhatMauPhe(kq.ds);
+    return kq;
+  }
+  async function chonMauPhe(soMau) {
+    if (!mayChu.chonMauPhe) return { ok: false, ma: "mang", lyDo: "Chưa hỗ trợ đổi màu." };
+    const kq = await mayChu.chonMauPhe(ten, soMau).catch(() => ({ ok: false, ma: "mang", lyDo: "Không kết nối được máy chủ." }));
+    if (kq && Array.isArray(kq.ds) && the.capNhatMauPhe) the.capNhatMauPhe(kq.ds);
+    return kq;
+  }
+  const [quanh] = await Promise.all([mayChu.layQuanh(ten), hoiMauPhe()]);
   for (const n of quanh.nguon || []) lang.capNhatNguon(n.ma, n.con);
   for (const k in vao.kho) if (k in lang.kho) lang.kho[k] = vao.kho[k];
 
@@ -498,7 +511,7 @@ export async function vaoThungLung(the) {
     try {
       await guiThuHoach();
       for (const { ct, dv } of [...choBaoXong.values()]) await xongCt(ct, dv, true); // TC_D03A
-      const q = await mayChu.layQuanh(ten);
+      const [q] = await Promise.all([mayChu.layQuanh(ten), hoiMauPhe()]);
       if (q && q.ok) { lienLac = Date.now(); nhanLdMayChu(q.lanhDia); dongBoNguon(q.nguon); dongBoCongTrinh(q.congTrinh); dongBoBan(q.donVi); dongBoMinh(q); for (const f of ngheQuanh) f(q); }
       if (q && q.ok) await tangNongDan(q); // TC_D06C5
     } finally { dangHoi = false; }
@@ -1231,6 +1244,7 @@ export async function vaoThungLung(the) {
 
   return {
     dvTl, hTl, suong, veSuong, mayChu, vao, batDau,
+    mauPhe: { tai: hoiMauPhe, chon: chonMauPhe }, // TC_D12C4e2
     laLanhDia: (x, y) => !!lanhDia.chuO(x, y, null) || laLdMayChu(x, y), // TC_D06A: quái không vào lãnh địa của ai; TC_D06C7a: + lãnh địa máy chủ gửi
     // TC_D06C1: quái chung: kết quả vào vùng + hỏi lại đầu tiên, nghe các lần hỏi lại sau, Thủ lĩnh của bạn (vẽ đánh quái)
     quanhDau: { quai: quanh.quai || vao.quai || [], nghiDen: vao.nghiDen || 0 },
@@ -1301,6 +1315,7 @@ export async function vaoThungLung(the) {
       nhaSinh: () => lang.congTrinh.filter(c => c.cuaMinh !== false && laNhaSinhL(c.loai)).map(c => ({ id: c.id, loai: c.loai, x: c.x, y: c.y, xong: c.xong, hangSinh: c.hangSinh || null, tapHop: c.tapHop || null })),
       bangNs, coTapHop: () => coTapHop.ds(),
       cong: vao.cong, lanDau: vao.lanDau, mayChu,
+      mauPheDs: hoiMauPhe, // TC_D12C4e2
       muc: (x, z) => suong.muc(Math.floor(x), Math.floor(z)), demDaKham: () => suong.demDaKham(),
       soiDat: (x, y) => BD.oXayDuocVung(theXay("leu"), x, y, R, S),
       dangSoi: () => !!cheDo, choDangXem: () => choXem,
@@ -1353,3 +1368,4 @@ export async function vaoThungLung(the) {
 // 02/12/2026 - BƯỚC: TC_D12C4c (máu lính ở ô xem là số nguyên)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (dv.idBan cho người của bạn; người bạn hết máu trong trận (dv.chet) thì ẩn)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (gán mauPhe cho lính của mình và người của bạn lúc tạo hình)
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (đồng bộ màu phe vùng hoiMauPhe / chonMauPhe, dùng mauPheCua / capNhatMauPhe)

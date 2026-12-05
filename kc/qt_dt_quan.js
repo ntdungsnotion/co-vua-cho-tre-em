@@ -398,12 +398,15 @@ function qqVePhe() {
       + (JSON.stringify(a) !== JSON.stringify(c) ? " chuaLuu" : "");
   };
   var html = '<div class="qdThe qqTheRong"><h4>🎨 Màu phe của mỗi bé</h4>'
-    + '<p class="qqGhi">Lính, nông dân (áo) và nhà (mái, vải lều, cờ) của mỗi bé tô một màu. Máy tự gán màu theo tên đăng nhập, mọi máy thấy giống nhau. '
-    + 'Thủ lĩnh giữ áo bé chọn. Hai bé trùng màu thì đặt <em>Màu riêng</em> bên dưới.</p>'
+    + '<p class="qqGhi">Lính, nông dân (áo) và nhà (mái, vải lều, cờ) của mỗi bé tô một màu. Bé tự chọn màu trong ⚙️ Cài đặt (màu đã có người chọn thì người khác không chọn lại được). '
+    + 'Bé chưa chọn thì máy tự gán theo tên đăng nhập, tránh màu đã có người giữ. Thủ lĩnh giữ áo bé chọn.</p>'
     + '<div class="qqCacO">' + bang.map(function (m, i) {
       return '<label class="' + lopO(m, (md.bangMau || [])[i], bangDl[i]) + '"><span class="qqNhan">Màu ' + (i + 1) + '</span>'
         + '<input type="color" class="qqPhe" data-kieu="mau" data-i="' + i + '" value="' + qqHtml(m) + '" aria-label="Màu phe số ' + (i + 1) + '"></label>';
     }).join("") + "</div>"
+    + '<div class="qqPheNut"><button type="button" class="adminNut phu" id="qqPheThem"' + (bang.length >= 24 ? " disabled" : "") + '>➕ Thêm màu</button>'
+    + '<button type="button" class="adminNut phu" id="qqPheBot"' + (bang.length <= 8 ? " disabled" : "") + '>✖ Bớt màu cuối</button>'
+    + '<span class="qqGhi" style="margin:0">' + bang.length + '/24 màu</span></div>'
     + '<div class="qqCacO">' + qqO(["phe", "doMai"], "Độ nhuộm mái (0-1)") + "</div>"
     + '<label class="' + lopO(p.rieng || {}, md.rieng || {}, dl.rieng || {}) + '" style="margin-top:8px"><span class="qqNhan">Màu riêng (mỗi dòng: tên đăng nhập = số màu 1-' + bang.length + ')</span>'
     + '<textarea class="qqPhe" data-kieu="rieng" rows="3" style="width:100%;max-width:28em" aria-label="Màu riêng từng bé">' + qqHtml(qqRiengChu(p.rieng)) + "</textarea></label>"
@@ -484,7 +487,21 @@ function qqGanSuKien() {
     if (id === "qqThuCapA") t.capA = +su.target.value; if (id === "qqThuCapB") t.capB = +su.target.value;
     if (id === "qqThuNs") t.ns = Math.max(50, +su.target.value || 600);
   });
-  noi.addEventListener("click", function (su) { if (su.target.id === "qqThuChay") qqChayThu(); });
+  noi.addEventListener("click", function (su) {
+    if (su.target.id === "qqThuChay") { qqChayThu(); return; }
+    if (su.target.id === "qqPheThem" || su.target.id === "qqPheBot") {
+      var MP = window.KC_DT_MAU_PHE, p = qqPhe(), b = (MP ? MP.bang(QQ.ht) : (p.bangMau || [])).slice();
+      if (su.target.id === "qqPheThem" && b.length < 24) {
+        var THEM = ["#4b9b50", "#c47f2b", "#6f4e37", "#008080", "#b284be", "#ff6b6b", "#4ecdc4", "#ffd166", "#06d6a0", "#118ab2", "#7b2cbf", "#a3c9a8"];
+        var moi = THEM.find(function (c) { return b.indexOf(c) < 0; }) || "#78909c";
+        b.push(moi);
+        p.bangMau = b; qqVe();
+      } else if (su.target.id === "qqPheBot" && b.length > 8) {
+        b.pop();
+        p.bangMau = b; qqVe();
+      }
+    }
+  });
   qqEl("qqBo").addEventListener("click", function () { QQ.ht = qqChep(QQ.daLuu); qqVe(); });
   qqEl("qqLuu").addEventListener("click", qqLuu);
   window.addEventListener("kcDtCauHinhDaLuu", function (su) {
@@ -516,3 +533,4 @@ function qqLuu() {
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (thẻ 🤺 Quân đánh quân (quan.danhQuan))
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (thẻ 🧱 Lính đánh công trình (quan.danhCt))
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thẻ 🎨 Màu phe (phe.bangMau, phe.doMai, phe.rieng))
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (thêm/bớt ô màu trong bảng màu phe)

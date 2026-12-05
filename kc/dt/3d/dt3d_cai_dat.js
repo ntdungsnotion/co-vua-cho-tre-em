@@ -10,17 +10,25 @@
 //            Máy nhớ mọi lựa chọn (localStorage, dt3d_am_thanh.js + dt3d_canh.js đọc); khung trận mở sau đó đọc theo.
 //            Thêm mục mới: thêm một khối vào mảng MUC bên dưới (mỗi khối tự vẽ + tự nối).
 // HÀM KHAI RA:
-//   taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh }) -> { mo(), dong(), dangMo() }
+//   taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac, mauPhe }) -> { mo(), dong(), dangMo() }
 //     nut: nút ⚙️ (DOM); am: bộ tiếng dt3d_am_thanh.js (có thể null: ẩn 2 mục tiếng);
 //     doHoa: "dep" | "nhe" đang dùng; luuDoHoa(chế độ) (dt3d_canh.js);
 //     tmh: bộ toàn màn hình dt3d_toan_man_hinh.js (null / hoTro false: ẩn mục ⛶)
-// BƯỚC: TC_D06D3; TC_D06D7 (mục ⛶ toàn màn hình)
+//     mauPhe: { bang(), tai(), chon(so) } (tùy chọn, TC_D12C4e2: bảng màu quân & công trình)
+// BƯỚC: TC_D06D3; TC_D06D7 (mục ⛶ toàn màn hình); TC_D12C4e2 (bảng màu phe độc quyền)
 // NGÀY: 25/11/2026; 26/11/2026
 // ================================================================
 
 const phanTram = v => Math.round(v * 100);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function laMauSang(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return false;
+  const n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.66;
+}
 
-export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac }) {
+export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac, mauPhe }) {
   const nen = document.createElement("div");
   nen.className = "d3CaiDat"; nen.hidden = true;
   nen.innerHTML = '<div class="d3CaiDatHop d3Khung" role="dialog" aria-modal="true" aria-labelledby="d3CaiDatTen">'
@@ -118,6 +126,55 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac }) {
     ve();
     MUC.push({ k, ve });
   }
+  // TC_D12C4e2: bảng chọn màu quân & công trình (khóa màu người khác trong vùng đã chọn)
+  let dangLuuMau = false, veMau = () => {};
+  if (mauPhe) {
+    const km = document.createElement("section");
+    km.className = "d3CdMuc"; km.dataset.muc = "mau_phe";
+    km.innerHTML = '<div class="d3CdHang"><span class="d3CdTen"><b>🎨 Màu quân &amp; công trình</b><small>Áo lính, nông dân và mái nhà · mỗi tài khoản một màu</small></span></div>'
+      + '<div class="d3CdBangMau" role="radiogroup" aria-label="Chọn màu quân và công trình"></div>'
+      + '<p class="d3CdMauTrang" role="status" aria-live="polite"></p>';
+    const luoi = km.querySelector(".d3CdBangMau"), trang = km.querySelector(".d3CdMauTrang");
+    veMau = (thongBao, laLoi) => {
+      const ds = mauPhe.bang() || [];
+      luoi.innerHTML = ds.map(o => {
+        const sang = laMauSang(o.hex) ? " sang" : "";
+        const daChon = o.daChon ? " daChon" : "";
+        const khoa = o.daChon || dangLuuMau ? " disabled" : "";
+        const chu = o.daChon ? "🔒" : o.cuaToi ? "✓" : "";
+        const nhan = o.daChon ? "Màu " + o.so + ", đã có " + (o.chu || "người khác") + " chọn, không chọn được"
+          : o.cuaToi ? "Màu " + o.so + (o.tuChon ? ", đang dùng" : ", đang dùng tự gán")
+          : "Chọn màu " + o.so;
+        const tieuDe = o.daChon ? "Màu " + o.so + " — đã có " + (o.chu || "người khác") + " chọn" : "Màu " + o.so;
+        return '<button type="button" role="radio" class="d3CdMauO' + sang + daChon + '" data-mau="' + o.so + '"'
+          + ' style="--mau:' + esc(o.hex) + '" aria-checked="' + (o.cuaToi ? "true" : "false") + '"'
+          + ' aria-label="' + esc(nhan) + '" title="' + esc(tieuDe) + '"' + khoa + ">" + chu + "</button>";
+      }).join("");
+      trang.classList.toggle("loi", !!laLoi);
+      if (thongBao) trang.textContent = thongBao;
+      else {
+        const dung = ds.find(o => o.cuaToi);
+        trang.textContent = dung ? ("Đang dùng: Màu " + dung.so + (dung.tuChon ? " (đã giữ)" : " (tự gán · chạm để giữ)")) : "";
+      }
+    };
+    luoi.addEventListener("click", async e => {
+      const b = e.target.closest("[data-mau]");
+      if (!b || b.disabled || dangLuuMau) return;
+      const so = Math.floor(Number(b.dataset.mau));
+      const o = (mauPhe.bang() || []).find(x => x.so === so);
+      if (!o || o.daChon || (o.cuaToi && o.tuChon)) return;
+      dangLuuMau = true;
+      veMau("Đang lưu…");
+      let kq = null;
+      try { kq = await mauPhe.chon(so); } catch (er) { kq = null; }
+      dangLuuMau = false;
+      if (kq && kq.ok) veMau("✓ Đã đổi sang Màu " + so + ".");
+      else if (kq && kq.ma === "mau_da_chon") veMau("🔒 Màu " + so + " đã có " + (kq.chu || "người khác") + " chọn.", true);
+      else veMau("❌ " + ((kq && kq.lyDo) || "Không lưu được, thử lại nhé."), true);
+    });
+    veMau();
+    MUC.push({ k: km, ve: () => veMau() });
+  }
   for (const m of MUC) ruot.appendChild(m.k);
   ruot.appendChild(cl);
   // TC_D12C2: ghi công tác giả hình 3D (giấy phép CC BY bắt buộc), danh sách ở sổ du_lieu/linh.json `ghiCong`
@@ -128,9 +185,8 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac }) {
     const ds = typeof ghiCong === "function" ? ghiCong() || [] : [];
     gc.hidden = !ds.length;
     if (!ds.length) return;
-    const e = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     gc.innerHTML = '<div class="d3CdHang"><span class="d3CdTen"><b>ℹ️ Nguồn hình</b><small>'
-      + ds.map(g => e(g.vat) + ": " + e(g.tacGia) + " (" + e(g.giayPhep) + ")").join(" · ") + "</small></span></div>";
+      + ds.map(g => esc(g.vat) + ": " + esc(g.tacGia) + " (" + esc(g.giayPhep) + ")").join(" · ") + "</small></span></div>";
   };
 
   let truoc = null;
@@ -139,6 +195,9 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac }) {
     veGhiCong();
     truoc = document.activeElement; nen.hidden = false; nut.setAttribute("aria-expanded", "true");
     const dau = nen.querySelector("[data-cd=dong]"); if (dau) dau.focus();
+    if (mauPhe && typeof mauPhe.tai === "function") {
+      Promise.resolve(mauPhe.tai()).then(() => { if (!nen.hidden && !dangLuuMau) veMau(); }).catch(() => {});
+    }
   }
   function dong() {
     if (nen.hidden) return;
@@ -155,3 +214,4 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac }) {
 }
 // 01/12/2026 - BƯỚC: TC_D12C2 (mục ℹ️ Nguồn hình: ghi công tác giả hình 3D, opt.ghiCong)
 // 02/12/2026 - BƯỚC: TC_D12C4a (opt.congTac: mục bật / tắt thêm, vd 🪖 Thanh trên đầu lính)
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (mục 🎨 Màu quân & công trình: chọn màu độc quyền theo vùng)

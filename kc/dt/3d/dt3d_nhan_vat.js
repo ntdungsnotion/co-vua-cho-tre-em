@@ -221,7 +221,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       } else { // KayKit (kq.hoSo: hồ sơ biết muộn, vd giới của bạn): dựng bằng hàm cũ rồi chuyển phần hình vào vỏ này
         const k = taoKayKit(dv, vaiTro, (kq && kq.hoSo) || hoSo); xoa(k);
         k.vo.remove(k.trung); vo.add(k.goc);
-        Object.assign(h, { goc: k.goc, tron: k.tron, dt: k.dt, dongTac: k.dongTac, vuKhi: k.vuKhi, laTuong: false });
+        Object.assign(h, { goc: k.goc, tron: k.tron, dt: k.dt, dongTac: k.dongTac, vuKhi: k.vuKhi, vlRieng: k.vlRieng, mauGoc: k.mauGoc, laTuong: false });
       }
       h.cho = false; trung.layers.enable(0);
     };
@@ -233,8 +233,10 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     const goc = nhanBanXuong(glbNv.scene);
     const laThuLinh = vaiTro === "thu_linh";
     const mauDa = NV.BANG.da[hoSo.mauDa], mauToc = NV.BANG.toc[hoSo.mauToc];
+    const aoMacDinh = hoSo.mauLinh || MAU_NONG_DAN[hoSo.chungLoai];
     // TC_D12C3: lính tạm theo màu loại; TC_D12C4e: lính / nông dân có màu phe của chủ (dv.mauPhe) thì áo màu phe (Thủ lĩnh giữ áo bé chọn)
-    const anh = anhDaDoiMau(mauDa, mauToc, laThuLinh ? NV.BANG.ao[hoSo.mauAo] : dv.mauPhe || hoSo.mauLinh || MAU_NONG_DAN[hoSo.chungLoai]);
+    const anh = anhDaDoiMau(mauDa, mauToc, laThuLinh ? NV.BANG.ao[hoSo.mauAo] : dv.mauPhe || aoMacDinh);
+    const mauGoc = laThuLinh ? null : { da: mauDa, toc: mauToc, aoMacDinh };
     let vlRieng = null, xuongDau = null, xuongNguc = null, xuongTay = null;
     const hien = PHU_KIEN_VAI_TRO[vaiTro] || PHU_KIEN_VAI_TRO.nong_dan, vuKhi = {}; // TC_D12C3: lính (vaiTro = mã loại quân) như nông dân
     goc.traverse(o => {
@@ -260,7 +262,7 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     ctx.canh.add(vo);
     const tron = new THREE.AnimationMixer(goc), dt = {};
     for (const c of [...glbNv.animations, ...clipTran]) dt[c.name] = tron.clipAction(c);
-    const h = { dv, vaiTro, vo, goc, trung, tron, dt, dongTac: null, huong: dv.huongMuon, vuKhi, vuKhiMacDinh: laThuLinh ? null : hoSo.vuKhiLinh !== undefined ? hoSo.vuKhiLinh : "1H_Axe", doMang, monDangHien: null, dien: null };
+    const h = { dv, vaiTro, vo, goc, trung, tron, dt, dongTac: null, huong: dv.huongMuon, vuKhi, vuKhiMacDinh: laThuLinh ? null : hoSo.vuKhiLinh !== undefined ? hoSo.vuKhiLinh : "1H_Axe", doMang, monDangHien: null, dien: null, vlRieng, mauGoc };
     trung.userData.hinh = h;
     datDongTac(h, "Idle");
     dsHinh.push(h);
@@ -421,6 +423,15 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 
   return {
     dsHinh, tao, xoa,
+    doiMauPhe(h, hex) { // TC_D12C4e2: đổi màu áo lính / nông dân đang vẽ (Thủ lĩnh giữ áo bé chọn)
+      if (!h || !h.dv || h.vaiTro === "thu_linh") return;
+      h.dv.mauPhe = hex || null;
+      if (h.tuong && h.tuong.doiMauPhe) { h.tuong.doiMauPhe(hex); return; }
+      if (!h.tuong && h.vlRieng && h.mauGoc) {
+        h.vlRieng.map = anhDaDoiMau(h.mauGoc.da, h.mauGoc.toc, hex || h.mauGoc.aoMacDinh);
+        h.vlRieng.needsUpdate = true;
+      }
+    },
     capNhat(dt) { catKhung(); xepMuc(dt); for (const h of dsHinh) capNhatMot(h, dt); }, // TC_D12C2: cả khi chỉ có lính thật
     reo(h, giay) { h.reo = giay || 2.5; },
     themDongTac(clip) { clipTran = clip; for (const h of dsHinh) if (h.tron) for (const c of clip) if (!h.dt[c.name]) h.dt[c.name] = h.tron.clipAction(c); },
@@ -444,3 +455,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 02/12/2026 - BƯỚC: TC_D12C4b (lính trong trận đánh quái: một nhát mỗi đòn lõi báo (dv.nhatSo); túi tên chibi)
 // 02/12/2026 - BƯỚC: TC_D12C4c (Thủ lĩnh tướng thật diễn "phep" khi dv.phepSo tăng (phép giúp quân))
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (dv.mauPhe: áo chibi lính / nông dân màu phe; lính người thật bd.tao(glb, mau, mauPhe))
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (doiMauPhe đổi màu sống áo lính người thật & chibi / nông dân)

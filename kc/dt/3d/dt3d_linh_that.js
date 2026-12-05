@@ -233,14 +233,22 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
       bang[kieu] = clip === "@cuoi" ? { clip: "Cuoi", lap: true } : clip === "@cuoiDanh" ? { clip: "CuoiDanh", lap: false } : { clip, lap: LAP.has(kieu) };
     const nguoi = boTuong.tao(glb, { bangRieng: bang, theCuoi: m.ngua ? (m.ngua.theCuoi || true) : false, cuoiDanh: l.cuoiDanh }, l.cao || 0.95);
     ctx.canh.remove(nguoi.vo);
-    // TC_D12C4e: nhuộm vùng áo theo màu phe của chủ (sổ linh.json nguoi.<mẫu>.nhuom); chỉ lưới người, không vũ khí / ngựa
-    if (mauPhe && m.nguoi.nhuom) nguoi.goc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material = nhuomVatLieu(o.material, m.nguoi.nhuom, mauPhe); });
+    // TC_D12C4e + TC_D12C4e2: nhuộm vùng áo theo màu phe của chủ (sổ linh.json nguoi.<mẫu>.nhuom); chỉ lưới người, không vũ khí / ngựa; doiMauPhe đổi sống
+    const doiMauPhe = hex => {
+      if (!m.nguoi.nhuom) return;
+      nguoi.goc.traverse(o => {
+        if (!o.isMesh) return;
+        if (!o.userData.vlGocPhe && o.material && o.material.map) o.userData.vlGocPhe = o.material;
+        if (o.userData.vlGocPhe) o.material = hex ? nhuomVatLieu(o.userData.vlGocPhe, m.nguoi.nhuom, hex) : o.userData.vlGocPhe;
+      });
+    };
+    if (m.nguoi.nhuom) doiMauPhe(mauPhe || null);
     if (m.vk && (m.vk.dung === "cung" || m.vk.huong === "tay_kia")) { // bám hai tay, đặt lại sau mỗi lần tua động tác
       const theoTay = ganHaiTay(nguoi, m.vk);
       if (theoTay) { const cn = nguoi.capNhat; nguoi.capNhat = d => { cn(d); theoTay(); }; }
     } else if (m.vk) { const v = dungVuKhi(Object.assign({}, m.vk, { xoay: [0, 0, 0] })); if (v) ganNamTay(nguoi.goc, m.vk.tay === "trai" ? "Left" : "Right", m.vk, v); }
     if (l.tuiTen && so.tuiTen) ganTuiTen(tim(nguoi.goc, so.tuiTen.xuong || "Spine2"), so.tuiTen); // TC_D12C4b: túi tên sau lưng cung binh
-    if (!m.ngua) return Object.assign(nguoi, { tocChan: k => (k === "chay" ? S.tocChay : S.tocDi) * nguoi.cao });
+    if (!m.ngua) return Object.assign(nguoi, { tocChan: k => (k === "chay" ? S.tocChay : S.tocDi) * nguoi.cao, doiMauPhe });
     // kị binh: ngựa + người trên yên
     const vo = new THREE.Group(), ngua = dungNgua(m.ngua);
     vo.add(ngua.goc);
@@ -267,7 +275,8 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
       // đánh: ngựa đứng / đi tiếp, người ngồi đâm thương (CuoiDanh); kiểu khác người ngồi yên
       dien(kieu, khiXong) { ngua.dien(kieu === "chem" ? "dung" : kieu); nguoi.dien(kieu === "chem" ? "chem" : "dung"); if (khiXong) setTimeout(khiXong, 600); },
       capNhat(d) { ngua.capNhat(d); theoLung(); nguoi.capNhat(d); }, doDai: k => nguoi.doDai(k),
-      tocChan: k => (k === "chay" ? S.tocNguaPhi : S.tocNguaDi) * (m.ngua.dai || 1.25)
+      tocChan: k => (k === "chay" ? S.tocNguaPhi : S.tocNguaDi) * (m.ngua.dai || 1.25),
+      doiMauPhe
     };
   }
   const mayTinh = () => !(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
@@ -287,3 +296,4 @@ export function taoLinhThat({ ctx, so, dongTac, taiTep, nhe, cauHinh }) {
 // 02/12/2026 08:5x - BƯỚC: TC_D12C2 (rìu: dời trục cán trong file về gốc, tamCan, người dùng báo rìu vẫn xa tay)
 // 02/12/2026 - BƯỚC: TC_D12C4b (túi tên sau lưng (linh.json tuiTen), khiNha lúc nhả dây cung)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (tao(glb, m, mauPhe): nhuộm áo theo màu phe, linh.json nguoi.*.nhuom)
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (doiMauPhe đổi màu sống lính người thật + kị binh)

@@ -78,7 +78,8 @@
       khong_danh: "Không đánh được công trình này.", // TC_D06C7b
       hong: "Công trình đã sụp rồi.", so: "Số câu không đúng.", khong_hu: "Công trình còn nguyên, không cần sửa.", // TC_D06C7d
       dang_sua: "Nông dân đang sửa, sửa xong rồi làm tiếp nhé.", // TC_D06C7e
-      do_mat: "Đồ đã mất rồi.", khong_cua_ban: "Đây không phải đồ của bạn", con_nong_dan: "Còn nông dân rồi.", khong_cam: "Nông dân không cầm đồ.", chua_co_leu: "Chưa có Lều trại.", kho_day: "Kho đầy rồi.", khong_phai_nguoi: "Chỉ nông dân của con mới làm được." // TC_D06C4
+      do_mat: "Đồ đã mất rồi.", khong_cua_ban: "Đây không phải đồ của bạn", con_nong_dan: "Còn nông dân rồi.", khong_cam: "Nông dân không cầm đồ.", chua_co_leu: "Chưa có Lều trại.", kho_day: "Kho đầy rồi.", khong_phai_nguoi: "Chỉ nông dân của con mới làm được.", // TC_D06C4
+      mau_da_chon: "Màu này đã có bạn khác chọn.", mau_khong_hop_le: "Màu không hợp lệ." // TC_D12C4e2
     };
     // Tên đưa vào câu lý do: loại nguồn (còn cây ở đây), tài nguyên thiếu (gỗ), loại nhà đã đủ (Tháp canh)
     const tenTrongLyDo = kq => (kq.loaiNguon ? tenNguon(kq.loaiNguon)
@@ -131,7 +132,7 @@
         kq && kq.chu ? { chu: kq.chu } : null, kq && Number.isFinite(kq.nghiDen) ? { nghiDen: kq.nghiDen } : null, // TC_D06C1: ai đang đánh, giờ hết nghỉ
         kq && Number.isFinite(kq.con) ? { con: kq.con } : null, // TC_D06C2h: trụ còn chờ bấy nhiêu ms mới bắn
         kq && kq.sua ? { sua: kq.sua } : null, // TC_D06C7e: đang sửa (tiến độ) -> máy bé gửi nông dân tới sửa tiếp
-        kq ? lay(kq, ["toiDa", "thieu", "gia", "giay", "moTu", "cap", "can"]) : null); // TC_D12C3: chi tiết cho bảng nhà sinh
+        kq ? lay(kq, ["toiDa", "thieu", "gia", "giay", "moTu", "cap", "can", "ds"]) : null); // TC_D12C3 + TC_D12C4e2 (ds màu đã chọn khi lỗi mau_da_chon)
       return Object.assign({ ok: true }, kq);
     }
 
@@ -214,6 +215,9 @@
       async doRoiDs() { return goi("kc_dt_do_roi_ds", {}); },
       // TC_D05C0b2: tộc / giới / đời Thủ lĩnh mọi bé cùng vùng (sổ tướng chọn đúng tướng; SQL supabase_tc_d05c0b2_thu_linh_vung.sql)
       async thuLinhVung() { return goi("kc_dt_thu_linh_vung", {}); },
+      // TC_D12C4e2: danh sách & chọn màu phe độc quyền trong vùng (SQL supabase_tc_d12c4e2_chon_mau_phe.sql)
+      async mauPheDs() { return goi("kc_dt_mau_phe_ds", {}); },
+      async chonMauPhe(ten, mau) { return goi("kc_dt_chon_mau_phe", { p_mau: Number.isInteger(mau) ? mau : Math.floor(Number(mau)) }); },
       // TC_D06C5: không còn nông dân -> tặng một người (cần SQL TC_D06C5: repo_rieng SQL/supabase_tc_d06c5_nong_dan_mien_phi.sql)
       async nongDanMienPhi() { return goi("kc_dt_nong_dan_mien_phi", {}); },
       // TC_D06C2g: trụ phòng thủ (luật dt/dt_tru_tran.js; máy chủ giữ đáp án câu của trụ, chấm lượt bé)
@@ -371,3 +375,4 @@
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (tqDanh / tqVao / tqRut / tqPhep / tqXem -> kc_dt_tq_*)
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (tqDanhCt / tqCau / tqTl -> kc_dt_tq_danh_ct / _cau / _tl: lính đánh công trình, câu phòng thủ)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (quaiChuyenKhoa -> kc_dt_quai_chuyen_khoa)
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (mauPheDs -> kc_dt_mau_phe_ds, chonMauPhe -> kc_dt_chon_mau_phe)
