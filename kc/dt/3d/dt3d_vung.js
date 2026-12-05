@@ -414,10 +414,15 @@ export async function vaoThungLung(the) {
     h.vo.visible = false;
     return { d, dv, h };
   }
+  function boDvBan(id) {
+    const b = ban.get(id); if (!b) return false;
+    boNv.xoa(b.h); ban.delete(id); return true;
+  }
   function dongBoBan(ds) {
     const con = new Set();
     for (const d of ds || []) {
       if (d.chu === tenChuan) continue;
+      if (d.loai !== "thu_linh" && Number.isFinite(d.mau) && d.mau <= 0) { boDvBan(d.id); continue; } // TC_D12C4f: lính/nông dân bạn đã 0 máu không hiện lại
       con.add(d.id);
       const b = ban.get(d.id);
       if (!b) ban.set(d.id, themBan(d));
@@ -1251,6 +1256,7 @@ export async function vaoThungLung(the) {
     ngheQuanh: f => ngheQuanh.push(f), hoiLai: () => chuKy(),
     tlBan: chu => { for (const b of ban.values()) if (b.dv.chu === chu && b.dv.vaiTro === "thu_linh") return b; return null; },
     dvBan: id => ban.get(id) || null, // TC_D06C2b: nông dân của bạn đang đánh quái (id máy chủ)
+    boDvBan, // TC_D12C4f: xoá ngay người bạn đã hết máu trong trận (tránh chờ tới lần hoiLai sau)
     dsDvBan: () => [...ban.values()].map(b => b.dv), // TC_D06C7a: người của bạn đi qua cổng của bạn ấy -> cổng mở
     // TC_D05C0b2: hồ sơ Thủ lĩnh (tộc / giới / đời) của bé khác: trận công trình vẽ đúng tướng đối thủ; tải nền tướng các bạn trước
     thuLinhCua: (chu, cl) => hoSoTl(chu, cl),
@@ -1369,3 +1375,4 @@ export async function vaoThungLung(the) {
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (dv.idBan cho người của bạn; người bạn hết máu trong trận (dv.chet) thì ẩn)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (gán mauPhe cho lính của mình và người của bạn lúc tạo hình)
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (đồng bộ màu phe vùng hoiMauPhe / chonMauPhe, dùng mauPheCua / capNhatMauPhe)
+// 05/12/2026 13:49 - BƯỚC: TC_D12C4f (boDvBan + dongBoBan bỏ qua đơn vị bạn đã 0 máu)

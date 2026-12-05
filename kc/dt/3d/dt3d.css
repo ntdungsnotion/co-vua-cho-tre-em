@@ -125,8 +125,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
   .d3Thanh .d3Nut { min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .d3Ranh { animation: none; } }
-/* TC_D06C2b: nông dân đánh quái. Nút ⚔️ góc trên bên phải (cuối thanh trên): bấm vào trận đang diễn ra; nhãn máu trên đầu dân */
-.d3TranNhanh { margin-left: auto; flex: 0 0 auto; font-size: 1.35rem; min-width: 52px; min-height: 48px; background: rgba(150, 22, 30, .92);
+/* TC_D06C2b: nông dân đánh quái. Nút ⚔️ góc trên phải (bên trái ô chung #d3OChung): bấm vào trận đang diễn ra; nhãn máu trên đầu dân */
+.d3TranNhanh { order: 90; margin-left: 0; flex: 0 0 auto; font-size: 1.35rem; min-width: 52px; min-height: 48px; background: rgba(150, 22, 30, .92);
   border-color: #ff6b6b; color: #fff; animation: d3TranNhay .7s ease-in-out infinite alternate; }
 @keyframes d3TranNhay { to { box-shadow: 0 0 0 5px rgba(255, 90, 90, .45); transform: scale(1.06); } }
 .d3MauDan { position: absolute; left: 0; top: 0; pointer-events: none; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .95rem;
@@ -457,7 +457,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
 
 /* KC_06F2: 💡 bóng điện ở thanh trên (dt3d_bong_den.js) + bảng "💡 Tin của con" + bảng "✏️ Câu riêng của con" mở từ một tin.
    Hai bảng dùng khung .d3ThongBao (điện thoại phủ rộng, máy tính hộp giữa 560px), nằm dưới màn soạn câu (#d3SoanCau z 40). */
-.d3BongDen { position: relative; flex: none; font-size: 1.35rem; padding: 4px 10px; margin-left: auto; }
+.d3BongDen { order: 95; position: relative; flex: none; font-size: 1.35rem; padding: 4px 10px; margin-left: 0; }
 .d3BongDen.coTin .d3BdHinh { filter: drop-shadow(0 0 6px rgba(255, 221, 87, .95)); }
 .d3BdSo { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #e23b3b; color: #fff;
   font: 800 .8rem/22px "Baloo 2", sans-serif; text-align: center; box-shadow: 0 0 0 2px #14204a; }
@@ -543,9 +543,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
      đồng thời từ 4 chữ số viết gọn 3,7K / x,xM (dt3d_thu.js, mọi khổ);
      thanh dưới thu còn ~80% (người dùng: "thanh dưới còn tinh chỉnh nhiều, sẽ bàn trong phiên khác, tạm thời giảm kích thước còn khoảng 80%");
      dấu "!" nông dân rảnh, nhãn cấp quái, nhãn máu, chữ nổi nhỏ lại. Máy tính giữ như cũ. */
-.d3OChung { flex: 0 0 auto; display: flex; }
+/* TC_D12C4f (05/12/2026): ô chung #d3OChung (⚙️ Cài đặt / ⚠️ cảnh báo) luôn neo tận cùng bên phải thanh trên (.d3Tren) */
+.d3OChung { order: 99; margin-left: auto; flex: 0 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
+.d3Tren:has(> .d3TranNhanh:not([hidden])) > .d3TranNhanh { margin-left: auto; }
+.d3Tren:has(> .d3TranNhanh:not([hidden])) > .d3BongDen,
+.d3Tren:has(> .d3TranNhanh:not([hidden])) > .d3OChung { margin-left: 0; }
+.d3Tren:has(> .d3BongDen:not([hidden])) > .d3BongDen { margin-left: auto; }
+.d3Tren:has(> .d3BongDen:not([hidden])) > .d3OChung { margin-left: 0; }
+.d3Tren:has(> .d3TranNhanh:not([hidden])):has(> .d3BongDen:not([hidden])) > .d3BongDen { margin-left: 0; }
 .d3OChung:empty { display: none; }
-.d3BiDanhO { position: relative; top: auto; right: auto; z-index: auto; max-width: 360px; min-height: 44px; flex: 0 1 auto; }
+.d3BiDanhO { position: relative; top: auto; right: auto; z-index: auto; max-width: min(360px, 100%); min-width: 0; min-height: 44px; flex: 0 1 auto; }
 .d3BiDanhO { overflow: visible; }
 .d3BiDanhO .d3Chu { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .d3BiDanhSo { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center;
@@ -601,7 +608,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
   .d3Lenh { overflow-x: auto; }
   .d3Lenh.d3Trong { display: flex; }
   .d3Chung { max-width: none; flex-wrap: nowrap; }
-  .d3Kho { flex: 0 1 520px; margin-right: auto; }
+  .d3Kho { flex: 0 1 520px; }
   #d3GoiY { max-width: min(640px, calc(100% - 12px)); }
 }
 /* 26/11/2026 - BƯỚC: TC_D06D4c */
@@ -736,3 +743,4 @@ body.d3DangHoi .d3Duoi, body.d3DangHoi #d3MoDuoi { display: none !important; }
 @media (max-width: 499px) { .d3BhDap.d3BhDai { grid-template-columns: 1fr; } }
 /* 02/12/2026 - BƯỚC: TC_D12C4c */
 /* 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thanh máu địch đỏ data-dich, lính mình gần hết máu cam) */
+/* 05/12/2026 13:45 - BƯỚC: TC_D12C4f (neo ô chung #d3OChung tận cùng bên phải thanh trên) */

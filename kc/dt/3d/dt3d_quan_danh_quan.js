@@ -27,8 +27,9 @@ export function taoQuanDanhQuan(o) {
   const XEM_MS = (D.xemGiay || 2) * 1000, GAC = D.gacO == null ? 5 : D.gacO, BO_QUA_MS = 15000;
   const tran = new Map();   // id -> { rec, td, sig, ben, dich: Map(id -> id), lenh: Map(id dv -> lenhLuc lúc vào), daHet: Set, xong }
   const boQua = new Map();  // id lính của bé -> giờ (ms) hết bỏ qua (vừa rút / vừa bị từ chối)
+  const daChetBan = new Map(); // TC_D12C4f: id người bạn vừa chết -> giờ hết giữ (tránh hoiLai chưa kịp về vẫn vẽ lại)
   const tuChoi = new Map(), dangGui = new Set(); // id người bé khác -> giờ hết thử đánh lại (bị từ chối: bảo hộ / xa)
-  let henXem = 0, dangXem = false, henQuet = 0, soThang = 0, soThua = 0, soLenh = 0;
+  let henXem = 0, dangXem = false, canXemLai = false, henQuet = 0, soThang = 0, soThua = 0, soLenh = 0;
   let dsThanh = []; // TC_D12C4e: [{ h, hp, toiDa, dich }] người đang trong trận (vẽ thanh máu)
   const gio = () => mayChu.gio();
   const sig = r => r.tv.length + "|" + r.tv.map(e => e.roi || 0).join(",") + "|" + r.sk.length + "|" + JSON.stringify(r.ket || null);
@@ -47,6 +48,11 @@ export function taoQuanDanhQuan(o) {
   const trongTranNao = id => { for (const T of tran.values()) if (!T.xong && T.rec.tv.some(e => e.id === id && e.roi == null) && T.td.song(id)) return T; return null; };
 
   // ---------- nhận bản ghi máy chủ ----------
+  function xoaBanChet(u) {
+    if (!u || u.ct || u.chu === tenMinh || u.loai === "thu_linh") return;
+    daChetBan.set(u.id, Date.now() + 15000);
+    if (vung.boDvBan) vung.boDvBan(u.id);
+  }
   function nhan(rec) {
     if (!rec || rec.id == null) return null;
     let T = tran.get(rec.id);
@@ -55,30 +61,46 @@ export function taoQuanDanhQuan(o) {
     const cu = T;
     T = { rec, sig: s, td: DQN.tao(rec, CH), ben: rec.benA === tenMinh ? "a" : rec.benB === tenMinh ? "b" : null, dich: cu ? cu.dich : new Map(),
       lenh: cu ? cu.lenh : new Map(), daHet: cu ? cu.daHet : new Set(), xong: false };
-    T.td.chayToi(gio()); // trận đã chạy tới giờ này: không diễn lại đòn cũ
+    const mocGio = rec.ket && Number.isFinite(rec.ket.t) ? Math.max(gio(), rec.ket.t) : gio();
+    T.td.chayToi(mocGio); // trận đã chạy tới giờ này: không diễn lại đòn cũ (TC_D12C4f: máy chủ đã kết thì chốt luôn tới ket.t)
     for (const u of T.td.ds()) if (u.hp <= 0 && !T.daHet.has(u.id)) het(T, u.id, !cu);
     for (const e of rec.tv) if (e.chu === tenMinh && !T.lenh.has(e.id)) { const dv = dvMinh(e.id); if (dv) T.lenh.set(e.id, dv.lenhLuc || 0); }
     tran.set(rec.id, T);
-    if (T.td.ket()) ketThuc(T);
+    const ket = T.td.ket() || rec.ket || null;
+    if (ket) {
+      if (cu && cu.xong) { T.xong = true; for (const u of T.td.ds()) if (u.hp <= 0) xoaBanChet(u); }
+      else ketThuc(T, rec.ket);
+    }
     if (o.quaiBd && o.quaiBd.veNut) o.quaiBd.veNut();
     return T;
   }
-  function xem() {
+  function xem(sauKet) {
+    if (sauKet) canXemLai = true;
     if (dangXem) return; dangXem = true;
+    const goiLai = canXemLai; canXemLai = false;
     Promise.resolve(mayChu.tqXem(ten)).then(kq => {
       if (!kq || !kq.ok) return;
       const con = new Set();
       for (const r of kq.ds || []) { con.add(r.id); nhan(r); }
       for (const [id, T] of tran) if (!con.has(id)) { if (!T.xong) ketThuc(T); tran.delete(id); }
-    }).catch(() => null).then(() => { dangXem = false; });
+      if (goiLai && vung.hoiLai) vung.hoiLai();
+    }).catch(() => null).then(() => {
+      dangXem = false;
+      if (canXemLai) xem(false);
+    });
   }
 
   // ---------- người hết máu / hết trận ----------
   function het(T, id, im) {
     T.daHet.add(id);
     const e = T.rec.tv.find(x => x.id === id); if (!e) return;
-    if (e.ct) { // TC_D12C4d2: công trình sụp (máy chủ ghi đống gạch khi chốt trận; trang hỏi lại sau ketThuc)
-      const c = ctCua(id); if (c) c.mau = 0;
+    if (e.ct) { // TC_D12C4d2 / TC_D12C4f: công trình sụp -> hiện đống gạch + cập nhật lãnh địa ngay (không đợi hoiLai)
+      const c = ctCua(id);
+      if (c) {
+        c.mau = 0;
+        if (c.hongLuc == null) c.hongLuc = gio();
+        if (vung.hongCt) vung.hongCt(c);
+      }
       if (!im) baoGoiY("🧱 " + tenNguoi(e) + (e.chu === tenMinh ? " của con" : " của " + e.chu) + " · sụp");
       return;
     }
@@ -94,16 +116,18 @@ export function taoQuanDanhQuan(o) {
     } else {
       const b = banCua(id);
       if (b) { b.dv.chet = true; b.dv.danhQuai = null; }
+      xoaBanChet(e); // TC_D12C4f: lính/nông dân bạn hết máu -> xoá ngay khỏi cảnh (trừ Thủ lĩnh có thời gian nghỉ)
     }
   }
-  function ketThuc(T) {
+  function ketThuc(T, ketNgoai) {
     if (T.xong) return; T.xong = true;
+    for (const u of T.td.ds()) if (u.hp <= 0) xoaBanChet(u);
     for (const e of T.rec.tv) {
       const b = banCua(e.id); if (b) b.dv.danhQuai = null;
       const dv = e.chu === tenMinh ? dvMinh(e.id) : null;
       if (dv && dv.trangThai === "danh") lang.thoiDanh(dv);
     }
-    const k = T.td.ket();
+    const k = T.td.ket() || ketNgoai || null;
     if (T.ben && k) {
       const doi = T.ben === "a" ? T.rec.benB : T.rec.benA;
       const c = T.rec.ct != null ? ctCua(-T.rec.ct) : null, chu = c ? tenCt(c) + " của " + (T.ben === "a" ? doi : "con") : "quân của " + doi; // TC_D12C4d2
@@ -113,7 +137,7 @@ export function taoQuanDanhQuan(o) {
     }
     henXem = 0;
     if (o.quaiBd && o.quaiBd.veNut) o.quaiBd.veNut();
-    if (vung.hoiLai) setTimeout(() => vung.hoiLai(), 400); // máy chủ đã ghi máu / xoá người hết máu
+    xem(true); // TC_D12C4f: chốt trận trên máy chủ xong rồi mới hỏi lại vùng
   }
 
   // ---------- lệnh ----------
@@ -249,6 +273,10 @@ export function taoQuanDanhQuan(o) {
   // ---------- mỗi khung ----------
   function moiKhung(dt) {
     const bay = Date.now();
+    for (const [id, han] of daChetBan) {
+      if (bay >= han) daChetBan.delete(id);
+      else if (vung.dvBan && vung.dvBan(id) && vung.boDvBan) vung.boDvBan(id);
+    }
     if (bay >= henXem) { henXem = bay + (tran.size ? XEM_MS : XEM_MS * 2); xem(); }
     if (bay >= henQuet) { henQuet = bay + 500; if (!ctx.chayNen) quet(); }
     const t = gio();
@@ -421,3 +449,4 @@ export function taoQuanDanhQuan(o) {
 //   lính đứng sát mép móng, bảng hỏi câu phòng thủ (nguon -> tqCau / tqTl))
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (mũi tên bay của cung binh trong trận; thanh() máu người trong trận: địch đỏ / mình xanh)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (đưa trận quân đánh quân / công trình vào bảng ⚠️ và dsCanhBao)
+// 05/12/2026 13:49 - BƯỚC: TC_D12C4f (lính bạn hết máu -> boDvBan xoá ngay; công trình hết máu -> sụp + lãnh địa ngay; ket -> chốt xem trước hoiLai; xử lý bản ghi đã có rec.ket)
