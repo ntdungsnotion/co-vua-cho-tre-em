@@ -546,13 +546,29 @@
           tt.donVi = tt.donVi.filter(d => d !== u);
         }
       }
+      function ghiChet(t, hp, bay) {
+        for (const e of t.tv) {
+          const m = hp[e.id]; if (m == null || m > 0) continue;
+          if (e.id < 0) {
+            const c = tt.congTrinh.find(x => x.id === -e.id); if (!c || c.hongLuc) continue;
+            c.mau = 0; sup(c, bay); continue;
+          }
+          const u = tt.donVi.find(d => d.id === e.id); if (!u) continue;
+          if (u.loai === "thu_linh") { u.mau = null; tt.be[u.chu].nghiDen = Math.max(tt.be[u.chu].nghiDen || 0, bay + CH.tru.nghiGiay * 1000); continue; }
+          for (const q of tt.quai || []) if (q.khoa && q.khoa.ten === u.chu && q.khoa.dv === u.id) q.khoa = null;
+          tt.donVi = tt.donVi.filter(d => d !== u);
+        }
+      }
       function chot(t, bay) {
         if (!t || t.ket) return t;
         const r = DQN.tinh(t, chQ, bay);
         t.thuLuc = bay;
-        if (!r.ket) return t;
+        if (!r.ket) { ghiChet(t, r.hp, bay); return t; } // TC_D12C4f: người/công trình về 0 máu giữa trận cũng chốt chết/sập ngay
         ghiMau(t, r.hp, bay); t.ket = r.ket; t.ketLuc = bay;
         return t;
+      }
+      function chotTatCa(bay) {
+        if (DQN) for (const t of ds()) if (!t.ket) chot(t, bay);
       }
       function them(t, ids, ben, bay) {
         let so = 0;
@@ -566,11 +582,13 @@
       const tamNhin = (u, be) => (laLinhLoai(u.loai) && QUAN ? QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: (be || {}).chungLoai, cap: 1, thoiKy: (be || {}).thoiKy }).tamNhin
         : ((CH.quan.loai[u.loai] || {}).tamNhin || CH.banDo.tamNhin.thu_linh || 6));
       return {
+        chotTatCa,
         danh(ten, dsId, dich) {
           const bay = gio(), be = tt.be[ten];
           if (!be) return loi("chua_vao", "Con chưa vào thung lũng.");
           if (!DQN || !Array.isArray(dsId) || !dsId.length || dsId.length > 60) return loi("lenh", "Lệnh không đúng.");
           be.songLuc = Math.max(be.songLuc || 0, bay);
+          chotTatCa(bay); // TC_D12C4f: chốt trận xong trước khi tìm mục tiêu / trận mở
           const d = tt.donVi.find(x => x.id === dich);
           if (!d || d.chu === ten || !(laLinhLoai(d.loai) || d.loai === "thu_linh" || d.loai === "nong_dan")) return loi("khong_danh", "Không đánh được người này.");
           const p = viTri(d), bSong = song(d.chu, bay);
@@ -625,7 +643,13 @@
           const t = chot(ds().find(x => x.id === id), bay);
           if (!t || t.ket) return loi("het_tran", "Trận đã kết thúc.");
           const ids = t.tv.filter(e => e.chu === ten && e.roi == null && (dsId || []).includes(e.id)).map(e => e.id);
-          if (ids.length) { ghiMau(t, DQN.tinh(t, chQ, bay).hp, bay, ids); t.tv = t.tv.map(e => (ids.includes(e.id) ? Object.assign({}, e, { roi: bay }) : e)); luu(); }
+          if (ids.length) {
+            ghiMau(t, DQN.tinh(t, chQ, bay).hp, bay, ids);
+            t.tv = t.tv.map(e => (ids.includes(e.id) ? Object.assign({}, e, { roi: bay }) : e));
+            const hetBen = !t.tv.some(e => e.chu === ten && e.roi == null);
+            chot(t, bay + (hetBen ? (chQ.nhipMs || 100) : 0)); // TC_D12C4f: rút xong chốt trận ngay nếu một bên hết người
+            luu();
+          }
           return { ok: true, tran: json(t), gio: bay };
         },
         phep(ten, id, maLuot, hu) {
@@ -652,6 +676,7 @@
           if (!be) return loi("chua_vao", "Con chưa vào thung lũng.");
           if (!DQN || !Array.isArray(dsId) || !dsId.length || dsId.length > 60) return loi("lenh", "Lệnh không đúng.");
           be.songLuc = Math.max(be.songLuc || 0, bay);
+          chotTatCa(bay); // TC_D12C4f: chốt trận xong trước khi tìm mục tiêu / trận mở
           const c = tt.congTrinh.find(x => x.id === ctId);
           if (!c || c.chu === ten) return loi("khong_danh", "Không đánh được công trình này.");
           const n = ctTv(c, "b", bay);
@@ -737,7 +762,7 @@
         xem(ten) {
           const bay = gio();
           if (!tt.be[ten]) return loi("chua_vao", "Con chưa vào thung lũng.");
-          if (DQN) for (const t of ds()) if (!t.ket && (t.thuLuc || t.batDau) < bay - 3000) chot(t, bay);
+          chotTatCa(bay); // TC_D12C4f: chốt ngay các trận mở (bỏ trễ 3 giây để lính offline về 0 máu biến mất tức thì)
           tt.tranQuan = ds().filter(t => !t.ket || t.ketLuc >= bay - 600000);
           luu();
           return { ok: true, gio: bay, ds: ds().filter(t => !t.ket || t.ketLuc >= bay - 15000).map(json) };
@@ -841,6 +866,7 @@
         const bay = gio();
         songLai(ten, bay);
         quaiBu(bay); // TC_D06C1
+        if (tq && tq.chotTatCa) tq.chotTatCa(bay); // TC_D12C4f: chốt trận quân/công trình trước khi trả vào vùng
         const b = be.baoVang;
         delete be.baoVang;
         luu();
@@ -858,6 +884,7 @@
         tt.be[ten].songLuc = bay;
         for (const k in tt.be) tinhBu(k, bay, false);
         quaiBu(bay); // TC_D06C1
+        if (tq && tq.chotTatCa) tq.chotTatCa(bay); // TC_D12C4f: chốt trận quân/công trình trước khi lọc đơn vị & lưu
         luu();
         const s = suongCua(ten);
         const thay = BD.locDonViThayDuoc(tt.donVi, cungPhe(ten), s, viTri);
@@ -1804,3 +1831,4 @@
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (máy chủ giả: tqDanhCt / tqCau / tqTl: lính đánh công trình, câu phòng thủ, công trình sụp)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (máy chủ giả: quaiChuyenKhoa chuyển khoá quái khi lính dẫn đầu rời trận còn sống)
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (máy chủ giả: mauPheDs / chonMauPhe độc quyền theo vùng)
+// 05/12/2026 13:49 - BƯỚC: TC_D12C4f (máy chủ giả tq: ghiChet giữa trận, chotTatCa, bỏ trễ 3s trong xem, layQuanh + rut + danh + danhCt chốt trận ngay)
