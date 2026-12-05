@@ -67,6 +67,7 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang, opt = 
   const leu = banDo.leu ? taoLeu(banDo.leu.ti) : new THREE.Group();
   if (banDo.leu) {
     leu.position.set(banDo.leu.x, doCao(banDo.leu.x, banDo.leu.z) - 0.05, banDo.leu.z);
+    if (opt.mauPhe) nhuomNhom(leu, opt.mauPhe(null), opt.doMai);
     ctx.canh.add(leu);
   }
 
@@ -469,6 +470,14 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang, opt = 
     return null;
   };
   return { leu, lua, hinhCt: id => dsCt.get(id) || null,
+    capNhatMauPhe(chu) {
+      if (!opt.mauPhe) return;
+      if (banDo.leu && !chu) nhuomNhom(leu, opt.mauPhe(null), opt.doMai);
+      for (const h of dsCt.values()) {
+        const c = h.ct.cuaMinh === false ? h.ct.chu : null;
+        if (!chu || c === chu) nhuomNhom(h.nha, opt.mauPhe(c), opt.doMai);
+      }
+    },
     datNguoiQuaCong: f => datNguoi(f), // TC_D06C7a: người của bạn (ngoài lang.donVi) cũng mở cổng
     diemTuong: ct => (ct && dsTuong.has(ct.id) ? { x: ct.x + 0.5, z: ct.y + 0.5, r: 0.8 } : null), // điểm cho đèn chiếu
     chon: tia => {
@@ -487,3 +496,4 @@ export function taoCongTrinh(ctx, moHinh, diaHinh, banDo, huongCam, lang, opt = 
 // 07/11/2026 23:5x - BƯỚC: TC_D06C7a (cổng mở khi có người đi qua)
 // 08/11/2026 - BƯỚC: TC_D06C7b (ô rào bị đánh sập: cọc gãy)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (nhuộm màu phe mái nhà / vải lều / cờ theo chủ công trình)
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (capNhatMauPhe đổi màu sống mái nhà / vải lều / cờ)

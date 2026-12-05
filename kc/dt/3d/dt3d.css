@@ -514,11 +514,22 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
   font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.1rem; }
 .d3CdChon button small { font-family: "Be Vietnam Pro", system-ui, sans-serif; font-weight: 500; font-size: .78rem; color: var(--nhat); }
 .d3CdChon button[aria-checked="true"] { border-color: var(--vang); background: rgba(255, 194, 75, .22); box-shadow: 0 0 0 3px rgba(255, 194, 75, .25); }
+.d3CdBangMau { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
+.d3CdMauO { min-height: 44px; padding: 0; border-radius: 12px; cursor: pointer; display: grid; place-items: center;
+  border: 2px solid rgba(255, 255, 255, .35); background: var(--mau); color: #fff;
+  font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.15rem; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+.d3CdMauO.sang { color: #14204a; text-shadow: none; }
+.d3CdMauO:focus-visible { outline: 3px solid var(--vang); outline-offset: 2px; }
+.d3CdMauO[aria-checked="true"] { border: 3px solid var(--vang); box-shadow: 0 0 0 3px rgba(255, 194, 75, .32); }
+.d3CdMauO.daChon { opacity: .42; cursor: not-allowed; border-style: dashed; }
+.d3CdMauTrang { margin: 8px 0 0; font-size: .85rem; color: var(--nhat); min-height: 1.2em; }
+.d3CdMauTrang.loi { color: #ff8e88; font-weight: 700; }
 .d3CdBao { margin: 10px 0 0; color: var(--vang); font-weight: 700; text-align: center; }
 @media (max-width: 499px), (max-height: 500px) and (max-device-width: 499px), (max-height: 500px) and (max-device-height: 499px), (max-width: 600px) and (pointer: fine), (max-height: 500px) and (pointer: fine) {
   .d3NutCaiDat { font-size: 1.15rem; padding: 4px 6px; min-width: 40px; }
   .d3CaiDat { padding: 8px; }
   .d3CaiDatHop { padding: 12px 12px 14px; }
+  .d3CdBangMau { grid-template-columns: repeat(4, 1fr); }
 }
 /* 25/11/2026 - BƯỚC: TC_D06D3 */
 /* TC_D06D10 (28/11/2026): "điện thoại" = CẠNH NGẮN CỦA MÀN HÌNH THIẾT BỊ < 500, không theo phần trang còn lại. Máy tính bảng Android giá rẻ

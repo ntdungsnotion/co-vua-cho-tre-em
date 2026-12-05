@@ -92,8 +92,10 @@ input[type="text"].qqPhe { min-height: 36px; }
 .qqO.daSua .qqPhe { background: #fff6d6; border-color: #f0d27a; }
 .qqO.chuaLuu .qqPhe { border: 2px solid var(--mau-chinh); }
 .qqO.loi .qqPhe { border-color: var(--mau-that-bai); background: #fff1f1; }
+.qqPheNut { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 10px; }
 
 @media (min-width: 1700px) {
   .qqLuoi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* 03/12/2026 22:10 - BƯỚC: TC_D12C4e (ô Màu riêng / Thử tên trong thẻ 🎨 Màu phe) */
+/* 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (hàng nút thêm/bớt ô màu .qqPheNut) */

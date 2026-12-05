@@ -1091,6 +1091,28 @@
         if (!tt.be[tenChuan(ten)]) return { ok: false, ma: "chua_vao", lyDo: "Con chưa vào thung lũng." };
         return { ok: true, ds: Object.keys(tt.be).map(t => ({ ten: t, chungLoai: tt.be[t].chungLoai || "nhan", gioi: tt.be[t].gioi === "nu" ? "nu" : "nam", thoiKy: tt.be[t].thoiKy || "do_da" })) };
       },
+      // TC_D12C4e2: danh sách & chọn màu phe độc quyền trong vùng (khớp SQL kc_dt_mau_phe_ds / kc_dt_chon_mau_phe)
+      async mauPheDs(ten) {
+        const t = tenChuan(ten), be = tt.be[t];
+        if (!be) return { ok: false, ma: "chua_vao", lyDo: "Con chưa vào thung lũng." };
+        const b = CH.phe && Array.isArray(CH.phe.bangMau) ? CH.phe.bangMau.filter(v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) : [];
+        const soMau = b.length ? Math.min(32, b.length) : 12;
+        const ds = Object.keys(tt.be).filter(k => Number.isInteger(tt.be[k].mauPhe)).map(k => ({ ten: k, mau: tt.be[k].mauPhe }));
+        return { ok: true, cuaToi: Number.isInteger(be.mauPhe) ? be.mauPhe : null, soMau, ds, gio: gio() };
+      },
+      async chonMauPhe(ten, mau) {
+        const t = tenChuan(ten), be = tt.be[t];
+        if (!be) return { ok: false, ma: "chua_vao", lyDo: "Con chưa vào thung lũng." };
+        const b = CH.phe && Array.isArray(CH.phe.bangMau) ? CH.phe.bangMau.filter(v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) : [];
+        const soMau = b.length ? Math.min(32, b.length) : 12;
+        const m = mau == null ? NaN : Math.floor(Number(mau));
+        const ds = () => Object.keys(tt.be).filter(k => Number.isInteger(tt.be[k].mauPhe)).map(k => ({ ten: k, mau: tt.be[k].mauPhe }));
+        if (!Number.isFinite(m) || m < 1 || m > soMau) return { ok: false, ma: "mau_khong_hop_le", lyDo: "Màu không hợp lệ." };
+        const chu = Object.keys(tt.be).find(k => k !== t && tt.be[k].mauPhe === m);
+        if (chu) return { ok: false, ma: "mau_da_chon", chu, lyDo: "Màu này đã có bạn khác chọn.", ds: ds(), gio: gio() };
+        be.mauPhe = m; luu();
+        return { ok: true, mau: m, cuaToi: m, soMau, ds: ds(), gio: gio() };
+      },
       // TC_D06C5 (người dùng 06/11/2026: "tài khoản không còn nông dân thì có một nông dân miễn phí"): bé đã có Lều trại xong mà
       // không còn nông dân nào -> máy chủ tặng một người ở ô quanh Lều (không trả giá). -> { ok, donVi: { id, x, z } } | { ok: false, ma: con_nong_dan | chua_co_leu }
       async nongDanMienPhi(ten) {
@@ -1781,3 +1803,4 @@
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (máy chủ giả: tqDanh / tqVao / tqRut / tqPhep / tqXem (quân đánh quân); lính soi sương theo quan.loai.tamNhin như SQL)
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (máy chủ giả: tqDanhCt / tqCau / tqTl: lính đánh công trình, câu phòng thủ, công trình sụp)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (máy chủ giả: quaiChuyenKhoa chuyển khoá quái khi lính dẫn đầu rời trận còn sống)
+// 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (máy chủ giả: mauPheDs / chonMauPhe độc quyền theo vùng)
