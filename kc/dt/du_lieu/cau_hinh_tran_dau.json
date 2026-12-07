@@ -57,5 +57,77 @@
       "nam_chu_cai": { "ten": "Nấm Chữ Cái",  "bac": "thuong", "mon": "tieng_anh", "hp": 55, "mp": 20, "str": 4, "agi": 6,  "def": 3, "uyLuc": 11 },
       "dom_dom":     { "ten": "Đom Đóm",      "bac": "thuong", "mon": "bat_ky",    "hp": 50, "mp": 30, "str": 6, "agi": 12, "def": 1, "uyLuc": 11 }
     }
-  }
+  },
+  "_ghiChuTranTgt": "TC_D12C5a (07/12/2026; đặc tả repo_rieng dau_truong_tri_thuc/dac_ta_chien_dau_tgt.md): TRẬN THỜI GIAN THỰC TẤT ĐỊNH (Thách đấu / Thử thách). nhipMs = bước tính cố định (100 ms = 10 nhịp/giây); tickTre = số nhịp đệm đồng bộ lệnh giữa các máy; toiDaDanLinh = trần tổng nông dân + lính mỗi bên (Q11 chủ dự án chốt 07/12/2026: moiQuanMotSuat = true -> mỗi đơn vị dân / bộ / cung / kị / xe / thầy đều tính 1 suất trong trần 30, tướng / Thủ lĩnh không tính, cảm hoá được vượt trần). cheDoThang: vinh_quang (mặc định: chạm ngưỡng hoặc đối thủ bị loại) | chinh_phuc (đối thủ bị loại; Q8 bỏ ket_hop vì trùng vinh_quang). beTacGiay (Q9): ở Chinh phục, khi các bên còn sống không thể sinh thêm quân và không có giao chiến / khai thác / xây / sinh trong bấy nhiêu giây thì xét thắng theo tổng điểm Vinh quang. mucTieuPhut = mục tiêu thiết kế mềm [15, 20] phút (không phải đồng hồ cắt trận).",
+  "tran": {
+    "nhipMs": 100,
+    "tickTre": 10,
+    "toiDaDanLinh": 30,
+    "moiQuanMotSuat": true,
+    "mucTieuPhut": [15, 20],
+    "cheDoThang": "vinh_quang",
+    "beTacGiay": 120,
+    "soBenToiDa": 8,
+    "soDoiToiDa": 4,
+    "banDo": {
+      "coTheoBen": { "2": 56, "4": 68, "6": 80, "8": 92 },
+      "banKinhNha": 18,
+      "banKinhSachQuanhNha": 6,
+      "cayQuanhNha": { "so": 8, "truLuong": 160, "cachNha": 6 },
+      "traiCayQuanhNha": { "so": 5, "truLuong": 150, "cachNha": 5 },
+      "moDaQuanhNha": { "so": 2, "truLuong": 280, "cachNha": 7 },
+      "moVangQuanhNha": { "so": 2, "truLuong": 260, "cachNha": 8 },
+      "moSatQuanhNha": { "so": 1, "truLuong": 240, "cachNha": 9 },
+      "moVangGiua": { "soMoiBen": 1, "truLuong": 500, "banKinhTiLe": 0.25 },
+      "moDaGiua": { "soMoiBen": 1, "truLuong": 400, "banKinhTiLe": 0.32 },
+      "cayGiua": { "soMoiBen": 4, "truLuong": 220, "banKinhTiLe": 0.2 },
+      "soThanhVat": 1,
+      "vungKhamPhaMoiBen": 1,
+      "banKinhVungKhamPha": 5
+    },
+    "kinhTe": {
+      "taiNguyenDau": { "luong_thuc": 200, "go": 200, "da": 100, "vang": 100, "sat": 0 },
+      "nongDanDau": 3,
+      "coThuLinh": true,
+      "canNhaO": true,
+      "sucChuaNhaChinh": 500,
+      "choONhaChinh": 5,
+      "choONhaO": 3,
+      "sucMang": 10,
+      "tamLam": 1.8,
+      "banKinhTuChuyen": 10,
+      "nhipKhaiThac": { "luong_thuc": 1.1, "go": 1.0, "da": 0.85, "vang": 0.85, "sat": 0.75 },
+      "ruong": { "gia": { "go": 60 }, "giayXay": 15, "tongTruLuong": 650, "nhipLam": 1.2, "soCau": 3, "mauMoiCau": 100, "thu": 0 },
+      "nhaChinh": { "rong": 2, "sau": 2, "gia": { "go": 250, "da": 150 }, "giayXay": 40, "soCau": 8, "mauMoiCau": 100, "thu": 5, "cong": 15, "tam": 6, "nhipBanGiay": 2.0,
+        "sinhDan": { "gia": { "luong_thuc": 25 }, "giay": 15, "hangToiDa": 5 } },
+      "hocVien": { "rong": 3, "sau": 3, "gia": { "go": 150, "da": 100 }, "giayXay": 45, "soCau": 5, "mauMoiCau": 100, "thu": 2,
+        "nangCapBanDo": { "gia": { "go": 100, "vang": 100 }, "giay": 60 } },
+      "denTho": { "rong": 3, "sau": 3, "gia": { "go": 200, "da": 150, "vang": 100 }, "giayXay": 60, "soCau": 6, "mauMoiCau": 100, "thu": 3 }
+    }
+  },
+  "_ghiChuVinhQuang": "TC_D12C5a (07/12/2026; dac_ta_chien_dau_tgt.md mục 2.4, Q10 chủ dự án chốt): ĐIỂM VINH QUANG gồm hiện hữu (gắn với dân, lính, công trình đang còn; tăng khi sinh/xây xong, giảm khi bị diệt/phá) và tích luỹ (thành quả khai thác, nâng cấp, đền thờ, thánh vật, khám phá, tiêu diệt địch; không bao giờ trừ). So ngưỡng thắng nguong bằng tổng hienHuu + tichLuy. Diệt quân mình / đồng đội (đạn lan xe bắn đá) chỉ mất hiện hữu, không ai được cộng tích luỹ. Cảm hoá đổi phe chỉ chuyển hiện hữu, không cộng tích luỹ.",
+  "vinhQuang": {
+    "nguong": 880,
+    "chuKyGiay": 3,
+    "hienHuu": {
+      "donVi": { "nong_dan": 1, "bo_binh": 3, "cung_binh": 3, "ki_binh": 3, "xe_pha_cua": 6, "xe_ban_da": 6, "thay_hoi_mau": 5, "thu_linh": 0 },
+      "congTrinh": {
+        "leu": 50, "nha_o": 3, "ruong": 5, "kho_go": 5, "kho_da": 5, "kho_vang": 5, "vua_luong_thuc": 5,
+        "choi_hai_luom": 7, "choi_mo": 7, "trai_bo_binh": 10, "bai_tap_ban": 10, "chuong_ngua": 10, "xuong_cong_thanh": 10, "tram_xa": 10,
+        "tru_ten": 12, "thap_canh": 12, "tuong": 1, "cong": 4, "hoc_vien": 15, "den_tho": 20
+      }
+    },
+    "taiNguyen": { "moiLuong": 100, "diem": { "luong_thuc": 1, "go": 1, "da": 2, "sat": 2, "vang": 3 } },
+    "nangCap": { "co_ban": 5, "trung_cap": 10, "cao_cap": 15, "dac_biet": 20 },
+    "denTho": { "xayXong": 10, "moiChuKy": 1 },
+    "thanhVat": { "banKinhGiu": 3.5, "moiChuKy": 2 },
+    "khamPha": { "diemMoiVung": 5 }
+  },
+  "_ghiChuHoiDapTgt": "TC_D12C5a/b (07/12/2026; dac_ta_chien_dau_tgt.md mục 3-5, 8): THÔNG SỐ HỎI ĐÁP, CÔNG/THỦ (Q1 chủ dự án chốt: lính của ai đánh trước mở giao chiến là bên Công, bên kia là bên Thủ; cửa sổ ngắt sau ngatGiaoChienGiay giây không còn đòn), HIỆU ỨNG PHÒNG THỦ, CỐ VẤN và CHẾ ĐỘ CÔNG BẰNG.",
+  "hoiDap": { "hanGiay": 15, "hoiChieuGiay": 3, "pMucTieu": 0.7 },
+  "vaiTro": { "danhTruocLaCong": true, "banKinhNha": 12, "ngatGiaoChienGiay": 8 },
+  "phongThu": { "xacSuatTang": 0.6, "tang": 0.25, "giay": 8, "xacSuatXau": 0.3, "giam": 0.15, "giayXau": 8, "toiDaChong": 2 },
+  "phep": { "phanPhe": { "xacSuat": 0 }, "chon": { "xacSuatChinh": 0.4 }, "banKinhHienDien": 8 },
+  "coVan": { "hetNhipGiay": 20, "soLanNoiLai": 1, "xacSuatDung": { "so": 0.4, "trung": 0.55, "cao": 0.7 } },
+  "congBang": { "capTuong": 1, "capQuan": 1, "soToiDaCapQuanTrongTran": 3 }
 }
