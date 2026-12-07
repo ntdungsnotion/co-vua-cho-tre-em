@@ -14,7 +14,8 @@
 //     mỗi tiếng / MỖI CHIÊU một khối: có kêu, độ to, file thu thật, chồng / thay, ▶ nghe thử bằng dt/3d/dt3d_am_thanh.js).
 // BƯỚC: TC_D18A - NGÀY: 10/11/2026; KC_06B2 11/11/2026 (nhãn Tụ lực lúc chờ chấm); TC_D05F 21/11/2026 (nhóm Âm thanh);
 //   KC_09B1 21/11/2026 (nhóm 🔊 Âm thanh thay bằng khung CÂY NỘI DUNG dùng chung với 🎵 Kho tiếng, qt_kho_tieng.js);
-//   TC_D12C1 01/12/2026 (nhóm 🪖 Quân số thô; báo / nghe sự kiện kcDtCauHinhDaLuu với mục 🪖 Quân)
+//   TC_D12C1 01/12/2026 (nhóm 🪖 Quân số thô; báo / nghe sự kiện kcDtCauHinhDaLuu với mục 🪖 Quân);
+//   TC_D12C5a 07/12/2026 (thông số trận thời gian thực tran.*, vinhQuang.*, hỏi đáp / vai trò / cố vấn / công bằng)
 // PHỤ THUỘC: qt_dt_khung.js (QDT: mục này gắn vào khung, vỏ màn hình dựng ở QDT.dangKyMuc bên dưới), ../admin_NC.js, quantri_NC.js,
 //   dt/dt_cau_hinh.js (KC_DT_CAU_HINH: tron, khac), qt_dau_truong.css; SQL repo_rieng SQL/supabase_tc_d18a_thong_so.sql.
 // ================================================================
@@ -56,6 +57,10 @@ QD.GHI_CHU = {
   "cau_hinh_tran_dau.*": ["_ghiChu", "_ghiChuSatThuong"], "cau_hinh_tran_dau.thoiGian": ["_ghiChuLuot"], "cau_hinh_tran_dau.latBaiGiay": ["_ghiChuLatBai"], "cau_hinh_tran_dau.tuLuc": ["_ghiChuTuLuc"],
   "cau_hinh_tran_dau.satThuong": ["_ghiChuSatThuong"], "cau_hinh_tran_dau.luatChan": ["_ghiChuChan"], "cau_hinh_tran_dau.thuLinh": ["_ghiChuThuLinh"],
   "cau_hinh_tran_dau.nongDan": ["_ghiChuNongDan"], "cau_hinh_tran_dau.quai": ["_ghiChuQuai"],
+  "cau_hinh_tran_dau.tran": ["_ghiChuTranTgt"], "cau_hinh_tran_dau.vinhQuang": ["_ghiChuVinhQuang"],
+  "cau_hinh_tran_dau.hoiDap": ["_ghiChuHoiDapTgt"], "cau_hinh_tran_dau.vaiTro": ["_ghiChuHoiDapTgt"],
+  "cau_hinh_tran_dau.phongThu": ["_ghiChuHoiDapTgt"], "cau_hinh_tran_dau.phep": ["_ghiChuHoiDapTgt"],
+  "cau_hinh_tran_dau.coVan": ["_ghiChuHoiDapTgt"], "cau_hinh_tran_dau.congBang": ["_ghiChuHoiDapTgt"],
   "cau_hinh_trinh_do.*": ["_ghiChu", "_ghiChuThang"], "cau_hinh_trinh_do.K": ["_ghiChuK"], "cau_hinh_trinh_do.onTap": ["_ghiChuOnTap"],
   "cau_hinh_trinh_do.thuong": ["_ghiChuThuong"], "cau_hinh_trinh_do.thanhThao": ["_ghiChuThanhThao"], "cau_hinh_trinh_do.tiengAnh": ["_ghiChuTiengAnh"]
 };
@@ -131,6 +136,47 @@ QD.NHAN_THEO_CHO = { "kho.kho": "Kho chứa", "mucDoKho.kho": "Khó", "xacSuat.k
   "amLuong.tieng": "Độ to tiếng hiệu ứng (0-1)", "amLuong.nhac": "Độ to nhạc nền (0-1)", "amLuong.nhacKhiDoc": "Nhạc còn bao nhiêu khi máy đọc câu (0-1)" };
 // TC_D05F: ô của một dòng âm thanh
 Object.assign(QD.NHAN, { bat: "Có kêu", amLuong: "Độ to cả dòng (0-2)", amTep: "Độ to file thu", tre: "File chờ (giây)" });
+// TC_D12C5a: thông số trận thời gian thực (Thách đấu / Thử thách)
+Object.assign(QD.NHAN, {
+  tran: "Trận thời gian thực (Thách đấu)", vinhQuang: "Điểm Vinh quang", hoiDap: "Hỏi đáp trong trận", vaiTro: "Vai trò Công / Thủ",
+  phep: "Phép trong trận", coVan: "Cố vấn tiếp quản", congBang: "Chế độ Công bằng",
+  nhipMs: "Nhịp mô phỏng (ms)", tickTre: "Số nhịp đệm đồng bộ", toiDaDanLinh: "Trần dân + lính mỗi bên",
+  moiQuanMotSuat: "Mỗi quân tính 1 suất", mucTieuPhut: "Mục tiêu thời lượng [ít, nhiều] (phút)",
+  cheDoThang: "Chế độ thắng mặc định", beTacGiay: "Xét bế tắc sau (giây)", soBenToiDa: "Số bên tối đa", soDoiToiDa: "Số đội tối đa",
+  coTheoBen: "Cỡ bản đồ theo số bên (ô)", banKinhNha: "Bán kính đặt căn cứ (ô)", banKinhSachQuanhNha: "Vùng trống quanh nhà (ô)",
+  cayQuanhNha: "Cây quanh nhà", traiCayQuanhNha: "Bụi trái cây quanh nhà", moDaQuanhNha: "Mỏ đá quanh nhà",
+  moVangQuanhNha: "Mỏ vàng quanh nhà", moSatQuanhNha: "Mỏ sắt quanh nhà", cachNha: "Cách nhà (ô)",
+  moVangGiua: "Mỏ vàng vùng giữa", moDaGiua: "Mỏ đá vùng giữa", cayGiua: "Cây vùng giữa", soMoiBen: "Số cụm mỗi bên",
+  banKinhTiLe: "Bán kính tỉ lệ bản đồ", soThanhVat: "Số thánh vật", vungKhamPhaMoiBen: "Vùng khám phá mỗi bên",
+  banKinhVungKhamPha: "Bán kính vùng khám phá (ô)", kinhTe: "Kinh tế trận", taiNguyenDau: "Tài nguyên đầu trận",
+  coThuLinh: "Có Thủ lĩnh đầu trận", canNhaO: "Cần Nhà ở để tăng chỗ", sucChuaNhaChinh: "Sức chứa Nhà chính",
+  choONhaChinh: "Chỗ ở Nhà chính", choONhaO: "Chỗ ở mỗi Nhà ở", tamLam: "Tầm khai thác / xây (ô)",
+  banKinhTuChuyen: "Tự chuyển nguồn gần (ô)", nhipKhaiThac: "Nhịp khai thác (đơn vị/giây)", tongTruLuong: "Tổng trữ lượng ruộng",
+  nhaChinh: "Nhà chính trong trận", sinhDan: "Sinh nông dân", hocVien: "Học viện", nangCapBanDo: "Nâng cấp bản đồ đồng đội",
+  denTho: "Đền thờ", nguong: "Ngưỡng thắng Vinh quang", hienHuu: "Điểm hiện hữu", donVi: "Đơn vị",
+  nong_dan: "Nông dân", thu_linh: "Thủ lĩnh", linh: "Lính",
+  bo_binh: "Bộ binh", cung_binh: "Cung binh", ki_binh: "Kị binh", xe_pha_cua: "Xe phá cửa", xe_ban_da: "Xe bắn đá",
+  thay_hoi_mau: "Thầy hồi máu", trai_bo_binh: "Trại bộ binh", bai_tap_ban: "Bãi tập bắn", chuong_ngua: "Chuồng ngựa",
+  xuong_cong_thanh: "Xưởng công thành", tram_xa: "Trạm Xá", hoc_vien: "Học viện", den_tho: "Đền thờ",
+  moiLuong: "Mỗi lượng tài nguyên", diem: "Điểm cộng", nangCap: "Điểm nâng cấp", co_ban: "Cơ bản", trung_cap: "Trung cấp",
+  cao_cap: "Cao cấp", dac_biet: "Đặc biệt", xayXong: "Điểm xây xong", moiChuKy: "Điểm mỗi chu kỳ", thanhVat: "Thánh vật",
+  banKinhGiu: "Bán kính chiếm giữ (ô)", khamPha: "Khám phá vùng", diemMoiVung: "Điểm mỗi vùng",
+  hanGiay: "Hạn trả lời (giây)", hoiChieuGiay: "Hồi chiêu câu hỏi (giây)", pMucTieu: "Xác suất đúng mục tiêu",
+  danhTruocLaCong: "Lính đánh trước là bên Công", ngatGiaoChienGiay: "Ngắt giao chiến sau (giây)",
+  xacSuatTang: "Xác suất tăng thủ", tang: "Mức tăng thủ", xacSuatXau: "Xác suất giảm thủ", giam: "Mức giảm thủ",
+  giayXau: "Thời gian giảm thủ (giây)", toiDaChong: "Số tầng chồng tối đa", phanPhe: "Phản phệ khi sai",
+  chon: "Chọn phép", xacSuatChinh: "Xác suất phép chính", banKinhHienDien: "Bán kính tướng hiện diện (ô)",
+  hetNhipGiay: "Cố vấn tiếp quản sau (giây)", soLanNoiLai: "Số lần nối lại tối đa", trung: "Trung cấp", cao: "Cao cấp",
+  capTuong: "Cấp tướng gốc", capQuan: "Cấp quân gốc", soToiDaCapQuanTrongTran: "Cấp quân tối đa nâng trong trận"
+});
+Object.assign(QD.NHAN_THEO_CHO, {
+  "phongThu.phongThu": "Hiệu ứng phòng thủ", "xacSuatDung.so": "Sơ cấp", "vinhQuang.taiNguyen": "Khai thác tài nguyên",
+  "vinhQuang.chuKyGiay": "Chu kỳ Đền thờ / Thánh vật (giây)",
+  "coTheoBen.2": "2 bên", "coTheoBen.4": "3–4 bên", "coTheoBen.6": "5–6 bên", "coTheoBen.8": "7–8 bên"
+});
+QD.CHON = {
+  "cau_hinh_tran_dau.tran.cheDoThang": [["vinh_quang", "Vinh quang"], ["chinh_phuc", "Chinh phục"]]
+};
 
 QD.BANG = {
   kc_dt_loai_cong_trinh: {
@@ -356,14 +402,15 @@ function qdKhoiHtml(tep, duong, gt) {
     var p = duong.concat([k]), v = gt[k];
     if (qdLaObj(v) || (Array.isArray(v) && v.some(qdLaObj))) {
       html += '<div class="qdCon"><div class="qdTenCon">' + qdHtml(qdNhan(p)) + ' <code>' + qdHtml(k) + "</code></div>" + qdKhoiHtml(tep, p, v) + "</div>";
-    } else if (typeof (qdLay(QD.md[tep], p) === undefined ? v : qdLay(QD.md[tep], p)) !== "string") {
-      html += qdDongHtml(tep, p); // chữ (tên, biểu tượng, mã) không phải thông số: không hiện
+    } else if (QD.CHON[tep + "." + p.join(".")] || typeof (qdLay(QD.md[tep], p) === undefined ? v : qdLay(QD.md[tep], p)) !== "string") {
+      html += qdDongHtml(tep, p); // chữ (tên, biểu tượng, mã) không phải thông số: không hiện (trừ ô có danh sách chọn QD.CHON)
     }
   });
   return html;
 }
 
-function qdKieuO(v, k) {
+function qdKieuO(v, k, tep, duong) {
+  if (tep && duong && QD.CHON[tep + "." + duong.join(".")]) return "chon";
   if (typeof v === "number" || v === null) return "so";
   if (typeof v === "boolean") return "bool";
   if (Array.isArray(v)) return "mang";
@@ -373,10 +420,13 @@ function qdKieuO(v, k) {
 
 function qdDongHtml(tep, duong) {
   var v = qdLay(QD.ht[tep], duong), md = qdLay(QD.md[tep], duong), k = duong[duong.length - 1];
-  var kieu = qdKieuO(md === undefined ? v : md, k), o;
+  var kieu = qdKieuO(md === undefined ? v : md, k, tep, duong), o;
   var thuoc = ' data-tep="' + tep + '" data-duong="' + qdHtml(JSON.stringify(duong)) + '" data-kieu="' + kieu + '"';
   if (kieu === "so") o = '<input type="number" step="any" inputmode="decimal" class="qdNhap"' + thuoc + ' value="' + (v === null || v === undefined ? "" : v) + '">';
   else if (kieu === "bool") o = '<select class="qdNhap"' + thuoc + '><option value="true"' + (v ? " selected" : "") + '>Bật</option><option value="false"' + (v ? "" : " selected") + ">Tắt</option></select>";
+  else if (kieu === "chon") o = '<select class="qdNhap"' + thuoc + ">" + QD.CHON[tep + "." + duong.join(".")].map(function (c) {
+    return '<option value="' + qdHtml(c[0]) + '"' + (c[0] === v ? " selected" : "") + ">" + qdHtml(c[1]) + "</option>";
+  }).join("") + "</select>";
   else if (kieu === "mang") o = '<input type="text" class="qdNhap qdMang" spellcheck="false"' + thuoc + ' value="' + qdHtml(JSON.stringify(v)) + '">';
   else if (kieu === "chu") o = '<input type="text" class="qdNhap"' + thuoc + ' value="' + qdHtml(v) + '">';
   else o = '<span class="qdChiDoc" title="Mã dùng trong code, không sửa ở đây">' + qdHtml(qdChuSo(v)) + "</span>";
@@ -713,3 +763,4 @@ function qdHoanTac(id) {
 }
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (nhãn "co": Cỡ nông dân ở Bản đồ + Trận đấu › Nông dân)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (đưa khối "phe" vào nhóm Quân (số thô) khỏi mục Số khác)
+// 07/12/2026 16:55 - BƯỚC: TC_D12C5a (nhãn + hộp chọn chế độ thắng cho thông số trận thời gian thực và Vinh quang)
