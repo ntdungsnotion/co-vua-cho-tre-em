@@ -11,7 +11,7 @@
 //                + Công bằng chỉ hiệu lực khi người đấu người (không có bên laMay = true, trừ khi epCongBang = true cho bài thử);
 //                  đưa cấp tướng, cấp quân, thời kỳ, tài nguyên đầu, cố vấn về cùng mức gốc nhưng GIỮ khác biệt tộc.
 //                + Không đọc dữ liệu làng Thung Lũng, không ghi dữ liệu lâu dài.
-// BƯỚC: TC_D12C5a - NGÀY: 07/12/2026 16:58
+// BƯỚC: TC_D12C5a - NGÀY: 07/12/2026 16:58; TC_D12D - NGÀY: 08/12/2026 11:47 (doKhoMay + heSoTaiNguyenDau của Máy)
 // ================================================================
 (function (goc) {
   "use strict";
@@ -221,13 +221,22 @@
         });
       }
 
+      const laMay = !!bGoc.laMay;
+      const chMay = td.may || {};
+      const doKhoMay = laMay
+        ? (["de", "vua", "kho"].includes(bGoc.doKhoMay) ? bGoc.doKhoMay : (["de", "vua", "kho"].includes(chMay.macDinhDoKho) ? chMay.macDinhDoKho : "vua"))
+        : null;
+      const hsTnMay = (laMay && !congBang && !bGoc.taiNguyenDau && chMay.bac && chMay.bac[doKhoMay])
+        ? Math.max(0, so(chMay.bac[doKhoMay].heSoTaiNguyenDau, 1))
+        : 1;
       const tnGoc = (!congBang && bGoc.taiNguyenDau) ? bGoc.taiNguyenDau : (chKt.taiNguyenDau || { luong_thuc: 200, go: 200, da: 100, vang: 100, sat: 0 });
+      const tinhTnDau = (v, md) => Math.max(0, r0(nguyen(v, md) * hsTnMay));
       const kho = {
-        luong_thuc: Math.max(0, nguyen(tnGoc.luong_thuc, 200)),
-        go: Math.max(0, nguyen(tnGoc.go, 200)),
-        da: Math.max(0, nguyen(tnGoc.da, 100)),
-        vang: Math.max(0, nguyen(tnGoc.vang, 100)),
-        sat: Math.max(0, nguyen(tnGoc.sat, 0))
+        luong_thuc: tinhTnDau(tnGoc.luong_thuc, 200),
+        go: tinhTnDau(tnGoc.go, 200),
+        da: tinhTnDau(tnGoc.da, 100),
+        vang: tinhTnDau(tnGoc.vang, 100),
+        sat: tinhTnDau(tnGoc.sat, 0)
       };
 
       const g10 = (gocXoayDau + Math.floor((3600 * i) / soBen)) % 3600;
@@ -277,7 +286,8 @@
         ten: bGoc.ten || ("Ben_" + id),
         toc,
         doi,
-        laMay: !!bGoc.laMay,
+        laMay,
+        doKhoMay,
         thoiKy,
         capTuong,
         capQuan,
@@ -460,3 +470,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
 // 07/12/2026 16:58 - BƯỚC: TC_D12C5a
+// 08/12/2026 11:47 - BƯỚC: TC_D12D (doKhoMay + heSoTaiNguyenDau cho ghế Computer)
