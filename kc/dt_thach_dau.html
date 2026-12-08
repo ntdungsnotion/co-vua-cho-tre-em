@@ -9,15 +9,16 @@
 
   <!-- ================================================================
        FILE: dt_thach_dau.html
-       CHỨC NĂNG: Màn ⚔️ Thách đấu thời gian thực kiểu AOE của Đấu Trường Tri Thức (TC_D12C5b):
+       CHỨC NĂNG: Màn ⚔️ Thách đấu thời gian thực kiểu AOE của Đấu Trường Tri Thức (TC_D12C5b, TC_D12C5d):
                   - Tách riêng hoàn toàn khỏi Thung Lũng Khởi Đầu (dt_thung_lung.html).
+                  - Sảnh phòng trực tuyến (#tdSanhPhong): danh sách phòng đang mở, tạo phòng mới,
+                    vào phòng bằng mã 6 ký tự (khi trực tuyến hoặc ?thu=1&mang=1).
                   - Phòng Tạo bản đồ (#tdPhong): chọn Chủ đề thách đấu (môn học, KHÔNG chọn lớp),
-                    chế độ thắng (Vinh quang / Chinh phục), Đội, bật 1–7 ghế Computer (Dễ / Vừa / Khó),
-                    bấm ✅ Sẵn sàng vào trận.
-                  - Bản đồ 3D chiến đấu (#tdSan): chạy lõi mô phỏng tất định dt_tran_tgt.js + dt_may_choi.js,
-                    bong bóng ❓ chỉ hiện khi quân đang giao chiến (chốt Q14), bấm mở dt3d_bang_tran.js
-                    hỏi đáp đúng chủ đề theo trình độ bé, phân vai Công / Thủ & tung phép.
-       BƯỚC: TC_D12C5b - NGÀY: 08/12/2026 14:02
+                    chế độ thắng (Vinh quang / Chinh phục), cờ ⚖️ Công bằng (Q19: tối đa 8 bên),
+                    bảng 8 dòng Người chơi + Computer, ✅ Sẵn sàng / ▶ Bắt đầu.
+                  - Bản đồ 3D chiến đấu (#tdSan): chạy lõi mô phỏng tất định dt_tran_tgt.js + dt_may_choi.js
+                    đồng bộ nhiều máy qua tickTre (dt_phong_td.js), bong bóng ❓ khi giao chiến (Q14).
+       BƯỚC: TC_D12C5d - NGÀY: 08/12/2026 21:46
        ================================================================ -->
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,11 +32,39 @@
 </head>
 <body class="tdCheDoPhong">
 
+  <!-- SẢNH PHÒNG TRỰC TUYẾN (2–8 BÊN QUA MẠNG) -->
+  <main class="tdPhong tdSanhPhong" id="tdSanhPhong" hidden>
+    <div class="tdPhongDau">
+      <h1>⚔️ Thách đấu · Phòng trực tuyến</h1>
+      <a class="tdVeSanh" href="dautruongtrithuc.html">← Về sảnh</a>
+    </div>
+
+    <div class="tdThe tdThanhTaoVao">
+      <div class="tdHangTaoVao">
+        <button type="button" class="tdNutBatDau tdNutTaoPhong" id="tdTaoPhongMoi">➕ Tạo phòng mới</button>
+        <div class="tdVaoBangMa">
+          <input type="text" id="tdNhapMaPhong" class="tdInputMa" maxlength="6" placeholder="Mã phòng (6 ký tự)" aria-label="Mã phòng" autocomplete="off">
+          <button type="button" class="tdChip" id="tdVaoBangMa">🔑 Vào</button>
+        </div>
+        <button type="button" class="tdChip" id="tdLamMoiPhong" title="Làm mới danh sách phòng">🔄 Làm mới</button>
+      </div>
+      <div class="tdLoiPhong" id="tdLoiSanh" role="alert" hidden></div>
+    </div>
+
+    <section class="tdThe tdKhungDsPhong" aria-labelledby="tdTdDsPhong">
+      <h2 id="tdTdDsPhong">Phòng đang mở</h2>
+      <div class="tdDsPhongMo" id="tdDsPhongMo"></div>
+    </section>
+  </main>
+
   <!-- PHÒNG TẠO BẢN ĐỒ KIỂU AOE -->
   <main class="tdPhong" id="tdPhong">
     <div class="tdPhongDau">
-      <h1>⚔️ Thách đấu · Tạo bản đồ</h1>
-      <a class="tdVeSanh" href="dautruongtrithuc.html">← Về sảnh</a>
+      <h1>⚔️ Thách đấu · Tạo bản đồ <span class="tdMaPhongBadge" id="tdMaPhongBadge" hidden title="Nhấn để sao chép mã phòng"></span></h1>
+      <div class="tdPhongDauPhai">
+        <button type="button" class="tdVeSanh tdNutRoiPhong" id="tdRoiPhong" hidden>← Rời phòng</button>
+        <a class="tdVeSanh" id="tdVeSanhPhong" href="dautruongtrithuc.html">← Về sảnh</a>
+      </div>
     </div>
 
     <div class="tdLuoiPhong">
@@ -49,6 +78,11 @@
         <div class="tdHangChip" id="tdCheDoThang" role="group" aria-label="Chế độ thắng">
           <button type="button" class="tdChip" data-che-do="vinh_quang" aria-pressed="true">🏆 Vinh quang (880)</button>
           <button type="button" class="tdChip" data-che-do="chinh_phuc" aria-pressed="false">⚔️ Chinh phục</button>
+        </div>
+
+        <div class="tdHangCongBang" id="tdHangCongBang">
+          <button type="button" class="tdChip tdChipCongBang" id="tdCongBangNut" aria-pressed="false">⚖️ Công bằng</button>
+          <span class="tdCongBangChu" id="tdCongBangChu">Chỉ bật khi toàn người chơi cùng tích (tối đa 8 bên)</span>
         </div>
       </section>
 
@@ -93,7 +127,9 @@
       <div class="tdVinhQuang" title="Điểm Vinh quang">
         <span>🏆 <b id="tdVqTa">0</b>/<b id="tdVqDich">0</b></span>
         <span id="tdNhanChuDeTren"></span>
+        <span class="tdNhanCongBang" id="tdNhanCongBang" hidden>⚖️</span>
       </div>
+      <div class="tdTrangThaiMang" id="tdTrangThaiMang" hidden role="status" aria-live="polite">📡 Đang kết nối lại…</div>
       <button type="button" class="tdNutNhoTren" id="tdNutCaiDat" aria-label="Cài đặt trận" title="Cài đặt">⚙️</button>
     </div>
 
@@ -179,7 +215,8 @@
   <script src="kc_api.js"></script>
   <script src="chung/phien.js"></script>
   <script src="dt/dt_cau_hinh.js"></script>
+  <script src="dt/dt_phong_td.js"></script>
   <script type="module" src="dt/3d/dt3d_tran_tgt.js"></script>
 </body>
 </html>
-<!-- 08/12/2026 16:12 - BƯỚC: TC_D12C5b (nút ▶ Bắt đầu cho chủ phòng, ✅ Sẵn sàng cho người tham gia) -->
+<!-- 08/12/2026 21:46 - BƯỚC: TC_D12C5d (ghép phòng 2-8 bên qua mạng + ⚖️ Công bằng Q19) -->
