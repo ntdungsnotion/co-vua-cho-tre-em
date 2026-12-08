@@ -129,5 +129,61 @@
   "phongThu": { "xacSuatTang": 0.6, "tang": 0.25, "giay": 8, "xacSuatXau": 0.3, "giam": 0.15, "giayXau": 8, "toiDaChong": 2 },
   "phep": { "phanPhe": { "xacSuat": 0 }, "chon": { "xacSuatChinh": 0.4 }, "banKinhHienDien": 8 },
   "coVan": { "hetNhipGiay": 20, "soLanNoiLai": 1, "xacSuatDung": { "so": 0.4, "trung": 0.55, "cao": 0.7 } },
-  "congBang": { "capTuong": 1, "capQuan": 1, "soToiDaCapQuanTrongTran": 3 }
+  "congBang": { "capTuong": 1, "capQuan": 1, "soToiDaCapQuanTrongTran": 3 },
+  "_ghiChuMayChoi": "TC_D12D (08/12/2026; đặc tả repo_rieng dau_truong_tri_thuc/dac_ta_may_choi.md): BỘ NÃO MÁY TỰ CHƠI (Computer AI) trong trận thời gian thực kiểu AOE (Thách đấu / Thử thách). Máy dùng đúng chỉ số quân dt_quan.js, trả đủ tài nguyên, chờ đúng hàng đợi, chịu trần 30 dân + lính và tôn trọng sương mù tamNhin (không nhìn xuyên sương đen). 3 bậc độ khó de (Dễ) | vua (Vừa, mặc định) | kho (Khó).",
+  "may": {
+    "macDinhDoKho": "vua",
+    "banKinhXay": 10,
+    "banKinhBaoDong": 14,
+    "khoangCachCanKho": 10,
+    "ruongToiDa": 4,
+    "duPhongSuatQuan": 8,
+    "nhoTinhBaoGiay": 30,
+    "nguongRutMau": 0.25,
+    "tyTrongTaiNguyen": { "luong_thuc": 0.34, "go": 0.30, "vang": 0.20, "da": 0.12, "sat": 0.04 },
+    "bac": {
+      "de": {
+        "chuKyTick": 35,
+        "lenhMoiChuKy": 2,
+        "danMucTieu": 7,
+        "quanCongToiThieu": 3,
+        "capQuanToiDa": 1,
+        "xacSuatDung": 0.42,
+        "nghiCauGiay": [7, 11],
+        "heSoTaiNguyenDau": 1.0,
+        "khacChe": false,
+        "xayMoRong": false,
+        "rutYeuMau": false,
+        "dungCamHoa": false
+      },
+      "vua": {
+        "chuKyTick": 20,
+        "lenhMoiChuKy": 3,
+        "danMucTieu": 10,
+        "quanCongToiThieu": 5,
+        "capQuanToiDa": 2,
+        "xacSuatDung": 0.60,
+        "nghiCauGiay": [6, 9],
+        "heSoTaiNguyenDau": 1.0,
+        "khacChe": false,
+        "xayMoRong": true,
+        "rutYeuMau": false,
+        "dungCamHoa": false
+      },
+      "kho": {
+        "chuKyTick": 10,
+        "lenhMoiChuKy": 6,
+        "danMucTieu": 13,
+        "quanCongToiThieu": 7,
+        "capQuanToiDa": 3,
+        "xacSuatDung": 0.80,
+        "nghiCauGiay": [3, 5],
+        "heSoTaiNguyenDau": 1.0,
+        "khacChe": true,
+        "xayMoRong": true,
+        "rutYeuMau": true,
+        "dungCamHoa": true
+      }
+    }
+  }
 }
