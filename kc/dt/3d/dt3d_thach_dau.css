@@ -1,12 +1,13 @@
 /* ================================================================
  * FILE: dt/3d/dt3d_thach_dau.css
- * CHỨC NĂNG: Giao diện riêng cho màn ⚔️ Thách đấu kiểu AOE (TC_D12C5b):
- *            - Phòng Tạo bản đồ (#tdPhong): chọn Chủ đề (không chọn lớp), Chế độ thắng,
- *              Đội của bé, bật 1-7 ghế Computer (Dễ / Vừa / Khó), bấm Sẵn sàng.
- *            - Màn chiến đấu 3D (#tdSan): thanh trên gọn (tài nguyên, dân số, Vinh quang),
+ * CHỨC NĂNG: Giao diện riêng cho màn ⚔️ Thách đấu kiểu AOE (TC_D12C5b, TC_D12C5d):
+ *            - Sảnh phòng trực tuyến (#tdSanhPhong): tạo phòng, vào bằng mã, danh sách phòng đang mở.
+ *            - Phòng Tạo bản đồ (#tdPhong): chọn Chủ đề (không chọn lớp), Chế độ thắng, ⚖️ Công bằng,
+ *              Đội của bé, bảng 8 dòng Người chơi + Computer, ✅ Sẵn sàng / ▶ Bắt đầu.
+ *            - Màn chiến đấu 3D (#tdSan): thanh trên gọn (tài nguyên, dân số, Vinh quang, 📡 mạng),
  *              minimap, bảng xây nhanh, badge ⚔️ Công / 🛡️ Thủ trong bảng hỏi (.d3BhVai),
  *              màn tổng kết trận (#tdKetQua). Responsive 2 khổ (390px và >= 1024px).
- * BƯỚC: TC_D12C5b - NGÀY: 08/12/2026 16:04
+ * BƯỚC: TC_D12C5d - NGÀY: 08/12/2026 21:47
  * ================================================================ */
 
 html { height: auto; overflow-x: hidden; overflow-y: auto; }
@@ -18,10 +19,35 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
 /* ---------------- PHÒNG TẠO BẢN ĐỒ ---------------- */
 .tdPhong { max-width: 1120px; margin: 0 auto; padding: 14px 12px 32px; box-sizing: border-box; }
 .tdPhongDau { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-.tdPhongDau h1 { margin: 0; font-family: "Baloo 2", sans-serif; font-size: 1.5rem; color: #ffc24b; display: flex; align-items: center; gap: 8px; }
+.tdPhongDau h1 { margin: 0; font-family: "Baloo 2", sans-serif; font-size: 1.5rem; color: #ffc24b; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tdPhongDauPhai { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tdMaPhongBadge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font: 800 .9rem "Be Vietnam Pro", sans-serif;
+  background: rgba(127, 227, 160, .18); border: 1.5px solid #7fe3a0; color: #c8ffda; cursor: pointer; letter-spacing: .06em; }
+.tdNutRoiPhong { cursor: pointer; font-family: "Be Vietnam Pro", sans-serif; }
 .tdVeSanh { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 12px;
   border: 2px solid rgba(185, 195, 236, .45); background: rgba(255, 255, 255, .08); color: #fff6dc; text-decoration: none; font-weight: 700; font-size: .95rem; }
 .tdVeSanh:hover { border-color: #ffc24b; }
+
+/* ---------------- SẢNH PHÒNG TRỰC TUYẾN ---------------- */
+.tdThanhTaoVao { margin-bottom: 14px; }
+.tdHangTaoVao { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tdNutTaoPhong { min-width: 190px; font-size: 1.05rem; min-height: 46px; padding: 6px 18px; }
+.tdVaoBangMa { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 0; }
+.tdInputMa { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 2px solid rgba(185, 195, 236, .45);
+  background: #14204a; color: #fff6dc; font: 800 .98rem "Be Vietnam Pro", sans-serif; letter-spacing: .08em; text-transform: uppercase; box-sizing: border-box; }
+.tdInputMa::placeholder { text-transform: none; letter-spacing: normal; font-weight: 500; color: #9aa7d8; }
+.tdDsPhongMo { display: grid; gap: 8px; }
+.tdPhongMoTrong { padding: 14px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1.5px dashed rgba(185, 195, 236, .32); color: #b9c3ec; text-align: center; font-size: .92rem; }
+.tdThePhongMo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(255, 255, 255, .06); border: 1.5px solid rgba(185, 195, 236, .32); flex-wrap: wrap; }
+.tdThePhongThongTin { display: grid; gap: 3px; }
+.tdThePhongTieuDe { font-weight: 800; font-size: .98rem; color: #fff6dc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tdThePhongMa { padding: 1px 8px; border-radius: 8px; background: rgba(255, 194, 75, .2); border: 1px solid rgba(255, 194, 75, .55); color: #ffd982; font-size: .82rem; letter-spacing: .05em; }
+.tdThePhongPhu { font-size: .82rem; color: #b9c3ec; }
+.tdHangCongBang { margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tdChipCongBang[aria-pressed="true"] { border-color: #7fe3a0; background: rgba(31, 138, 76, .35); box-shadow: 0 0 12px rgba(127, 227, 160, .35); }
+.tdChip:disabled { opacity: .45; cursor: default; }
+.tdCongBangChu { font-size: .8rem; color: #b9c3ec; line-height: 1.35; }
 
 .tdLuoiPhong { display: grid; gap: 14px; }
 .tdThe { background: rgba(19, 30, 74, .9); border: 2px solid rgba(255, 194, 75, .4); border-radius: 18px; padding: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
@@ -108,6 +134,8 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
   background: rgba(14, 23, 58, .86); border: 1.5px solid rgba(255, 194, 75, .45); font-size: .86rem; font-weight: 700; white-space: nowrap; }
 .tdVinhQuang { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px;
   background: rgba(14, 23, 58, .86); border: 1.5px solid rgba(169, 139, 255, .55); font-size: .86rem; font-weight: 700; white-space: nowrap; margin-left: auto; }
+.tdNhanCongBang { padding: 1px 6px; border-radius: 999px; background: rgba(127, 227, 160, .2); border: 1px solid #7fe3a0; color: #c8ffda; font-size: .74rem; }
+.tdTrangThaiMang { padding: 4px 10px; border-radius: 10px; background: rgba(217, 58, 58, .88); border: 1.5px solid #ffd0d0; color: #fff; font-size: .78rem; font-weight: 800; white-space: nowrap; }
 .tdNutNhoTren { min-width: 38px; height: 38px; padding: 0 10px; border-radius: 12px; border: 1.5px solid rgba(255, 194, 75, .5);
   background: rgba(14, 23, 58, .88); color: #fff6dc; font-weight: 800; cursor: pointer; font-size: .95rem; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 
@@ -179,5 +207,6 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
 @media (max-width: 640px) {
   .tdSan .d3Nut { min-height: 36px; padding: 4px 8px; font-size: .78rem; }
   .tdSan .d3Chu { display: none; }
+  .tdTrangThaiMang { font-size: .68rem; padding: 3px 6px; }
 }
-/* 08/12/2026 14:02 - BƯỚC: TC_D12C5b */
+/* 08/12/2026 21:47 - BƯỚC: TC_D12C5d */
