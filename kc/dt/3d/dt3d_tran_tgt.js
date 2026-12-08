@@ -167,6 +167,8 @@ const dsMonCo = (dsMonTuSb && dsMonTuSb.thanhCong && Array.isArray(dsMonTuSb.ds)
 const phong = {
   mon: "tat_ca",
   cheDoThang: "vinh_quang",
+  laChuPhong: params.get("tham_gia") !== "1",
+  daSanSang: false,
   dsGhe: [
     { kieu: "chu_phong", doi: "1", mauIdx: 0 },
     { kieu: "may", doKho: "vua", toc: be.chungLoai === "quy" ? "nhan" : "quy", doi: "2", mauIdx: 1 },
@@ -391,6 +393,18 @@ function veDsGhe() {
   });
 }
 
+function capNhatNutBatDau() {
+  const nut = $("tdSanSang");
+  if (!nut) return;
+  if (phong.laChuPhong) {
+    nut.textContent = "▶ Bắt đầu";
+    nut.setAttribute("aria-pressed", "false");
+  } else {
+    nut.textContent = phong.daSanSang ? "✅ Đã sẵn sàng" : "✅ Sẵn sàng";
+    nut.setAttribute("aria-pressed", String(phong.daSanSang));
+  }
+}
+
 function ganSuKienPhong() {
   document.querySelectorAll("#tdCheDoThang .tdChip").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -398,7 +412,15 @@ function ganSuKienPhong() {
       document.querySelectorAll("#tdCheDoThang .tdChip").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
     });
   });
-  $("tdSanSang").addEventListener("click", () => moSanTran());
+  $("tdSanSang").addEventListener("click", () => {
+    if (phong.laChuPhong) {
+      moSanTran();
+    } else {
+      phong.daSanSang = !phong.daSanSang;
+      capNhatNutBatDau();
+    }
+  });
+  capNhatNutBatDau();
 }
 
 veChuDe();
@@ -1508,4 +1530,4 @@ function moSanTran() {
     }
   };
 }
-// 08/12/2026 16:04 - BƯỚC: TC_D12C5b (bảng Người chơi 8 dòng + nút màu & bảng màu Word)
+// 08/12/2026 16:12 - BƯỚC: TC_D12C5b (bảng Người chơi 8 dòng + bảng màu Word + Bắt đầu / Sẵn sàng)
