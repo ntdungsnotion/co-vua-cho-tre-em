@@ -164,15 +164,47 @@ const dsMonCo = (dsMonTuSb && dsMonTuSb.thanhCong && Array.isArray(dsMonTuSb.ds)
 // ================================================================
 // PHẦN 1: PHÒNG TẠO BẢN ĐỒ KIỂU AOE
 // ================================================================
+const TEN_MAU_PHE = {
+  "#d93a3a": "Đỏ",
+  "#2f6fd6": "Xanh dương",
+  "#2fa84f": "Xanh lá",
+  "#e8b820": "Vàng",
+  "#8a4fd0": "Tím",
+  "#ee7a1f": "Cam",
+  "#e0559a": "Hồng",
+  "#1fb3b0": "Ngọc",
+  "#49b6ff": "Xanh trời",
+  "#9b1d4a": "Đỏ đô",
+  "#dfe6f0": "Trắng bạc",
+  "#363c4a": "Xám đậm"
+};
+const tenMauPhe = (hex, idx) => TEN_MAU_PHE[String(hex || "").toLowerCase()] || ("Màu " + (idx + 1));
+
 const phong = {
   mon: "tat_ca",
   cheDoThang: "vinh_quang",
-  kieuDoi: "chia_doi",
-  doiBe: 1,
-  dsMay: [{ doKho: "vua", toc: be.chungLoai === "quy" ? "nhan" : "quy", doi: 2 }]
+  dsGhe: [
+    { kieu: "chu_phong", doi: "1", mauIdx: 0 },
+    { kieu: "may", doKho: "vua", toc: be.chungLoai === "quy" ? "nhan" : "quy", doi: "2", mauIdx: 1 },
+    { kieu: "trong", doKho: "vua", toc: "nhan", doi: "3", mauIdx: 2 },
+    { kieu: "trong", doKho: "vua", toc: "quy", doi: "4", mauIdx: 3 },
+    { kieu: "trong", doKho: "vua", toc: "tien", doi: "2", mauIdx: 4 },
+    { kieu: "trong", doKho: "vua", toc: "nhan", doi: "3", mauIdx: 5 },
+    { kieu: "trong", doKho: "vua", toc: "quy", doi: "4", mauIdx: 6 },
+    { kieu: "trong", doKho: "vua", toc: "tien", doi: "2", mauIdx: 7 }
+  ]
 };
 
-const bangMau = MAU_PHE ? MAU_PHE.bang(cauHinh) : ["#d93a3a", "#2f6fd6", "#2fa84f", "#e8b820", "#8a4fd0", "#ee7a1f", "#1fb3b0", "#e0559a"];
+const bangMau = MAU_PHE ? MAU_PHE.bang(cauHinh) : ["#d93a3a", "#2f6fd6", "#2fa84f", "#e8b820", "#8a4fd0", "#ee7a1f", "#e0559a", "#1fb3b0"];
+
+function doiMauGhe(idxGhe, mauMoiIdx) {
+  const cu = phong.dsGhe[idxGhe].mauIdx;
+  if (cu === mauMoiIdx) return;
+  const gheTrung = phong.dsGhe.find((g, j) => j !== idxGhe && g.mauIdx === mauMoiIdx);
+  if (gheTrung) gheTrung.mauIdx = cu;
+  phong.dsGhe[idxGhe].mauIdx = mauMoiIdx;
+  veDsGhe();
+}
 
 function veChuDe() {
   const khung = $("tdChuDe");
@@ -193,9 +225,9 @@ function veChuDe() {
   });
 }
 
-function taoSelect(cacMuc, giaTri, khiDoi) {
+function taoSelect(cacMuc, giaTri, khiDoi, lopThem) {
   const s = document.createElement("select");
-  s.className = "tdSelect";
+  s.className = "tdSelect" + (lopThem ? " " + lopThem : "");
   cacMuc.forEach(([val, text]) => {
     const o = document.createElement("option");
     o.value = String(val);
@@ -210,63 +242,106 @@ function taoSelect(cacMuc, giaTri, khiDoi) {
 function veDsGhe() {
   const khung = $("tdDsGhe");
   khung.innerHTML = "";
-  const danhTatCa = phong.kieuDoi === "danh_tat_ca";
+  $("tdLoiPhong").hidden = true;
+  const dsMauMuc = bangMau.map((hex, i) => [String(i), tenMauPhe(hex, i)]);
 
-  // Ghế 1: Người chơi
-  const g1 = document.createElement("div");
-  g1.className = "tdGhe laBe";
-  const d1 = document.createElement("div");
-  d1.className = "tdGheDau";
-  d1.innerHTML = `<span class="tdGheTen"><span class="tdMauCham" style="background:${bangMau[0]}"></span>👑 ${be.tenThuLinh} (${TEN_TOC[be.chungLoai] || "Nhân"})</span><span>Bạn</span>`;
-  const c1 = document.createElement("div");
-  c1.className = "tdGheChon";
-  if (danhTatCa) {
-    c1.innerHTML = '<span class="tdNhan" style="margin:0">Đội riêng (Đánh tất cả)</span>';
-  } else {
-    c1.appendChild(taoSelect([["1", "Đội 1"], ["2", "Đội 2"], ["3", "Đội 3"], ["4", "Đội 4"]], phong.doiBe, v => {
-      phong.doiBe = Number(v) || 1;
-    }));
-  }
-  g1.append(d1, c1);
-  khung.appendChild(g1);
+  phong.dsGhe.forEach((g, idx) => {
+    const tr = document.createElement("tr");
+    tr.dataset.ghe = String(idx + 1);
+    tr.className = g.kieu === "chu_phong" ? "laBe" : (g.kieu === "trong" ? "laTrong" : "");
 
-  // Ghế 2..8: Computer
-  phong.dsMay.forEach((m, idx) => {
-    const g = document.createElement("div");
-    g.className = "tdGhe";
-    const dau = document.createElement("div");
-    dau.className = "tdGheDau";
-    const mau = bangMau[(idx + 1) % bangMau.length];
-    const ten = document.createElement("span");
-    ten.className = "tdGheTen";
-    ten.innerHTML = `<span class="tdMauCham" style="background:${mau}"></span>🤖 Computer ${idx + 1}`;
-    dau.appendChild(ten);
+    // Cột 1: Người chơi (chủ phòng cố định, người vào hoặc dropdown Trống / Máy)
+    const tdNguoi = document.createElement("td");
+    if (g.kieu === "chu_phong") {
+      tdNguoi.innerHTML = `<div class="tdGheTen"><span>👑 ${be.tenThuLinh}</span><span class="tdTocChu">${TEN_TOC[be.chungLoai] || "Nhân tộc"} · Bạn</span></div>`;
+    } else if (g.kieu === "nguoi") {
+      tdNguoi.innerHTML = `<div class="tdGheTen"><span>👤 ${g.ten || ("Người chơi " + (idx + 1))}</span><span class="tdTocChu">${TEN_TOC[g.toc || "nhan"] || "Nhân tộc"}</span></div>`;
+    } else {
+      const box = document.createElement("div");
+      box.className = "tdOChonNguoi";
+      const valHien = g.kieu === "may" ? ("may_" + g.doKho) : "trong";
+      const chonLoai = taoSelect(
+        [
+          ["trong", "Trống"],
+          ["may_de", "🤖 Máy · Dễ"],
+          ["may_vua", "🤖 Máy · Vừa"],
+          ["may_kho", "🤖 Máy · Khó"]
+        ],
+        valHien,
+        v => {
+          if (v === "trong") {
+            g.kieu = "trong";
+          } else {
+            g.kieu = "may";
+            g.doKho = v.replace("may_", "");
+          }
+          veDsGhe();
+        },
+        "tdChonLoai"
+      );
+      chonLoai.setAttribute("aria-label", "Người chơi dòng " + (idx + 1));
+      box.appendChild(chonLoai);
+      if (g.kieu === "may") {
+        const chonToc = taoSelect(
+          [["nhan", "Nhân tộc"], ["quy", "Quỷ tộc"], ["tien", "Tiên tộc"]],
+          g.toc || "nhan",
+          v => { g.toc = v; },
+          "tdChonToc"
+        );
+        chonToc.setAttribute("aria-label", "Tộc dòng " + (idx + 1));
+        box.appendChild(chonToc);
+      }
+      tdNguoi.appendChild(box);
+    }
 
-    if (phong.dsMay.length > 1) {
-      const xoa = document.createElement("button");
-      xoa.type = "button";
-      xoa.className = "tdNutXoaGhe";
-      xoa.textContent = "✕";
-      xoa.setAttribute("aria-label", "Xoá Computer " + (idx + 1));
-      xoa.addEventListener("click", () => {
-        phong.dsMay.splice(idx, 1);
+    // Cột 2: Đội
+    const tdDoi = document.createElement("td");
+    const chonDoi = taoSelect(
+      [["1", "Đội 1"], ["2", "Đội 2"], ["3", "Đội 3"], ["4", "Đội 4"], ["tu_do", "Tự do"]],
+      g.doi,
+      v => {
+        g.doi = v;
+        $("tdLoiPhong").hidden = true;
+      },
+      "tdChonDoi"
+    );
+    chonDoi.setAttribute("aria-label", "Đội dòng " + (idx + 1));
+    chonDoi.disabled = g.kieu === "trong";
+    tdDoi.appendChild(chonDoi);
+
+    // Cột 3: Màu sắc
+    const tdMau = document.createElement("td");
+    const oMau = document.createElement("div");
+    oMau.className = "tdOChonMau";
+    const cham = document.createElement("span");
+    cham.className = "tdMauCham";
+    cham.style.background = bangMau[g.mauIdx % bangMau.length];
+    const chonMau = taoSelect(dsMauMuc, String(g.mauIdx), v => doiMauGhe(idx, Number(v) || 0), "tdChonMau");
+    chonMau.setAttribute("aria-label", "Màu sắc dòng " + (idx + 1));
+    chonMau.disabled = g.kieu === "trong";
+    oMau.append(cham, chonMau);
+    tdMau.appendChild(oMau);
+
+    // Cột 4: Loại bỏ
+    const tdXoa = document.createElement("td");
+    if (g.kieu === "may" || g.kieu === "nguoi") {
+      const btnXoa = document.createElement("button");
+      btnXoa.type = "button";
+      btnXoa.className = "tdNutXoaGhe";
+      btnXoa.textContent = "✕";
+      btnXoa.title = "Loại bỏ";
+      btnXoa.setAttribute("aria-label", "Loại bỏ dòng " + (idx + 1));
+      btnXoa.addEventListener("click", () => {
+        g.kieu = "trong";
+        delete g.ten;
         veDsGhe();
       });
-      dau.appendChild(xoa);
+      tdXoa.appendChild(btnXoa);
     }
 
-    const chon = document.createElement("div");
-    chon.className = "tdGheChon";
-    chon.appendChild(taoSelect([["de", "🤖 Dễ"], ["vua", "🤖 Vừa"], ["kho", "🤖 Khó"]], m.doKho, v => { m.doKho = v; }));
-    chon.appendChild(taoSelect([["nhan", "Nhân tộc"], ["quy", "Quỷ tộc"], ["tien", "Tiên tộc"]], m.toc, v => { m.toc = v; }));
-    if (!danhTatCa) {
-      chon.appendChild(taoSelect([["1", "Đội 1"], ["2", "Đội 2"], ["3", "Đội 3"], ["4", "Đội 4"]], m.doi, v => { m.doi = Number(v) || 2; }));
-    }
-    g.append(dau, chon);
-    khung.appendChild(g);
+    tr.append(tdNguoi, tdDoi, tdMau, tdXoa);
+    khung.appendChild(tr);
   });
-
-  $("tdThemMay").hidden = phong.dsMay.length >= 7;
 }
 
 function ganSuKienPhong() {
@@ -275,20 +350,6 @@ function ganSuKienPhong() {
       phong.cheDoThang = btn.dataset.cheDo;
       document.querySelectorAll("#tdCheDoThang .tdChip").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
     });
-  });
-  document.querySelectorAll("#tdKieuDoi .tdChip").forEach(btn => {
-    btn.addEventListener("click", () => {
-      phong.kieuDoi = btn.dataset.kieu;
-      document.querySelectorAll("#tdKieuDoi .tdChip").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-      veDsGhe();
-    });
-  });
-  $("tdThemMay").addEventListener("click", () => {
-    if (phong.dsMay.length >= 7) return;
-    const tocs = ["nhan", "quy", "tien"];
-    const i = phong.dsMay.length;
-    phong.dsMay.push({ doKho: "vua", toc: tocs[i % 3], doi: (i % 3) + 2 });
-    veDsGhe();
   });
   $("tdSanSang").addEventListener("click", () => moSanTran());
 }
@@ -329,6 +390,57 @@ function taoHinhHocDungChung() {
 }
 
 function moSanTran() {
+  const gheHopLe = phong.dsGhe.filter(g => g.kieu !== "trong");
+  let tuDoId = 10;
+  let soMay = 0;
+  const dsBen = gheHopLe.map((g, i) => {
+    const doi = g.doi === "tu_do" ? tuDoId++ : (Number(g.doi) || 1);
+    const id = i + 1;
+    if (g.kieu === "chu_phong") {
+      return {
+        id,
+        ten: be.tenThuLinh || be.ten,
+        toc: be.chungLoai || "nhan",
+        doi,
+        laMay: false,
+        thoiKy: be.thoiKy || "do_da",
+        capTuong: 1,
+        _mauHex: bangMau[g.mauIdx % bangMau.length]
+      };
+    }
+    if (g.kieu === "nguoi") {
+      return {
+        id,
+        ten: g.ten || ("Người chơi " + id),
+        toc: g.toc || "nhan",
+        doi,
+        laMay: false,
+        thoiKy: "do_da",
+        capTuong: 1,
+        _mauHex: bangMau[g.mauIdx % bangMau.length]
+      };
+    }
+    soMay++;
+    return {
+      id,
+      ten: "Máy " + soMay,
+      toc: g.toc || "nhan",
+      doi,
+      laMay: true,
+      doKhoMay: g.doKho || "vua",
+      thoiKy: "do_da",
+      _mauHex: bangMau[g.mauIdx % bangMau.length]
+    };
+  });
+
+  const doiKhac = new Set(dsBen.map(b => b.doi));
+  if (dsBen.length < 2 || doiKhac.size < 2) {
+    $("tdLoiPhong").textContent = "Cần ít nhất 2 người chơi ở 2 đội khác nhau mới bắt đầu được.";
+    $("tdLoiPhong").hidden = false;
+    return;
+  }
+  $("tdLoiPhong").hidden = true;
+
   if (tranHien) tranHien.huy();
   document.body.className = "tdCheDoSan";
   $("tdPhong").hidden = true;
@@ -344,30 +456,7 @@ function moSanTran() {
 
   const hatParam = Number(params.get("hat"));
   const hatGiong = Number.isFinite(hatParam) && hatParam > 0 ? Math.floor(hatParam) : ((Date.now() & 0xffffff) || 17);
-  const danhTatCa = phong.kieuDoi === "danh_tat_ca";
-
-  const dsBen = [
-    {
-      id: 1,
-      ten: be.tenThuLinh || be.ten,
-      toc: be.chungLoai || "nhan",
-      doi: danhTatCa ? 1 : phong.doiBe,
-      laMay: false,
-      thoiKy: be.thoiKy || "do_da",
-      capTuong: 1
-    }
-  ];
-  phong.dsMay.forEach((m, i) => {
-    dsBen.push({
-      id: i + 2,
-      ten: "Máy " + (i + 1),
-      toc: m.toc,
-      doi: danhTatCa ? (i + 2) : m.doi,
-      laMay: true,
-      doKhoMay: m.doKho,
-      thoiKy: "do_da"
-    });
-  });
+  const danhTatCa = gheHopLe.every(g => g.doi === "tu_do");
 
   const tran = TRAN.tao({
     dsBen,
@@ -381,7 +470,7 @@ function moSanTran() {
   const DON_VI_O = BD.DON_VI_O;
   const guiNgay = sk => tran.guiSuKien(Object.assign({ tick: tran.tick() + 1 }, sk), true);
   const mauCuaBen = {};
-  tt.dsBen.forEach((b, idx) => { mauCuaBen[b.id] = bangMau[idx % bangMau.length]; });
+  tt.dsBen.forEach((b, idx) => { mauCuaBen[b.id] = b._mauHex || bangMau[idx % bangMau.length]; });
 
   // Cài đặt 3D
   const oCanh = $("tdCanh");
@@ -1246,7 +1335,9 @@ function moSanTran() {
       const dong = document.createElement("div");
       dong.className = "tdKqDong";
       const d = (kq.vinhQuang && kq.vinhQuang[b.id]) || { tong: 0 };
-      dong.innerHTML = `<span>${b.id === benTaId ? "👑 " : "🤖 "}${b.ten || ("Bên " + b.id)} (Đội ${b.doi})</span><b>🏆 ${d.tong}</b>`;
+      const icon = b.id === benTaId ? "👑 " : (b.laMay ? "🤖 " : "👤 ");
+      const nhanDoi = b.doi >= 10 ? "Tự do" : ("Đội " + b.doi);
+      dong.innerHTML = `<span>${icon}${b.ten || ("Bên " + b.id)} (${nhanDoi})</span><b>🏆 ${d.tong}</b>`;
       bang.appendChild(dong);
     });
     $("tdKetQua").hidden = false;
@@ -1370,4 +1461,4 @@ function moSanTran() {
     }
   };
 }
-// 08/12/2026 14:04 - BƯỚC: TC_D12C5b
+// 08/12/2026 15:08 - BƯỚC: TC_D12C5b (bảng Người chơi 8 dòng: Người chơi / Đội / Màu sắc / Loại bỏ)

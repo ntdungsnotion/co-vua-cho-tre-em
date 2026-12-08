@@ -50,18 +50,24 @@
           <button type="button" class="tdChip" data-che-do="vinh_quang" aria-pressed="true">🏆 Vinh quang (880)</button>
           <button type="button" class="tdChip" data-che-do="chinh_phuc" aria-pressed="false">⚔️ Chinh phục</button>
         </div>
-
-        <span class="tdNhan">Hình thức đội</span>
-        <div class="tdHangChip" id="tdKieuDoi" role="group" aria-label="Hình thức đội">
-          <button type="button" class="tdChip" data-kieu="chia_doi" aria-pressed="true">🛡️ Chia đội 1–4</button>
-          <button type="button" class="tdChip" data-kieu="danh_tat_ca" aria-pressed="false">🔥 Đánh tất cả</button>
-        </div>
       </section>
 
       <section class="tdThe" aria-labelledby="tdTdGhe">
-        <h2 id="tdTdGhe">2. Người chơi &amp; Computer (tối đa 8 bên)</h2>
-        <div class="tdDsGhe" id="tdDsGhe"></div>
-        <button type="button" class="tdNutThemMay" id="tdThemMay">➕ Thêm Computer</button>
+        <h2 id="tdTdGhe">2. Người chơi</h2>
+        <div class="tdBangGheKhung">
+          <table class="tdBangGhe" id="tdBangGhe">
+            <thead>
+              <tr>
+                <th scope="col" class="tdCotNguoi">Người chơi</th>
+                <th scope="col" class="tdCotDoi">Đội</th>
+                <th scope="col" class="tdCotMau">Màu sắc</th>
+                <th scope="col" class="tdCotXoa" aria-label="Loại bỏ"></th>
+              </tr>
+            </thead>
+            <tbody id="tdDsGhe"></tbody>
+          </table>
+        </div>
+        <div class="tdLoiPhong" id="tdLoiPhong" role="alert" hidden></div>
       </section>
     </div>
 
@@ -176,4 +182,4 @@
   <script type="module" src="dt/3d/dt3d_tran_tgt.js"></script>
 </body>
 </html>
-<!-- 08/12/2026 14:02 - BƯỚC: TC_D12C5b -->
+<!-- 08/12/2026 15:08 - BƯỚC: TC_D12C5b (đổi Hình thức đội -> bảng Người chơi 8 dòng: Người chơi / Đội / Màu sắc / Loại bỏ) -->
