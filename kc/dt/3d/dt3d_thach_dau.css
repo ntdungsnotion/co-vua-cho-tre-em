@@ -6,11 +6,13 @@
  *            - Màn chiến đấu 3D (#tdSan): thanh trên gọn (tài nguyên, dân số, Vinh quang),
  *              minimap, bảng xây nhanh, badge ⚔️ Công / 🛡️ Thủ trong bảng hỏi (.d3BhVai),
  *              màn tổng kết trận (#tdKetQua). Responsive 2 khổ (390px và >= 1024px).
- * BƯỚC: TC_D12C5b - NGÀY: 08/12/2026 15:08
+ * BƯỚC: TC_D12C5b - NGÀY: 08/12/2026 15:44
  * ================================================================ */
 
-body.tdCheDoSan { margin: 0; overflow: hidden; background: #0b1330; color: #fff6dc; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
-body.tdCheDoPhong { margin: 0; min-height: 100vh; background: radial-gradient(120% 90% at 50% 0%, #24367a, #0e173a 75%); color: #fff6dc; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+html { height: auto; overflow-x: hidden; overflow-y: auto; }
+body.tdCheDoSan { margin: 0; height: 100%; overflow: hidden; background: #0b1330; color: #fff6dc; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  background: radial-gradient(120% 90% at 50% 0%, #24367a, #0e173a 75%); color: #fff6dc; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
 [hidden] { display: none !important; }
 
 /* ---------------- PHÒNG TẠO BẢN ĐỒ ---------------- */
