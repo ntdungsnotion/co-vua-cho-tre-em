@@ -6,7 +6,7 @@
  *            - Màn chiến đấu 3D (#tdSan): thanh trên gọn (tài nguyên, dân số, Vinh quang),
  *              minimap, bảng xây nhanh, badge ⚔️ Công / 🛡️ Thủ trong bảng hỏi (.d3BhVai),
  *              màn tổng kết trận (#tdKetQua). Responsive 2 khổ (390px và >= 1024px).
- * BƯỚC: TC_D12C5b - NGÀY: 08/12/2026 15:44
+ * BƯỚC: TC_D12C5b - NGÀY: 08/12/2026 16:04
  * ================================================================ */
 
 html { height: auto; overflow-x: hidden; overflow-y: auto; }
@@ -43,13 +43,23 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
 .tdBangGhe tr.laBe td { background: rgba(255, 194, 75, .1); border-color: rgba(255, 194, 75, .65); }
 .tdBangGhe tr.laTrong td { opacity: .72; }
 .tdCotDoi { width: 88px; }
-.tdCotMau { width: 148px; }
+.tdCotMau { width: 72px; text-align: center; }
 .tdCotXoa { width: 42px; }
 .tdGheTen { display: flex; flex-direction: column; gap: 2px; font-family: "Baloo 2", sans-serif; font-size: .96rem; line-height: 1.2; }
 .tdTocChu { font-family: "Be Vietnam Pro", sans-serif; font-size: .74rem; color: #b9c3ec; font-weight: 600; }
 .tdOChonNguoi { display: grid; gap: 4px; }
-.tdOChonMau { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tdMauCham { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+.tdNutMau { width: 100%; min-height: 36px; padding: 4px 6px; border-radius: 9px; border: 1.5px solid rgba(185, 195, 236, .45);
+  background: #162356; color: #fff6dc; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.tdNutMau:hover:not(:disabled) { border-color: #ffc24b; }
+.tdNutMau:disabled { opacity: .42; cursor: default; }
+.tdMauCham { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid rgba(255, 255, 255, .9); flex: none; }
+.tdMuiTenMau { font-size: .72rem; opacity: .85; line-height: 1; }
+#tdBangMauPop { position: fixed; z-index: 60; padding: 10px; border-radius: 14px; background: #14204a; border: 2px solid #ffc24b;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .65); display: grid; grid-template-columns: repeat(4, 34px); gap: 8px; }
+.tdOMauChon { width: 34px; height: 34px; border-radius: 8px; border: 2px solid rgba(255, 255, 255, .35); cursor: pointer;
+  display: grid; place-items: center; font: 900 .95rem sans-serif; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .85); padding: 0; }
+.tdOMauChon:hover { transform: scale(1.08); border-color: #fff; }
+.tdOMauChon.dangChon { border: 2.5px solid #fff; box-shadow: 0 0 0 2px #ffc24b; }
 .tdSelect { width: 100%; min-width: 0; min-height: 36px; padding: 4px 6px; border-radius: 9px; border: 1.5px solid rgba(185, 195, 236, .45); background: #162356; color: #fff6dc; font: 600 .84rem "Be Vietnam Pro", sans-serif; box-sizing: border-box; }
 .tdSelect:disabled { opacity: .42; cursor: default; }
 .tdNutXoaGhe { width: 34px; height: 34px; border-radius: 9px; border: 1px solid rgba(255, 128, 128, .45); background: rgba(255, 107, 107, .22); color: #ffd0d0; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -61,11 +71,11 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
   .tdThe { padding: 10px 8px; }
   .tdBangGhe th { font-size: .75rem; padding: 0 3px 2px; }
   .tdBangGhe td { padding: 5px 3px; }
-  .tdCotDoi { width: 68px; }
-  .tdCotMau { width: 120px; }
+  .tdCotDoi { width: 70px; }
+  .tdCotMau { width: 62px; }
   .tdCotXoa { width: 34px; }
-  .tdOChonMau { gap: 4px; }
-  .tdMauCham { width: 11px; height: 11px; }
+  .tdNutMau { min-height: 34px; padding: 3px 4px; gap: 4px; }
+  .tdMauCham { width: 16px; height: 16px; }
   .tdSelect { min-height: 34px; padding: 3px 3px; font-size: .74rem; }
   .tdNutXoaGhe { width: 30px; height: 30px; font-size: .82rem; }
 }
