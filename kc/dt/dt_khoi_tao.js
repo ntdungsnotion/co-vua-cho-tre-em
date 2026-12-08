@@ -278,7 +278,7 @@
     $("dtManTao").hidden = true; $("dtManLeu").hidden = true; SK.huy($("dtCanhLeu"));
     $("dtMoDau").hidden = false; $("dtSanhPhu").hidden = false;
     var co = !!(tienDo && hoSo);
-    $("dtNutBatDau").hidden = co; $("dtNutTiepTuc").hidden = !co; $("dtNutSua").hidden = !co;
+    $("dtNutBatDau").hidden = co; $("dtNutTiepTuc").hidden = !co; $("dtNutThachDau").hidden = !co; $("dtNutSua").hidden = !co;
     $("dtChao").textContent = co
       ? "Chào mừng " + danhHieu() + " " + tienDo.tenThuLinh + " trở lại vương quốc " + tienDo.tenVuongQuoc + "!"
       : "Con hãy tạo Thủ lĩnh, đặt tên vương quốc và chọn chủng loại để bắt đầu.";
@@ -300,6 +300,7 @@
   // TC_D02B2b: "Tiếp tục" / tạo Thủ lĩnh xong -> vào thung lũng 3D (trang game dt_thung_lung.html).
   // Hồ sơ + tiến độ đã lưu trên máy (dt_tao_nhan_vat.js) nên trang thung lũng đọc lại được.
   function vaoThungLung() { window.location.href = "dt_thung_lung.html"; }
+  function vaoThachDau() { window.location.href = "dt_thach_dau.html"; }
 
   // Màn Lều trại 2D của TC_D01 (không còn nút dẫn tới từ TC_D02B2b, giữ lại chờ người dùng quyết)
   function moLeu() {
@@ -347,6 +348,7 @@
         $("dtNutBatDau").addEventListener("click", function () { moTao(false); });
         $("dtNutSua").addEventListener("click", function () { moTao(true); });
         $("dtNutTiepTuc").addEventListener("click", vaoThungLung);
+        $("dtNutThachDau").addEventListener("click", vaoThachDau);
         $("dtNutVeSanh").addEventListener("click", function () { hienSanh(); $("dtMoDau").scrollIntoView({ block: "start" }); });
         $("dtNutSuaLeu").addEventListener("click", function () { moTao(true); });
         SK.dang($("dtCanhMoDau"), taoCanhMoDau());
@@ -360,4 +362,4 @@
     if (su.detail && su.detail.daDangNhap) khoiDong(su.detail.taiKhoan);
   });
 })();
-// 27/10/2026 00:52 - BƯỚC: TC_D02B2b
+// 27/10/2026 00:52 - BƯỚC: TC_D02B2b; 08/12/2026 14:00 - BƯỚC: TC_D12C5b (nút ⚔️ Thách đấu)

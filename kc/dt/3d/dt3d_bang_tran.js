@@ -35,22 +35,29 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
   // ---------- giao diện ----------
   const bang = document.createElement("div");
   bang.className = "d3BangHoi"; bang.hidden = true; bang.setAttribute("role", "dialog"); bang.setAttribute("aria-label", "Câu hỏi");
-  bang.innerHTML = '<div class="d3BhDau"><div class="d3BhGio"><i></i></div><button type="button" class="d3BhDong" aria-label="Thoát">✕</button></div>'
+  bang.innerHTML = '<div class="d3BhDau"><span class="d3BhVai" hidden></span><div class="d3BhGio"><i></i></div><button type="button" class="d3BhDong" aria-label="Thoát">✕</button></div>'
     + '<div class="d3BhCau"><span class="d3BhHinh" hidden></span><span class="d3BhChu"></span><button type="button" class="d3BhNghe" aria-label="Nghe" hidden>🔊</button></div>'
     + '<div class="d3BhDap"></div><div class="d3BhKq" aria-live="polite"></div>';
   (lop || document.body).appendChild(bang);
   const $ = s => bang.querySelector(s);
-  const thanhGio = $(".d3BhGio i"), oDap = $(".d3BhDap"), oKq = $(".d3BhKq");
+  const oVai = $(".d3BhVai"), thanhGio = $(".d3BhGio i"), oDap = $(".d3BhDap"), oKq = $(".d3BhKq");
+  function hienVaiTro(vt) {
+    if (!oVai) return;
+    if (vt === "cong") { oVai.hidden = false; oVai.className = "d3BhVai cong"; oVai.textContent = "⚔️ Công"; }
+    else if (vt === "thu") { oVai.hidden = false; oVai.className = "d3BhVai thu"; oVai.textContent = "🛡️ Thủ"; }
+    else { oVai.hidden = true; oVai.textContent = ""; }
+  }
   // chạm trong bảng không lọt xuống bản đồ (chọn / bỏ chọn quân)
   ["pointerdown", "pointerup", "click", "wheel", "touchstart"].forEach(k => bang.addEventListener(k, e => e.stopPropagation(), { passive: k !== "click" }));
   $(".d3BhDong").addEventListener("click", () => dong());
   $(".d3BhNghe").addEventListener("click", () => { if (cauNay && window.KC_AM_THANH) window.KC_AM_THANH.docCau(cauNay.cau, { goc: "" }); });
-  addEventListener("keydown", e => {
+  const onKeyDown = e => {
     if (bang.hidden) return;
     if (e.key === "Escape") { dong(); return; }
     if (!cauNay || cauNay.daChon != null || cauNay.ket) return;
     const i = "1234".indexOf(e.key); if (i >= 0 && i < cauNay.cau.dapAn.length) { e.preventDefault(); bam(i); }
-  });
+  };
+  addEventListener("keydown", onKeyDown);
 
   // ---------- kho câu (dựng lần đầu mở bảng) ----------
   let kho = null, bo = null, hs = null, dangDung = null;
@@ -69,24 +76,36 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
   }
 
   // ---------- trạng thái câu ----------
-  let cauNay = null;      // { cau, han (ms), tMo, khoa, daChon, ket }
-  let hoiChieuDen = 0, khoa = null, soCau = 0, soDung = 0, dangLay = false, loiLuc = 0;
+  let cauNay = null;      // { cau, han (ms), hanTongMs, hoiChieuMs, tMo, khoa, daChon, ket, vaiTro }
+  let hoiChieuDen = 0, hoiChieuTongMs = C.hoiChieuGiay * 1000, khoa = null, soCau = 0, soDung = 0, dangLay = false, loiLuc = 0;
   async function layCau() {
     if (dangLay) return; dangLay = true;
     oKq.textContent = "…"; oKq.className = "d3BhKq"; oDap.innerHTML = ""; $(".d3BhChu").textContent = ""; $(".d3BhHinh").hidden = true; $(".d3BhNghe").hidden = true;
     thanhGio.style.transform = "scaleX(1)";
     try {
-      const nr = nguonRieng ? nguonRieng(khoa) : null; // TC_D12C4d2: câu phòng thủ của công trình
+      const nr = nguonRieng ? nguonRieng(khoa) : null; // TC_D12C4d2: câu phòng thủ của công trình; TC_D12C5b: hỏi đáp Thách đấu
       let x;
-      if (nr) x = { cau: await nr.lay() };
-      else {
+      if (nr) {
+        const kqLay = await nr.lay();
+        if (kqLay && Number.isFinite(kqLay.hoiChieu)) {
+          hoiChieuTongMs = Math.max(500, (kqLay.hoiChieuGiay || C.hoiChieuGiay) * 1000);
+          hoiChieuDen = bayGio() + kqLay.hoiChieu * 1000;
+          hienVaiTro(kqLay.vaiTro || (typeof nr.vaiTro === "function" ? nr.vaiTro() : null));
+          oKq.textContent = "";
+          return;
+        }
+        x = (kqLay && kqLay.cau) ? kqLay : { cau: kqLay };
+      } else {
         await dung();
         const ds = kho.mon.length ? kho.mon : Object.keys(kho.nguon), mon = ds[Math.floor(Math.random() * ds.length)];
         x = await kho.cauTiep(bo, hs, mon);
       }
       if (!x || !x.cau) throw new Error("không có câu");
       const t = bayGio();
-      cauNay = { cau: x.cau, tMo: t, han: t + C.hanGiay * 1000, khoa, daChon: null, ket: null, nr };
+      const hanGiay = Number.isFinite(x.conGiay) ? Math.max(0.1, x.conGiay) : (Number.isFinite(x.hanGiay) ? x.hanGiay : C.hanGiay);
+      const hanTongMs = (Number.isFinite(x.hanGiay) ? x.hanGiay : C.hanGiay) * 1000;
+      const hoiChieuMs = (Number.isFinite(x.hoiChieuGiay) ? x.hoiChieuGiay : C.hoiChieuGiay) * 1000;
+      cauNay = { cau: x.cau, tMo: t, han: t + hanGiay * 1000, hanTongMs, hoiChieuMs, khoa, daChon: null, ket: null, nr, vaiTro: x.vaiTro || null };
       soCau++;
       if (!bang.hidden) veCau();
     } catch (e) {
@@ -95,6 +114,8 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
   }
   function veCau() {
     const c = cauNay.cau;
+    const vt = (cauNay.nr && typeof cauNay.nr.vaiTro === "function" ? cauNay.nr.vaiTro() : null) || cauNay.vaiTro;
+    hienVaiTro(vt);
     $(".d3BhHinh").textContent = c.hinhChu || ""; $(".d3BhHinh").hidden = !c.hinhChu;
     $(".d3BhChu").textContent = c.noiDung || "";
     const nghe = !!(window.KC_AM_THANH && window.KC_AM_THANH.coAmThanh(c));
@@ -119,7 +140,7 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
     xong(cn, !!(kq && kq.dung), false, kq);
   }
   function cham(cn, chon) {
-    if (cn.nr) return Promise.resolve(cn.nr.cham(cn.cau, chon)).catch(() => null); // TC_D12C4d2: máy chủ chấm câu phòng thủ
+    if (cn.nr) return Promise.resolve(cn.nr.cham(cn.cau, chon)).catch(() => null); // TC_D12C4d2 / TC_D12C5b: máy chủ chấm
     return kho.cham(cn.cau, chon, Math.max(0, (bayGio() - cn.tMo) / 1000), {}).then(kq => {
       if (kq && !kq.loi && bo) { try { bo.ghiKetQua(hs, cn.cau, !!kq.dung); } catch (e) { /* bản tạm trình độ: bỏ qua */ } }
       return kq;
@@ -130,24 +151,39 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
     if (cn.ket) return;
     cn.ket = { dung, hetGio };
     if (dung) soDung++;
-    hoiChieuDen = bayGio() + C.hoiChieuGiay * 1000;
+    hoiChieuTongMs = (kq && Number.isFinite(kq.hoiChieuGiay) ? kq.hoiChieuGiay * 1000 : null) || cn.hoiChieuMs || C.hoiChieuGiay * 1000;
+    hoiChieuDen = bayGio() + hoiChieuTongMs;
     const nut = oDap.children, dd = kq && Number.isInteger(kq.dapAnDung) ? kq.dapAnDung : null;
     for (let j = 0; j < nut.length; j++) { nut[j].disabled = true; if (j === dd) nut[j].classList.add("d3BhDung"); else if (j === cn.daChon) nut[j].classList.add("d3BhSai"); }
     oKq.className = "d3BhKq " + (dung ? "dung" : "sai");
     bang.classList.toggle("d3BhXongDung", dung);
     try { const T = window.KC_AM_THANH && window.KC_AM_THANH.tieng; if (T && !hetGio && !bang.hidden) (dung ? T.dung : T.sai)(); } catch (e) { /* thiếu tiếng: vẫn chơi */ }
-    if (khiXong) khiXong({ khoa: cn.khoa, dung, hetGio, maLuot: (cn.cau && cn.cau.maLuot) || null, // TC_D12C4d1: maLuot cho máy chủ kiểm phép trận quân đánh quân
-      phepChon: (kq && kq.phepChon) || null }); // TC_D12C4d2: phép máy chủ đã ghi cùng câu phòng thủ
+    if (khiXong) khiXong({
+      khoa: cn.khoa, dung, hetGio,
+      maLuot: (cn.cau && cn.cau.maLuot) || null, // TC_D12C4d1: maLuot cho máy chủ kiểm phép trận quân đánh quân
+      phepChon: (kq && kq.phepChon) || null, // TC_D12C4d2: phép máy chủ đã ghi cùng câu phòng thủ
+      hieuUng: (kq && kq.hieuUng) || null, // TC_D12C5b: hiệu ứng Công / Thủ từ máy chủ
+      vaiTro: (kq && kq.vaiTro) || cn.vaiTro || null,
+      trongCuaSo: kq ? kq.trongCuaSo : undefined,
+      roll: kq && Number.isFinite(kq.roll) ? kq.roll : undefined,
+      dapAnDung: dd
+    });
     cauNay = null; // câu đã xong: kết quả còn trên bảng tới khi câu mới hiện
     ketCu = { dung, hetGio };
   }
-  let ketCu = null;
+  let ketCu = null, daHuy = false, rafId = 0;
   // nhịp mỗi khung: thanh giờ, hết giờ (kể cả khi bảng đóng), đếm chờ, câu mới tự hiện, hết trận thì chuyển / đóng
   function nhip() {
+    if (daHuy) return;
     const t = bayGio(), cn = cauNay;
     if (cn && !cn.ket && cn.daChon == null) {
       const con = Math.max(0, cn.han - t);
-      if (!bang.hidden) { thanhGio.style.transform = "scaleX(" + (con / (C.hanGiay * 1000)).toFixed(3) + ")"; bang.classList.toggle("d3BhGap", con < 4000); }
+      const mauSo = cn.hanTongMs || (C.hanGiay * 1000);
+      if (!bang.hidden) {
+        thanhGio.style.transform = "scaleX(" + Math.min(1, con / mauSo).toFixed(3) + ")";
+        bang.classList.toggle("d3BhGap", con < 4000);
+        if (cn.nr && typeof cn.nr.vaiTro === "function") hienVaiTro(cn.nr.vaiTro());
+      }
       if (con <= 0) { cn.daChon = -1; cham(cn, null); xong(cn, false, true, null); }
     }
     if (!bang.hidden) {
@@ -160,13 +196,13 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
         if (cho > 0) {
           const chu = (ketCu ? (ketCu.hetGio ? "⌛" : ketCu.dung ? "✓" : "✗") + " · " : "") + "⏳ " + Math.ceil(cho / 1000);
           if (oKq.textContent !== chu) oKq.textContent = chu;
-          thanhGio.style.transform = "scaleX(" + (1 - cho / (C.hoiChieuGiay * 1000)).toFixed(3) + ")";
+          thanhGio.style.transform = "scaleX(" + Math.max(0, Math.min(1, 1 - cho / hoiChieuTongMs)).toFixed(3) + ")";
         } else if (!loiLuc || t - loiLuc > 3000) { loiLuc = 0; layCau(); }
       }
     }
-    requestAnimationFrame(nhip);
+    if (!daHuy) rafId = requestAnimationFrame(nhip);
   }
-  requestAnimationFrame(nhip);
+  rafId = requestAnimationFrame(nhip);
 
   function mo(k) {
     khoa = k;
@@ -183,12 +219,19 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
     bang.hidden = true; document.body.classList.remove("d3DangHoi");
     try { if (window.KC_AM_THANH && window.KC_AM_THANH.dangDoc()) window.KC_AM_THANH.dung(); } catch (e) { /* thiếu module */ }
   }
+  function huy() {
+    daHuy = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    removeEventListener("keydown", onKeyDown);
+    dong();
+    bang.remove();
+  }
   function trangThai() {
     const t = bayGio(), co = !!(cauNay && !cauNay.ket);
     return { co, conGiay: co ? Math.max(0, (cauNay.han - t) / 1000) : 0, hoiChieu: Math.max(0, (hoiChieuDen - t) / 1000), mo: !bang.hidden, khoa: cauNay ? cauNay.khoa : khoa, dangLay };
   }
   return {
-    mo, dong, trangThai,
+    mo, dong, huy, trangThai,
     moc: {
       cau: () => (cauNay ? { noiDung: cauNay.cau.noiDung, dapAn: cauNay.cau.dapAn.slice(), id: cauNay.cau.id, ket: cauNay.ket } : null),
       traLoi: i => bam(i),
@@ -200,3 +243,4 @@ export function taoBangTran({ mayChu, be, ch, lop, khiXong, khiHien, conTran, tr
 // 02/12/2026 - BƯỚC: TC_D12C4c (tạo file); 22:xx (người dùng thử: bảng thay thanh dưới, ở tới hết trận, ✕ thoát; câu mới tự hiện)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (khiXong trả maLuot (máy chủ kiểm câu trước khi nhận phép))
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (nguonRieng: câu phòng thủ của công trình khi lính đánh công trình; khiXong trả phepChon)
+// 08/12/2026 - BƯỚC: TC_D12C5b (nguonRieng mở rộng: badge Công/Thủ .d3BhVai, conGiay câu cũ máy chủ, hoiChieu từ máy chủ, trả hieuUng/vaiTro trong khiXong; giữ nguyên 100% hành vi Thung Lũng)
