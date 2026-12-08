@@ -140,10 +140,10 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
   background: rgba(14, 23, 58, .88); color: #fff6dc; font-weight: 800; cursor: pointer; font-size: .95rem; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 
 @media (max-width: 640px) {
-  .tdTren { left: 6px; right: 6px; gap: 4px; }
-  .tdKho { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 4px; padding: 3px 6px; font-size: .7rem; }
-  .tdVinhQuang { flex: none; padding: 3px 6px; font-size: .7rem; }
-  .tdNutNhoTren { flex: none; min-width: 30px; height: 30px; padding: 0 5px; font-size: .8rem; }
+  .tdTren { left: 6px; right: 6px; gap: 4px; flex-wrap: wrap; row-gap: 4px; }
+  .tdKho { flex: 1 1 100%; min-width: 0; justify-content: space-between; overflow-x: auto; scrollbar-width: none; gap: 4px; padding: 4px 8px; font-size: .74rem; }
+  .tdVinhQuang { flex: none; padding: 3px 8px; font-size: .74rem; margin-left: auto; }
+  .tdNutNhoTren { flex: none; min-width: 32px; height: 30px; padding: 0 6px; font-size: .82rem; }
   #tdNhanChuDeTren { display: none; }
 }
 
@@ -151,7 +151,7 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
 .tdMini { position: fixed; top: calc(52px + env(safe-area-inset-top)); right: 8px; z-index: 9;
   width: 96px; height: 96px; border-radius: 12px; border: 2px solid rgba(255, 194, 75, .55);
   background: rgba(10, 16, 36, .88); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
-@media (max-width: 640px) { .tdMini { width: 70px; height: 70px; top: calc(46px + env(safe-area-inset-top)); } }
+@media (max-width: 640px) { .tdMini { width: 70px; height: 70px; top: calc(74px + env(safe-area-inset-top)); } }
 
 /* Bong bóng ❓ khi quân đang giao chiến (chốt Q14) */
 #tdNutHoi { position: fixed; z-index: 15; transform: translate(-50%, -100%); }
@@ -209,4 +209,4 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
   .tdSan .d3Chu { display: none; }
   .tdTrangThaiMang { font-size: .68rem; padding: 3px 6px; }
 }
-/* 08/12/2026 21:47 - BƯỚC: TC_D12C5d */
+/* 08/12/2026 22:41 - BƯỚC: TC_D12C5b2 */
