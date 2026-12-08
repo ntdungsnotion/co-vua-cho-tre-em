@@ -164,22 +164,6 @@ const dsMonCo = (dsMonTuSb && dsMonTuSb.thanhCong && Array.isArray(dsMonTuSb.ds)
 // ================================================================
 // PHẦN 1: PHÒNG TẠO BẢN ĐỒ KIỂU AOE
 // ================================================================
-const TEN_MAU_PHE = {
-  "#d93a3a": "Đỏ",
-  "#2f6fd6": "Xanh dương",
-  "#2fa84f": "Xanh lá",
-  "#e8b820": "Vàng",
-  "#8a4fd0": "Tím",
-  "#ee7a1f": "Cam",
-  "#e0559a": "Hồng",
-  "#1fb3b0": "Ngọc",
-  "#49b6ff": "Xanh trời",
-  "#9b1d4a": "Đỏ đô",
-  "#dfe6f0": "Trắng bạc",
-  "#363c4a": "Xám đậm"
-};
-const tenMauPhe = (hex, idx) => TEN_MAU_PHE[String(hex || "").toLowerCase()] || ("Màu " + (idx + 1));
-
 const phong = {
   mon: "tat_ca",
   cheDoThang: "vinh_quang",
@@ -196,6 +180,67 @@ const phong = {
 };
 
 const bangMau = MAU_PHE ? MAU_PHE.bang(cauHinh) : ["#d93a3a", "#2f6fd6", "#2fa84f", "#e8b820", "#8a4fd0", "#ee7a1f", "#e0559a", "#1fb3b0"];
+
+const bangMauPop = document.createElement("div");
+bangMauPop.id = "tdBangMauPop";
+bangMauPop.setAttribute("role", "dialog");
+bangMauPop.setAttribute("aria-label", "Chọn màu sắc");
+bangMauPop.hidden = true;
+document.body.appendChild(bangMauPop);
+let dangMoMauIdx = -1;
+
+function dongBangMau() {
+  bangMauPop.hidden = true;
+  dangMoMauIdx = -1;
+}
+
+function moBangMau(idxGhe, nutEl) {
+  if (!bangMauPop.hidden && dangMoMauIdx === idxGhe) {
+    dongBangMau();
+    return;
+  }
+  dangMoMauIdx = idxGhe;
+  bangMauPop.innerHTML = "";
+  const mauDangChon = phong.dsGhe[idxGhe].mauIdx;
+  bangMau.forEach((hex, i) => {
+    const o = document.createElement("button");
+    o.type = "button";
+    o.className = "tdOMauChon" + (mauDangChon === i ? " dangChon" : "");
+    o.dataset.mauIdx = String(i);
+    o.style.background = hex;
+    o.textContent = mauDangChon === i ? "✓" : "";
+    o.setAttribute("aria-label", "Màu " + (i + 1));
+    o.addEventListener("click", e => {
+      e.stopPropagation();
+      dongBangMau();
+      doiMauGhe(idxGhe, i);
+    });
+    bangMauPop.appendChild(o);
+  });
+
+  bangMauPop.style.visibility = "hidden";
+  bangMauPop.hidden = false;
+  const b = nutEl.getBoundingClientRect();
+  const pop = bangMauPop.getBoundingClientRect();
+  const left = Math.max(8, Math.min(window.innerWidth - pop.width - 8, Math.round(b.right - pop.width)));
+  let top = Math.round(b.bottom + 6);
+  if (top + pop.height > window.innerHeight - 8) {
+    top = Math.max(8, Math.round(b.top - pop.height - 6));
+  }
+  bangMauPop.style.left = left + "px";
+  bangMauPop.style.top = top + "px";
+  bangMauPop.style.visibility = "";
+}
+
+document.addEventListener("click", e => {
+  if (bangMauPop.hidden) return;
+  if (bangMauPop.contains(e.target)) return;
+  if (e.target && typeof e.target.closest === "function" && e.target.closest(".tdNutMau")) return;
+  dongBangMau();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !bangMauPop.hidden) dongBangMau();
+});
 
 function doiMauGhe(idxGhe, mauMoiIdx) {
   const cu = phong.dsGhe[idxGhe].mauIdx;
@@ -240,10 +285,10 @@ function taoSelect(cacMuc, giaTri, khiDoi, lopThem) {
 }
 
 function veDsGhe() {
+  dongBangMau();
   const khung = $("tdDsGhe");
   khung.innerHTML = "";
   $("tdLoiPhong").hidden = true;
-  const dsMauMuc = bangMau.map((hex, i) => [String(i), tenMauPhe(hex, i)]);
 
   phong.dsGhe.forEach((g, idx) => {
     const tr = document.createElement("tr");
@@ -309,18 +354,20 @@ function veDsGhe() {
     chonDoi.disabled = g.kieu === "trong";
     tdDoi.appendChild(chonDoi);
 
-    // Cột 3: Màu sắc
+    // Cột 3: Màu sắc (nút ô màu -> bấm mở bảng màu kiểu Word, tự hoán đổi tránh trùng)
     const tdMau = document.createElement("td");
-    const oMau = document.createElement("div");
-    oMau.className = "tdOChonMau";
-    const cham = document.createElement("span");
-    cham.className = "tdMauCham";
-    cham.style.background = bangMau[g.mauIdx % bangMau.length];
-    const chonMau = taoSelect(dsMauMuc, String(g.mauIdx), v => doiMauGhe(idx, Number(v) || 0), "tdChonMau");
-    chonMau.setAttribute("aria-label", "Màu sắc dòng " + (idx + 1));
-    chonMau.disabled = g.kieu === "trong";
-    oMau.append(cham, chonMau);
-    tdMau.appendChild(oMau);
+    const nutMau = document.createElement("button");
+    nutMau.type = "button";
+    nutMau.className = "tdNutMau";
+    nutMau.dataset.mauIdx = String(g.mauIdx);
+    nutMau.setAttribute("aria-label", "Màu sắc dòng " + (idx + 1));
+    nutMau.disabled = g.kieu === "trong";
+    nutMau.innerHTML = `<span class="tdMauCham" style="background:${bangMau[g.mauIdx % bangMau.length]}"></span><span class="tdMuiTenMau">▾</span>`;
+    nutMau.addEventListener("click", e => {
+      e.stopPropagation();
+      if (!nutMau.disabled) moBangMau(idx, nutMau);
+    });
+    tdMau.appendChild(nutMau);
 
     // Cột 4: Loại bỏ
     const tdXoa = document.createElement("td");
@@ -1461,4 +1508,4 @@ function moSanTran() {
     }
   };
 }
-// 08/12/2026 15:08 - BƯỚC: TC_D12C5b (bảng Người chơi 8 dòng: Người chơi / Đội / Màu sắc / Loại bỏ)
+// 08/12/2026 16:04 - BƯỚC: TC_D12C5b (bảng Người chơi 8 dòng + nút màu & bảng màu Word)
