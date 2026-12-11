@@ -62,6 +62,7 @@
   "tran": {
     "nhipMs": 100,
     "tickTre": 10,
+    "rotMangThuaGiay": 60,
     "toiDaDanLinh": 30,
     "moiQuanMotSuat": true,
     "mucTieuPhut": [15, 20],

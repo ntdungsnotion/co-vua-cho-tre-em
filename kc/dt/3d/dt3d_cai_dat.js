@@ -28,7 +28,7 @@ function laMauSang(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.66;
 }
 
-export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac, mauPhe }) {
+export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac, mauPhe, nutThem }) {
   const nen = document.createElement("div");
   nen.className = "d3CaiDat"; nen.hidden = true;
   nen.innerHTML = '<div class="d3CaiDatHop d3Khung" role="dialog" aria-modal="true" aria-labelledby="d3CaiDatTen">'
@@ -189,6 +189,23 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac, mau
       + ds.map(g => esc(g.vat) + ": " + esc(g.tacGia) + " (" + esc(g.giayPhep) + ")").join(" · ") + "</small></span></div>";
   };
 
+  if (Array.isArray(nutThem) && nutThem.length) {
+    const kt = document.createElement("section");
+    kt.className = "d3CdMuc"; kt.dataset.muc = "thach_dau";
+    kt.innerHTML = '<div class="d3CdHang"><span class="d3CdTen"><b>⚔️ Trận Thách đấu</b></span></div><div class="d3CdChon"></div>';
+    const hop = kt.querySelector(".d3CdChon");
+    for (const nt of nutThem) {
+      const b = document.createElement("button");
+      b.type = "button";
+      if (nt.id) b.id = nt.id;
+      b.textContent = nt.nhan;
+      if (nt.nguy) b.style.color = "#ffb4b4";
+      b.addEventListener("click", () => { dong(); if (nt.khiBam) nt.khiBam(); });
+      hop.appendChild(b);
+    }
+    ruot.appendChild(kt);
+  }
+
   let truoc = null;
   function mo() {
     for (const m of MUC) m.ve();
@@ -207,11 +224,13 @@ export function taoCaiDat({ nut, am, doHoa, luuDoHoa, tmh, ghiCong, congTac, mau
   nut.setAttribute("aria-haspopup", "dialog"); nut.setAttribute("aria-expanded", "false");
   nut.addEventListener("click", () => (nen.hidden ? mo() : dong()));
   nen.addEventListener("click", e => { if (e.target === nen || e.target.closest("[data-cd=dong]")) dong(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !nen.hidden) dong(); });
+  const onKey = e => { if (e.key === "Escape" && !nen.hidden) dong(); };
+  document.addEventListener("keydown", onKey);
   // chạm trong bảng không lọt xuống cảnh 3D (không chọn / ra lệnh nhầm)
   for (const ev of ["pointerdown", "pointerup", "wheel"]) nen.addEventListener(ev, e => e.stopPropagation());
-  return { mo, dong, dangMo: () => !nen.hidden };
+  return { mo, dong, dangMo: () => !nen.hidden, huy() { dong(); document.removeEventListener("keydown", onKey); nen.remove(); } };
 }
 // 01/12/2026 - BƯỚC: TC_D12C2 (mục ℹ️ Nguồn hình: ghi công tác giả hình 3D, opt.ghiCong)
 // 02/12/2026 - BƯỚC: TC_D12C4a (opt.congTac: mục bật / tắt thêm, vd 🪖 Thanh trên đầu lính)
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (mục 🎨 Màu quân & công trình: chọn màu độc quyền theo vùng)
+// 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (hỗ trợ nutThem cho Thách đấu & huy())

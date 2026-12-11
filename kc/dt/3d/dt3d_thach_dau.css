@@ -121,67 +121,44 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
   .tdGheTen { flex-direction: row; align-items: baseline; justify-content: space-between; }
 }
 
-/* ---------------- MÀN 3D CHIẾN ĐẤU ---------------- */
+/* ---------------- MÀN 3D CHIẾN ĐẤU (CHẠY ENGINE THUNG LŨNG) ---------------- */
+body.tdCheDoPhong .tdSan, body.tdCheDoPhong #d3Tai { display: none !important; }
 .tdSan { position: fixed; inset: 0; overflow: hidden; }
-#tdCanh { position: fixed; inset: 0; }
-.tdKhungChon { position: fixed; border: 2px solid #7fe3a0; background: rgba(127, 227, 160, .14); pointer-events: none; z-index: 6; }
-
-/* Thanh trên gọn 1 hàng */
-.tdTren { position: fixed; top: calc(6px + env(safe-area-inset-top)); left: 8px; right: 8px; z-index: 12;
-  display: flex; align-items: center; gap: 6px; pointer-events: none; }
-.tdTren > * { pointer-events: auto; }
-.tdKho { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 12px;
-  background: rgba(14, 23, 58, .86); border: 1.5px solid rgba(255, 194, 75, .45); font-size: .86rem; font-weight: 700; white-space: nowrap; }
-.tdVinhQuang { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px;
-  background: rgba(14, 23, 58, .86); border: 1.5px solid rgba(169, 139, 255, .55); font-size: .86rem; font-weight: 700; white-space: nowrap; margin-left: auto; }
+.tdSan #d3Canh { position: fixed; inset: 0; }
+.tdTren { align-items: center; }
+.tdVinhQuang { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px; order: 50;
+  background: rgba(14, 23, 58, .86); border: 1.5px solid rgba(169, 139, 255, .55); font-size: .84rem; font-weight: 700; white-space: nowrap; }
 .tdNhanCongBang { padding: 1px 6px; border-radius: 999px; background: rgba(127, 227, 160, .2); border: 1px solid #7fe3a0; color: #c8ffda; font-size: .74rem; }
-.tdTrangThaiMang { padding: 4px 10px; border-radius: 10px; background: rgba(217, 58, 58, .88); border: 1.5px solid #ffd0d0; color: #fff; font-size: .78rem; font-weight: 800; white-space: nowrap; }
-.tdNutNhoTren { min-width: 38px; height: 38px; padding: 0 10px; border-radius: 12px; border: 1.5px solid rgba(255, 194, 75, .5);
-  background: rgba(14, 23, 58, .88); color: #fff6dc; font-weight: 800; cursor: pointer; font-size: .95rem; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.tdTrangThaiMang { padding: 4px 10px; border-radius: 10px; background: rgba(217, 58, 58, .88); border: 1.5px solid #ffd0d0; color: #fff; font-size: .78rem; font-weight: 800; white-space: nowrap; order: 60; }
 
 @media (max-width: 640px) {
-  .tdTren { left: 6px; right: 6px; gap: 4px; flex-wrap: wrap; row-gap: 4px; }
-  .tdKho { flex: 1 1 100%; min-width: 0; justify-content: space-between; overflow-x: auto; scrollbar-width: none; gap: 4px; padding: 4px 8px; font-size: .74rem; }
-  .tdVinhQuang { flex: none; padding: 3px 8px; font-size: .74rem; margin-left: auto; }
-  .tdNutNhoTren { flex: none; min-width: 32px; height: 30px; padding: 0 6px; font-size: .82rem; }
+  .tdVinhQuang { padding: 3px 7px; font-size: .74rem; }
   #tdNhanChuDeTren { display: none; }
+  body.d3TrenGon .tdVinhQuang, body.d3TrenGon .tdTrangThaiMang { display: none; }
 }
 
 /* Minimap góc trên phải dưới thanh trên */
-.tdMini { position: fixed; top: calc(52px + env(safe-area-inset-top)); right: 8px; z-index: 9;
+.tdMini { position: fixed; top: calc(56px + env(safe-area-inset-top)); right: 8px; z-index: 9;
   width: 96px; height: 96px; border-radius: 12px; border: 2px solid rgba(255, 194, 75, .55);
   background: rgba(10, 16, 36, .88); cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
-@media (max-width: 640px) { .tdMini { width: 70px; height: 70px; top: calc(74px + env(safe-area-inset-top)); } }
+@media (max-width: 640px) {
+  .tdMini { width: 68px; height: 68px; top: calc(74px + env(safe-area-inset-top)); right: 6px; }
+  body.d3TrenGon .tdMini { top: calc(48px + env(safe-area-inset-top)); }
+}
 
 /* Bong bóng ❓ khi quân đang giao chiến (chốt Q14) */
 #tdNutHoi { position: fixed; z-index: 15; transform: translate(-50%, -100%); }
 #tdNutHoi.cong { background: radial-gradient(circle at 35% 30%, #ff9b6b, #d64634 70%); border-color: #ffe3a3; }
 #tdNutHoi.thu { background: radial-gradient(circle at 35% 30%, #6bc4ff, #2758b8 70%); border-color: #d6f0ff; }
+body.d3DangHoi .tdMini, body.d3DangHoi #tdNutHoi, body.d3DangHoi #tdThongBao { display: none !important; }
 
 /* Badge vai trò Công / Thủ trong bảng câu hỏi dt3d_bang_tran.js */
 .d3BhVai { flex: none; padding: 2px 9px; border-radius: 999px; font-size: .8rem; font-weight: 800; letter-spacing: .01em; }
 .d3BhVai.cong { background: rgba(255, 138, 61, .28); border: 1.5px solid #ff9b5e; color: #ffd8b0; }
 .d3BhVai.thu { background: rgba(94, 179, 255, .26); border: 1.5px solid #72c4ff; color: #d8f0ff; }
 
-/* Bảng menu xây & cài đặt nhanh */
-.tdMenuXay { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
-  width: min(560px, calc(100vw - 16px)); background: rgba(14, 23, 58, .95); border: 2px solid #ffc24b; border-radius: 16px;
-  padding: 10px; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
-.tdNutXay { min-height: 44px; padding: 6px; border-radius: 10px; border: 1.5px solid rgba(185, 195, 236, .4); background: rgba(255, 255, 255, .07);
-  color: #fff6dc; font: 700 .78rem inherit; cursor: pointer; display: grid; gap: 2px; text-align: center; align-content: center; }
-.tdNutXay small { color: #ffd982; font-size: .7rem; }
-
-.tdHopCaiDat { position: fixed; top: calc(52px + env(safe-area-inset-top)); right: 12px; z-index: 25;
-  width: min(280px, calc(100vw - 24px)); background: rgba(14, 23, 58, .96); border: 2px solid #ffc24b; border-radius: 16px;
-  padding: 12px; display: grid; gap: 8px; box-shadow: 0 10px 26px rgba(0, 0, 0, .6); }
-.tdHopCaiDat button, .tdHopCaiDat a { min-height: 42px; border-radius: 10px; border: 1.5px solid rgba(185, 195, 236, .45);
-  background: rgba(255, 255, 255, .08); color: #fff6dc; font: 700 .9rem inherit; cursor: pointer; text-decoration: none;
-  display: flex; align-items: center; justify-content: center; gap: 6px; }
-.tdHopCaiDat .tdNutNguy { border-color: #ff8080; color: #ffd0d0; background: rgba(217, 58, 58, .22); }
-
 /* Dòng thông báo phép / hiệu ứng ngắn giữa trên màn hình */
-.tdThongBao { position: fixed; top: calc(52px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 16;
+.tdThongBao { position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 16;
   padding: 6px 14px; border-radius: 999px; background: rgba(20, 28, 70, .92); border: 1.5px solid #ffc24b; color: #fff6dc;
   font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: .95rem; pointer-events: none; white-space: nowrap; }
 
@@ -194,19 +171,8 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
 .tdKqDong { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .07); font-size: .9rem; }
 .tdKqNut { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
 
-/* Thanh dưới trong màn Thách đấu kế thừa d3Duoi từ dt3d.css; đảm bảo nút gọn trên 390px */
-#tdGoiY { justify-self: start; max-width: min(760px, calc(100% - 16px)); margin: 0 8px; box-sizing: border-box;
-  padding: 6px 14px; font-size: .92rem; line-height: 1.4; font-weight: 600; }
-#tdGoiY:empty { display: none; }
-.tdSan .d3LenhRieng { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.tdSan .d3Nut { min-height: 40px; padding: 5px 10px; border-radius: 11px; border: 1.5px solid rgba(255, 194, 75, .45);
-  background: rgba(26, 40, 92, .9); color: #fff6dc; font: 700 .84rem "Be Vietnam Pro", sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
-.tdSan .d3Nut[aria-pressed="true"] { border-color: #7fe3a0; background: rgba(31, 138, 76, .45); }
-.tdSan .d3Nut:disabled { opacity: .45; cursor: default; }
-
 @media (max-width: 640px) {
-  .tdSan .d3Nut { min-height: 36px; padding: 4px 8px; font-size: .78rem; }
-  .tdSan .d3Chu { display: none; }
   .tdTrangThaiMang { font-size: .68rem; padding: 3px 6px; }
 }
 /* 08/12/2026 22:41 - BƯỚC: TC_D12C5b2 */
+/* 10/12/2026 21:12 - BƯỚC: TC_D12C5b3 (tương thích HUD Thung Lũng thật #d3Tren / .d3Duoi + #tdMini + d3DangHoi) */

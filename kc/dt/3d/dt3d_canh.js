@@ -94,17 +94,17 @@ export function taoCanh(vungVe, { nhe }) {
     }
   };
   // ---------- CHẠY NỀN khi trang ẩn (05/11/2026) ----------
-  let vuaAn = false, nhip = null;
+  let vuaAn = false, nhip = null, daHuy = false;
   // chạy các hàm moiKhung cho `giay` giây thật, lát 0,1 giây, không vẽ; quá buToiDa (trang bị đóng băng) thì bỏ
   function chayBu(giay) {
-    if (!ctx.chayNenDuoc || !(giay > 0)) return;
+    if (!ctx.chayNenDuoc || !(giay > 0) || daHuy) return;
     if (giay > ctx.buToiDa) { if (ctx.khiDongBang) ctx.khiDongBang(giay); return; } // trang vừa bị đóng băng lâu: báo, không chạy bù
     const t = dongHo.elapsedTime;
     for (let con = giay; con > 1e-6; con -= 0.1) { const d = Math.min(con, 0.1); for (const f of dsCapNhat) f(d, t); }
   }
-  function nhipNen() { if (document.hidden && ctx.camera) chayBu(dongHo.getDelta()); }
+  function nhipNen() { if (!daHuy && document.hidden && ctx.camera) chayBu(dongHo.getDelta()); }
   function batNhip() {
-    if (nhip) return;
+    if (nhip || daHuy) return;
     try {
       const url = URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 1000);"], { type: "text/javascript" }));
       const w = new Worker(url);
@@ -113,14 +113,26 @@ export function taoCanh(vungVe, { nhe }) {
       nhip = { dung: () => w.terminate() };
     } catch (e) { const id = setInterval(nhipNen, 1000); nhip = { dung: () => clearInterval(id) }; } // không tạo được Worker
   }
-  document.addEventListener("visibilitychange", () => {
-    if (!ctx.chayNenDuoc || !ctx.camera) return;
+  const onVis = () => {
+    if (daHuy || !ctx.chayNenDuoc || !ctx.camera) return;
     if (document.hidden) { ctx.chayNen = true; dongHo.getDelta(); batNhip(); return; }
     if (nhip) { nhip.dung(); nhip = null; }
     chayBu(dongHo.getDelta()); // phần từ nhịp cuối tới giờ (không chờ khung vẽ đầu)
     ctx.chayNen = false; vuaAn = true;
-  });
+  };
+  document.addEventListener("visibilitychange", onVis);
+  ctx.huy = () => {
+    if (daHuy) return;
+    daHuy = true;
+    renderer.setAnimationLoop(null);
+    if (nhip) { nhip.dung(); nhip = null; }
+    document.removeEventListener("visibilitychange", onVis);
+    dsCapNhat.length = 0; dsDo.length = 0;
+    try { renderer.dispose(); } catch (e) { /* bỏ qua */ }
+    if (renderer.domElement && renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+  };
   return ctx;
 }
 // 30/10/2026 13:56 - BƯỚC: TC_D06A (ctx.nghiVe)
 // 05/11/2026 - BƯỚC: TC_D06F (chạy nền khi trang ẩn, chạy bù khi quay lại)
+// 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (thêm ctx.huy() dọn WebGL & vòng lặp khi kết thúc trận Thách đấu)

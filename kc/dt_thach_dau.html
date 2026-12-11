@@ -9,16 +9,13 @@
 
   <!-- ================================================================
        FILE: dt_thach_dau.html
-       CHỨC NĂNG: Màn ⚔️ Thách đấu thời gian thực kiểu AOE của Đấu Trường Tri Thức (TC_D12C5b, TC_D12C5d):
+       CHỨC NĂNG: Màn ⚔️ Thách đấu thời gian thực kiểu AOE của Đấu Trường Tri Thức (TC_D12C5b3):
                   - Tách riêng hoàn toàn khỏi Thung Lũng Khởi Đầu (dt_thung_lung.html).
-                  - Sảnh phòng trực tuyến (#tdSanhPhong): danh sách phòng đang mở, tạo phòng mới,
-                    vào phòng bằng mã 6 ký tự (khi trực tuyến hoặc ?thu=1&mang=1).
-                  - Phòng Tạo bản đồ (#tdPhong): chọn Chủ đề thách đấu (môn học, KHÔNG chọn lớp),
-                    chế độ thắng (Vinh quang / Chinh phục), cờ ⚖️ Công bằng (Q19: tối đa 8 bên),
-                    bảng 8 dòng Người chơi + Computer, ✅ Sẵn sàng / ▶ Bắt đầu.
-                  - Bản đồ 3D chiến đấu (#tdSan): chạy lõi mô phỏng tất định dt_tran_tgt.js + dt_may_choi.js
-                    đồng bộ nhiều máy qua tickTre (dt_phong_td.js), bong bóng ❓ khi giao chiến (Q14).
-       BƯỚC: TC_D12C5d - NGÀY: 08/12/2026 21:46
+                  - Sảnh phòng trực tuyến (#tdSanhPhong) và Phòng Tạo bản đồ (#tdPhong).
+                  - Sân chiến đấu 3D (#tdSan): chạy TRỰC TIẾP trên bộ engine Thung Lũng thật (dt3d_thu.js +
+                    dt_may_chu_td.js + dt_ban_do_ngau_nhien.js), bản đồ ngẫu nhiên không mọc lại, quái lang thang,
+                    AI máy chơi, đồng bộ nhiều máy qua mạng (xử thua rớt mạng >60s), bảng hỏi ❓ lọc 100% theo môn.
+       BƯỚC: TC_D12C5b3 - NGÀY: 10/12/2026 21:12
        ================================================================ -->
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +27,7 @@
     { "imports": { "three": "./thu_vien/three/three.module.min.js" } }
   </script>
 </head>
-<body class="tdCheDoPhong">
+<body class="tdCheDoPhong" data-che-do="thach_dau">
 
   <!-- SẢNH PHÒNG TRỰC TUYẾN (2–8 BÊN QUA MẠNG) -->
   <main class="tdPhong tdSanhPhong" id="tdSanhPhong" hidden>
@@ -110,68 +107,64 @@
     </div>
   </main>
 
-  <!-- SÂN CHIẾN ĐẤU 3D THỜI GIAN THỰC -->
+  <!-- SÂN CHIẾN ĐẤU 3D THỜI GIAN THỰC (CHẠY BỘ ENGINE THUNG LŨNG THẬT) -->
   <section class="tdSan" id="tdSan" hidden aria-label="Bản đồ chiến đấu 3D">
-    <div id="tdCanh"></div>
-    <div class="tdKhungChon" id="tdKhungChon" hidden></div>
+    <div id="d3Canh" aria-label="Bản đồ chiến đấu 3D: kéo để xem, chạm để chọn và ra lệnh"></div>
+    <div id="d3ChuNoi"></div>
 
-    <div class="tdTren">
-      <div class="tdKho" aria-label="Tài nguyên">
-        <span title="Gỗ">🪵 <b id="tdGo">0</b></span>
-        <span title="Lương thực">🍖 <b id="tdLt">0</b></span>
-        <span title="Đá">🪨 <b id="tdDa">0</b></span>
-        <span title="Vàng">🟡 <b id="tdVang">0</b></span>
-        <span title="Sắt">⛏️ <b id="tdSat">0</b></span>
-        <span title="Dân + quân / tối đa">👥 <b id="tdSuat">0/0</b></span>
+    <div class="d3Tren tdTren">
+      <div class="d3Ten d3Khung" id="d3TenVuong">⚔️ Thách đấu</div>
+      <div class="d3Kho d3Khung" aria-label="Tài nguyên">
+        <span class="d3Tn" title="Gỗ">🪵 <b id="d3Go">0</b></span>
+        <span class="d3Tn" title="Đá">🪨 <b id="d3Da">0</b></span>
+        <span class="d3Tn" title="Vàng mỏ">🟡 <b id="d3Vang">0</b></span>
+        <span class="d3Tn" id="d3SatO" title="Sắt" hidden>⛓️ <b id="d3Sat">0</b></span>
+        <span class="d3Tn" title="Lương thực">🍖 <b id="d3Lt">0</b></span>
+        <span class="d3Tn d3DanSo" id="d3DanSo" title="Dân + quân / tối đa">👥 <b id="d3DanSoSo">0/0</b></span>
       </div>
-      <div class="tdVinhQuang" title="Điểm Vinh quang">
+      <div class="d3Khung tdVinhQuang" id="tdVinhQuang" title="Điểm Vinh quang">
         <span>🏆 <b id="tdVqTa">0</b>/<b id="tdVqDich">0</b></span>
         <span id="tdNhanChuDeTren"></span>
         <span class="tdNhanCongBang" id="tdNhanCongBang" hidden>⚖️</span>
       </div>
       <div class="tdTrangThaiMang" id="tdTrangThaiMang" hidden role="status" aria-live="polite">📡 Đang kết nối lại…</div>
-      <button type="button" class="tdNutNhoTren" id="tdNutCaiDat" aria-label="Cài đặt trận" title="Cài đặt">⚙️</button>
+      <div class="d3OChung" id="d3OChung">
+        <button class="d3Nut d3Khung d3NutCaiDat" id="d3CaiDat" type="button" aria-label="Cài đặt: âm thanh, đầu hàng, chất lượng game" title="Cài đặt">⚙️</button>
+      </div>
     </div>
 
     <canvas class="tdMini" id="tdMini" width="160" height="160" aria-label="Bản đồ thu nhỏ"></canvas>
     <div class="tdThongBao" id="tdThongBao" hidden></div>
 
-    <!-- Bong bóng ❓ chỉ hiện khi quân của bé đang giao chiến (Q14) -->
+    <!-- Bong bóng ❓ chỉ hiện khi quân đang giao chiến (Q14) -->
     <button type="button" class="d3NutHoi" id="tdNutHoi" hidden aria-label="Trả lời câu hỏi hỗ trợ quân">❓</button>
 
-    <!-- Menu xây công trình cho nông dân -->
-    <div class="tdMenuXay" id="tdMenuXay" hidden></div>
-
-    <!-- Hộp cài đặt trận (Đẹp/Nhẹ, Âm thanh, Đầu hàng, Về sảnh) -->
-    <div class="tdHopCaiDat" id="tdHopCaiDat" hidden>
-      <button type="button" id="tdNutDoHoa">✨ Đồ họa: Đẹp</button>
-      <button type="button" id="tdNutNhac">🎵 Nhạc nền: Bật</button>
-      <button type="button" id="tdNutTieng">🔊 Tiếng trận: Bật</button>
-      <button type="button" id="tdNutDauHang" class="tdNutNguy">🏳️ Đầu hàng</button>
-      <button type="button" id="tdNutVePhong">🗺️ Về Tạo bản đồ</button>
-      <a href="dautruongtrithuc.html">← Về sảnh Đấu Trường</a>
-    </div>
-
-    <!-- Thanh dưới (ẩn tự động khi mở bảng câu hỏi nhờ body.d3DangHoi) -->
+    <!-- Thanh dưới chuẩn của Thung Lũng (ẩn tự động khi mở bảng câu hỏi nhờ body.d3DangHoi) -->
     <div class="d3Duoi">
-      <div class="d3Khung" id="tdGoiY" role="status" aria-live="polite">Chọn dân hoặc lính để điều khiển</div>
+      <div class="d3Khung" id="d3GoiY" role="status" aria-live="polite">Chọn dân hoặc lính để điều khiển</div>
       <div class="d3Thanh">
         <section class="d3BangChon" aria-label="Đang xem" aria-live="polite">
-          <div class="d3BangAnh" id="tdBangAnh" aria-hidden="true">🏰</div>
+          <div class="d3BangAnh" id="d3BangAnh" aria-hidden="true">🏰</div>
           <div class="d3BangThongTin">
-            <strong id="tdBangTen">Nhà chính</strong>
-            <span id="tdBangDong" hidden></span>
-            <span id="tdBangPhu" hidden></span>
-            <div class="d3BangMuc" id="tdBangMuc" hidden><i id="tdBangMucDay"></i></div>
+            <strong id="d3BangTen">Làng</strong>
+            <span id="d3BangDong" hidden></span>
+            <span id="d3BangPhu" hidden></span>
+            <div class="d3BangMuc" id="d3BangMuc" hidden><i id="d3BangMucDay"></i></div>
           </div>
         </section>
-        <div class="d3Lenh" id="tdLenh" aria-label="Lệnh">
-          <span class="d3LenhRieng" id="tdLenhRieng"></span>
+        <div class="d3Lenh" id="d3Lenh" aria-label="Lệnh">
+          <span class="d3LenhRieng" id="d3LenhRieng"></span>
+          <button class="d3Nut d3Khung" id="d3SoiDat" type="button" aria-label="Chọn chỗ dựng Lều trại" aria-pressed="false" hidden>🏕️<span class="d3Chu"> Dựng lều</span></button>
+          <button class="d3Nut d3Khung" id="d3KhamPhaNut" type="button" aria-label="Nông dân đi khám phá" hidden>🔭<span class="d3Chu"> Đi khám phá</span></button>
+          <button class="d3Nut d3Khung" id="d3DoiHinh" type="button" hidden>🎨</button>
+          <button class="d3Nut d3Khung" id="d3ThuTran" type="button" hidden>⚔️</button>
+          <button class="d3Nut d3Khung" id="d3Tua" type="button" hidden>⏩</button>
+          <button class="d3Nut d3Khung" id="d3ThemNd" type="button" hidden>➕ <span id="d3SoNd">0</span></button>
+          <button class="d3Nut d3Khung" id="d3LamLai" type="button" hidden>🔄</button>
         </div>
-        <div class="d3Chung" aria-label="Nhanh">
-          <button type="button" class="d3Nut" id="tdChonNhieu" aria-pressed="false" title="Chọn nhiều quân">🪖<span class="d3Chu"> Chọn</span></button>
-          <button type="button" class="d3Nut" id="tdChonHetQuan" title="Chọn toàn đội quân">⚔️<span class="d3Chu"> Quân</span></button>
-          <button type="button" class="d3Nut" id="tdVeNha" title="Về Nhà chính">🏠<span class="d3Chu"> Nhà</span></button>
+        <div class="d3Chung" aria-label="Cả làng">
+          <span class="d3Khung d3Do" id="d3Fps">… khung/giây</span>
+          <button class="d3Nut d3Khung" id="d3VeLang" type="button" aria-label="Về chỗ Thủ lĩnh">👑<span class="d3Chu"> Về Thủ lĩnh</span></button>
         </div>
       </div>
     </div>
@@ -190,36 +183,58 @@
     </div>
   </section>
 
-  <div id="d3Tai"><div id="d3TaiChu">Đang chuẩn bị phòng Thách đấu…</div></div>
+  <div id="d3Tai" hidden><div id="d3TaiChu">Đang chuẩn bị phòng Thách đấu…</div></div>
 
   <script src="chung/nv_ve.js"></script>
-  <script src="chung/nv_ho_so.js"></script>
+  <script src="chung/gio_bai.js"></script>
   <script src="chung/am_thanh.js"></script>
+  <script src="chung/nv_ho_so.js"></script>
   <script src="chung/trinh_do.js"></script>
   <script src="dt/dt_tien_do.js"></script>
   <script src="dt/dt_luoi.js"></script>
+  <script src="dt/dt_lang.js"></script>
+  <script src="dt/dt_ban_do.js"></script>
   <script src="dt/dt_quan.js"></script>
   <script src="dt/dt_nha_sinh.js"></script>
-  <script src="dt/dt_ban_do_tran.js"></script>
-  <script src="dt/dt_kinh_te_tran.js"></script>
-  <script src="dt/dt_vinh_quang.js"></script>
-  <script src="dt/dt_tam_nhin.js"></script>
-  <script src="dt/dt_tru_tran.js"></script>
-  <script src="dt/dt_luat_thang.js"></script>
-  <script src="dt/dt_tran_tgt.js"></script>
-  <script src="dt/dt_may_choi.js"></script>
+  <script src="dt/dt_doi_hinh.js"></script>
+  <script src="dt/dt_quan_danh_quai.js"></script>
   <script src="dt/dt_phep.js"></script>
+  <script src="dt/dt_quan_danh_quan.js"></script>
+  <script src="dt/dt_mau_phe.js"></script>
+  <script src="dt/dt_nguon_kho.js"></script>
+  <script src="dt/dt_chon_cau_td.js"></script>
+  <script src="dt/dt_sinh_toan.js"></script>
+  <script src="dt/dt_sinh_tieng_anh.js"></script>
+  <script src="dt/dt_may_chu.js"></script>
+  <script src="dt/dt_quai_ban_do.js"></script>
+  <script src="dt/dt_quai.js"></script>
+  <script src="dt/dt_roi_do.js"></script>
+  <script src="dt/dt_tran_dau.js"></script>
+  <script src="dt/dt_dan_danh.js"></script>
+  <script src="dt/dt_tru_tran.js"></script>
+  <script src="dt/dt_trinh_do.js"></script>
+  <script src="dt/dt_cau_hoi.js"></script>
+  <script src="dt/dt_thu_vien_cau.js"></script>
+  <script src="dt/dt_tam_nhin.js"></script>
+  <script src="dt/dt_ban_do_ngau_nhien.js"></script>
+  <script src="dt/dt_vinh_quang.js"></script>
+  <script src="dt/dt_luat_thang.js"></script>
   <script src="dt/dt_vai_tro.js"></script>
   <script src="dt/dt_hieu_ung.js"></script>
-  <script src="dt/dt_mau_phe.js"></script>
-  <script src="dt/dt_tuong.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="kc_config.js"></script>
   <script src="kc_api.js"></script>
   <script src="chung/phien.js"></script>
+  <script src="dt/dt_may_chu_sb.js"></script>
   <script src="dt/dt_cau_hinh.js"></script>
+  <script src="dt/dt_tuong.js"></script>
   <script src="dt/dt_phong_td.js"></script>
+  <script src="dt/dt_may_chu_td.js"></script>
+  <script src="chung/bam_bua.js"></script>
+  <script src="chung/loc_ten.js"></script>
+  <script src="chung/khang_nghi.js"></script>
   <script type="module" src="dt/3d/dt3d_tran_tgt.js"></script>
 </body>
 </html>
 <!-- 08/12/2026 22:41 - BƯỚC: TC_D12C5b2 (đồng bộ 3D Thung Lũng + âm thanh cho ⚔️ Thách đấu) -->
+<!-- 10/12/2026 21:12 - BƯỚC: TC_D12C5b3 (gắn bộ DOM & script Thung Lũng thật cho #tdSan) -->

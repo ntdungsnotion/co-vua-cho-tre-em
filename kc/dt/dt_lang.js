@@ -309,7 +309,7 @@
     }
     // khongMoc: nạp trạng thái từ máy chủ (vào lại thung lũng) -> chỉ thành gốc / biến mất, không
     // mọc mầm, không hẹn mỏ mới. Bản đồ chung (mocMayChu, TC_D02B3b): luôn như vậy, máy chủ cho mọc lại.
-    let mocMayChu = false;
+    let mocMayChu = !!(opt.khongMocLai || (bd && bd.khongMocLai));
     const daCan = new Map(); // vùng đất thật: mã ô -> { loai, co } của nguồn đã cạn (để mọc lại đúng chỗ)
     function canNguon(n, khongMoc) {
       if (laRuong(n)) { hetRuong(n); return; } // TC_D03B2: ruộng gặt hết thành bãi, không mọc lại
@@ -988,3 +988,4 @@
 // 08/11/2026 22:xx - BƯỚC: TC_D06C7c (dungDuoc: công trình đang sụp vì bị phá, cả Lều, không còn là chỗ cất / sức chứa / chỗ ở)
 // 07/11/2026 - BƯỚC: TC_D06C6 (mỗi lúc mang một loại: giao việc loại khác thì cất trước; lenhCat: chạm Lều / kho để cất)
 // 26/11/2026 - BƯỚC: TC_D06D6 (giao việc loại khác khi đang mang: vứt đồ, đi thẳng tới việc mới; sự kiện vut_do)
+// 09/12/2026 08:32 - BƯỚC: TC_D12C5b3 (hỗ trợ opt.khongMocLai / bd.khongMocLai cho bản đồ Thách đấu không mọc lại)
