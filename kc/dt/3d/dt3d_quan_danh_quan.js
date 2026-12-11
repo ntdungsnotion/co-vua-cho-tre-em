@@ -164,7 +164,7 @@ export function taoQuanDanhQuan(o) {
     const ds = (o.quanDs ? o.quanDs() : []).map(x => x.dv).filter(dv => { const cs = csLinh(dv); return cs && cs.nhipDanh > 0; });
     if (!ds.length || !h || !h.dv || !h.dv.laBan) return false;
     const b = [...(vung.dsDvBan ? vung.dsDvBan() : [])].includes(h.dv) ? h.dv : null;
-    if (!b || b.idBan == null || b.chet) return false;
+    if (!b || b.idBan == null || b.chet || (mayChu.cungDoi && mayChu.cungDoi(tenMinh, b.chu))) return false;
     for (const dv of ds) { dv.lenhLuc = performance.now(); boQua.delete(dv.id); const T = trongTranNao(dv.idMayChu); if (T) T.lenh.set(dv.idMayChu, dv.lenhLuc); }
     // lính đi tới trước (máy chủ cần lính trong tầm nhìn + cachO ô)
     for (const dv of ds) if (Math.hypot(dv.x - b.x, dv.z - b.z) > 1.5) lang.lenhDi(dv, { x: Math.floor(b.x), y: Math.floor(b.z) });
@@ -176,8 +176,9 @@ export function taoQuanDanhQuan(o) {
   // TC_D12C4d2: đang chọn lính + chạm công trình của bé khác -> lệnh Đánh công trình (mayChu.tqDanhCt)
   function chamCtBan(c) {
     if (!mayChu.tqDanhCt || !c || c.cuaMinh || !c.xong || c.hongLuc != null || !Number.isInteger(c.id)) return false;
+    if (mayChu.cungDoi && mayChu.cungDoi(tenMinh, c.chu)) return false;
     const TT = window.KC_DT_TRU_TRAN;
-    if (TT && !TT.danhDuoc(cauHinh, c.loai)) return false; // Lều, chòi... không đánh được: để phần khác báo
+    if (TT && !TT.danhDuoc(cauHinh, c.loai) && !(mayChu.laThachDau && c.loai === "leu")) return false; // Lều, chòi... không đánh được ở Thung lũng thật; Thách đấu đánh được Lều
     const ds = (o.quanDs ? o.quanDs() : []).map(x => x.dv).filter(dv => { const cs = csLinh(dv); return cs && cs.nhipDanh > 0; });
     if (!ds.length) return false;
     for (const dv of ds) { dv.lenhLuc = performance.now(); boQua.delete(dv.id); const T = trongTranNao(dv.idMayChu); if (T) T.lenh.set(dv.idMayChu, dv.lenhLuc); }
@@ -229,7 +230,7 @@ export function taoQuanDanhQuan(o) {
       }).catch(() => null);
     }
     // 2. gác / tiến đánh: người của bé khác gần đó (đang thấy) -> đánh
-    const dsBan = (vung.dsDvBan ? vung.dsDvBan() : []).filter(d => d.idBan != null && !d.chet && (tuChoi.get(d.idBan) || 0) <= bay && thayDv(d));
+    const dsBan = (vung.dsDvBan ? vung.dsDvBan() : []).filter(d => d.idBan != null && !d.chet && !(mayChu.cungDoi && mayChu.cungDoi(tenMinh, d.chu)) && (tuChoi.get(d.idBan) || 0) <= bay && thayDv(d));
     if (!dsBan.length) return;
     const theoDich = new Map();
     for (const dv of linhMinh()) {
@@ -450,3 +451,4 @@ export function taoQuanDanhQuan(o) {
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (mũi tên bay của cung binh trong trận; thanh() máu người trong trận: địch đỏ / mình xanh)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (đưa trận quân đánh quân / công trình vào bảng ⚠️ và dsCanhBao)
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (lính bạn hết máu -> boDvBan xoá ngay; công trình hết máu -> sụp + lãnh địa ngay; ket -> chốt xem trước hoiLai; xử lý bản ghi đã có rec.ket)
+// 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bỏ qua đồng đội mayChu.cungDoi, cho đánh Lều địch trong Thách đấu)

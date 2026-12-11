@@ -357,6 +357,7 @@ export async function taoQuaiBanDo(the) {
     const ts = new URLSearchParams({ nhung: "1", quai: r.ma, lv: String(r.lv), cl: be.hoSo.chungLoai || "nhan", gioi: be.hoSo.gioi || "nam",
       doi: be.thoiKy || "do_da", // TC_D05C0a: đời -> sổ tướng chọn mẫu Thủ lĩnh
       lop: String(be.lop || 2), ten: be.ten || "", tl: dvTl.ten || "", chu: (h && h.chu) || "" });
+    if (mayChu.laThachDau && mayChu.monTran) ts.set("mon", mayChu.monTran);
     if (quaiTruoc) ts.set("quaiTruoc", "1");
     if (dvTl.mau != null) ts.set("hp", String(dvTl.mau)); // TC_D06C2g: máu Thủ lĩnh còn lại (không tự hồi)
     const khung = document.createElement("div"); khung.className = "d3Tran";
@@ -405,18 +406,20 @@ export async function taoQuaiBanDo(the) {
       thaQuai(r, "rut"); the.baoGoiY("🏃 " + dvTl.ten + " rút lui");
     }
   }
-  window.addEventListener("message", e => {
+  const onMsg = e => {
     if (!trongTran || e.source !== trongTran.fr.contentWindow || !e.data) return;
     if (Number.isFinite(e.data.hpBe)) trongTran.hpBe = e.data.hpBe; // TC_D06C2b: máu nông dân lúc kết / rút
     if (e.data.loai === "dt-tran-ket") ghiKet(e.data.thang, e.data.nghiGiay);
     else if (e.data.loai === "dt-tran-dong") dongTran();
-  });
+  };
+  window.addEventListener("message", onMsg);
   // rời trang giữa lúc đang tới / đang đánh: thả quái cho bạn khác (gửi kiểu giữ kết nối)
-  addEventListener("pagehide", () => {
+  const onPageHide1 = () => {
     const r = trongTran && !trongTran.dan ? trongTran.r : dangToi;
     if (r && r.khoa && r.khoa.ten === tenMinh && !r.khoa.dv) mayChu.quaiKet(ten, r.id, "rut", null, true);
     for (const f of danh.values()) mayChu.quaiKet(ten, f.r.id, "rut", null, true, { dv: f.dv.idMayChu, mau: mauHienTai(f) }); // TC_D06C2b
-  });
+  };
+  addEventListener("pagehide", onPageHide1);
 
   // ---------- mỗi khung ----------
   const tlDangDanh = new Set(); // người của bạn (Thủ lĩnh / nông dân, TC_D06C2b) đang được vẽ đánh quái
@@ -649,7 +652,8 @@ export async function taoQuaiBanDo(the) {
     if (trongTran || banNgoai() || (!tranDangCo().length && !tranNgoai().length)) return false;
     bangTran.hidden = false; khoaBang = ""; nutTran.setAttribute("aria-expanded", "true"); veBang(); return true;
   }
-  addEventListener("keydown", e => { if (e.key === "Escape") dongBang(); });
+  const onKey = e => { if (e.key === "Escape") dongBang(); };
+  addEventListener("keydown", onKey);
   canvas.addEventListener("pointerdown", dongBang); // chạm bản đồ: đóng bảng
   function veNut() {
     const n = tranDangCo().length + tranNgoai().length; // TC_D06C2h: cả trận trụ bắn nông dân
@@ -1293,7 +1297,7 @@ export async function taoQuaiBanDo(the) {
     const st = bt.trangThai();
     // mỗi trận một nút: đội lính đánh quái (khoá = id quái) + trận quân đánh quân có người của bé (TC_D12C4d1, khoá "tq:<id>")
     const dsNut = [...doi.values()].map(f => ({ id: f.r.id, tam: tamDoi(f), q: { x: f.qx, z: f.qz }, co: f.danh && f.linh.size > 0 }))
-      .concat(tqh ? tqh.nut().map(n => ({ id: n.khoa, tam: n.tam, q: n.dich, co: true })) : []);
+      .concat(!mayChu.laThachDau && tqh ? tqh.nut().map(n => ({ id: n.khoa, tam: n.tam, q: n.dich, co: true })) : []);
     const conId = new Set(dsNut.map(n => n.id));
     for (const [id, b] of nutHoi) if (!conId.has(id)) { b.remove(); nutHoi.delete(id); }
     for (const n of dsNut) {
@@ -1331,9 +1335,10 @@ export async function taoQuaiBanDo(the) {
   });
 
   ctx.moiKhung(capNhatDoi);
-  addEventListener("pagehide", () => {
+  const onPageHide2 = () => {
     for (const f of doi.values()) if (lang.donVi.includes(f.dau)) mayChu.quaiKet(ten, f.r.id, "rut", null, true, { dv: f.dau.idMayChu, mau: mauLinh(f.dau) });
-  });
+  };
+  addEventListener("pagehide", onPageHide2);
 
   // chạm: tia trúng quái đang hiện (không tính quái đang bỏ chạy)
   function trung(tia) {
@@ -1345,6 +1350,19 @@ export async function taoQuaiBanDo(the) {
 
   return {
     trung, cham: chamUi, conNghi, dongHo, mauDan, chiSoTl, // TC_D06D6: chiSoTl; TC_D06C2b: mauDan; TC_D06C2d: chạm quái qua chamUi (bong bóng ⚔️ Đánh)
+    huy() {
+      window.removeEventListener("message", onMsg);
+      removeEventListener("pagehide", onPageHide1);
+      removeEventListener("pagehide", onPageHide2);
+      removeEventListener("keydown", onKey);
+      if (bt && bt.dong) bt.dong();
+      if (trongTran) { trongTran.khung.remove(); trongTran = null; ctx.nghiVe = false; }
+      if (nutDau && nutDau.remove) nutDau.remove();
+      if (nutTran && nutTran.remove) nutTran.remove();
+      if (bangTran && bangTran.remove) bangTran.remove();
+      for (const b of nutHoi.values()) b.remove();
+      nutHoi.clear();
+    },
     // TC_D06C2g (trụ phòng thủ, dt3d_tru.js): Thủ lĩnh đang tới / đang đánh quái thì trụ không khai chiến; thua trụ thì nghỉ
     banThuLinh: () => !!(dangToi || (trongTran && !trongTran.dan)), datNghi: ms => { nghiDen = Math.max(nghiDen, ms); }, dungTl,
     // TC_D06C2h (trụ bắn nông dân, dt3d_tru.js): thêm nguồn trận ngoài cho nút ⚔️; báo đang trong trận trụ; màn trận quái đang mở;
@@ -1442,3 +1460,4 @@ export async function taoQuaiBanDo(the) {
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (bảng hỏi đáp + phép dùng chung cho trận quân đánh quân (khoá tq:, datTranQuan), moLinh)
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (lính đánh công trình: bảng lấy câu phòng thủ qua tqh.nguon, phép chọn trước khi chấm (chonPhepTq))
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (chuyển khoá quái khi lính dẫn đầu rời trận còn sống; trận của đội lính vào bảng ⚠️ và dsCanhBao)
+// 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (truyền mon cho trận quái Thách đấu, thêm huy() dọn DOM & listener)

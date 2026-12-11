@@ -142,7 +142,7 @@ Object.assign(QD.NHAN, { bat: "Có kêu", amLuong: "Độ to cả dòng (0-2)", 
 Object.assign(QD.NHAN, {
   tran: "Trận thời gian thực (Thách đấu)", vinhQuang: "Điểm Vinh quang", hoiDap: "Hỏi đáp trong trận", vaiTro: "Vai trò Công / Thủ",
   phep: "Phép trong trận", coVan: "Cố vấn tiếp quản", congBang: "Chế độ Công bằng",
-  nhipMs: "Nhịp mô phỏng (ms)", tickTre: "Số nhịp đệm đồng bộ", toiDaDanLinh: "Trần dân + lính mỗi bên",
+  nhipMs: "Nhịp mô phỏng (ms)", tickTre: "Số nhịp đệm đồng bộ", rotMangThuaGiay: "Rớt mạng quá (giây) xử thua", toiDaDanLinh: "Trần dân + lính mỗi bên",
   moiQuanMotSuat: "Mỗi quân tính 1 suất", mucTieuPhut: "Mục tiêu thời lượng [ít, nhiều] (phút)",
   cheDoThang: "Chế độ thắng mặc định", beTacGiay: "Xét bế tắc sau (giây)", soBenToiDa: "Số bên tối đa", soDoiToiDa: "Số đội tối đa",
   coTheoBen: "Cỡ bản đồ theo số bên (ô)", banKinhNha: "Bán kính đặt căn cứ (ô)", banKinhSachQuanhNha: "Vùng trống quanh nhà (ô)",
@@ -781,3 +781,4 @@ function qdHoanTac(id) {
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (đưa khối "phe" vào nhóm Quân (số thô) khỏi mục Số khác)
 // 07/12/2026 16:55 - BƯỚC: TC_D12C5a (nhãn + hộp chọn chế độ thắng cho thông số trận thời gian thực và Vinh quang)
 // 08/12/2026 11:47 - BƯỚC: TC_D12D (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI)
+// 09/12/2026 08:27 - BƯỚC: TC_D12C5b3 (nhãn rotMangThuaGiay: rớt mạng quá số giây xử thua ở trận Thách đấu)

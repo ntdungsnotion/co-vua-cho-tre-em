@@ -227,7 +227,7 @@ export async function vaoThungLung(the) {
   capNhatLd(true);
   // TC_D06C2g: phần trụ trong bản ghi máy chủ (máu còn, lúc thành đống gạch, có câu chưa; câu + đáp án chỉ chủ trụ nhận)
   function truMc(c) {
-    if (!CT[c.loai] || !(CT[c.loai].tru || CT[c.loai].danh)) return {}; // TC_D06C7b: mọi công trình đánh được có máu + đống gạch
+    if (!CT[c.loai] || !(CT[c.loai].tru || CT[c.loai].danh || (mayChu.laThachDau && c.loai === "leu"))) return {}; // TC_D06C7b; TC_D12C5b3: Lều Thách đấu đồng bộ máu/sụp
     return { mau: Number.isFinite(c.mau) ? c.mau : null, hongLuc: Number.isFinite(c.hongLuc) ? c.hongLuc : null, coCau: !!c.coCau, cau: Array.isArray(c.cau) ? c.cau : null,
       ban: Array.isArray(c.ban) ? c.ban : null, // TC_D06C2h: phát bắn gần nhất [{ luc (giờ máy chủ), dv (id máy chủ), trung }]
       soCau: Number.isInteger(c.soCau) ? c.soCau : null, // TC_D06C7d: số câu riêng (bé mua bằng vàng; null = số của loại)
@@ -255,11 +255,14 @@ export async function vaoThungLung(the) {
         const ct = lang.congTrinh.find(x => x.id === c.id);
         if (ct && Date.now() - (ct.hangDoiLuc || 0) > 2500) { ct.hangSinh = c.hangSinh || null; ct.tapHop = c.tapHop || null; }
       }
-      if (c.chu === tenChuan && CT[c.loai] && (CT[c.loai].tru || (CT[c.loai].danh && (c.hongLuc != null || c.mau != null || c.soCau != null)))) { // TC_D06C7d: + số câu riêng
+      if (c.chu === tenChuan && CT[c.loai] && (CT[c.loai].tru || ((CT[c.loai].danh || (mayChu.laThachDau && c.loai === "leu")) && (c.hongLuc != null || c.mau != null || c.soCau != null)))) { // TC_D06C7d: + số câu riêng; TC_D12C5b3: + Lều Thách đấu
         // TC_D06C2g: trụ của mình: máu / đống gạch / câu theo máy chủ; TC_D06C7b: công trình của mình bị bé khác đánh (máu, đống gạch)
         conMinh.add(c.id);
         const ct = lang.congTrinh.find(x => x.id === c.id);
-        if (ct) { const sua = hopSua(ct, c), mau = ct.mau; Object.assign(ct, truMc(c), { sua }); if (suaXongMinh.has(ct.id) && !sua && c.sua) ct.mau = mau; apHong(ct); }
+        if (ct) {
+          const sua = hopSua(ct, c), mau = ct.mau; Object.assign(ct, truMc(c), { sua }); if (suaXongMinh.has(ct.id) && !sua && c.sua) ct.mau = mau; apHong(ct);
+          if (mayChu.laThachDau && ct === leuBe && ct.hongLuc != null) { leuBe = null; leuMo = false; capNhatNut(); }
+        }
         continue;
       }
       if (c.chu === tenChuan) { // nhà của mình: máy này tự giữ; TC_D03B2: lúa của ruộng theo máy chủ (trồng muộn hơn / đã gặt hết / máy khác trồng lại)
@@ -526,7 +529,7 @@ export async function vaoThungLung(the) {
   // không còn nông dân nào (mất hết vì quái / trụ) -> xin máy chủ tặng một người, hỏi lại ngay để người đó hiện ra
   let hoiNgay = false, tangLuc = 0;
   async function tangNongDan(q) {
-    if (!leuDaNhan || !mayChu.nongDanMienPhi || Date.now() - tangLuc < 30000) return;
+    if (mayChu.laThachDau || !leuDaNhan || !mayChu.nongDanMienPhi || Date.now() - tangLuc < 30000) return;
     if ((q.donVi || []).some(d => d.chu === tenChuan && d.loai === "nong_dan")) return;
     tangLuc = Date.now();
     const kq = await mayChu.nongDanMienPhi(ten).catch(() => null);
@@ -1198,9 +1201,10 @@ export async function vaoThungLung(the) {
     }
     if (leuBe && !leuBe.xong && dvTl.trangThai === "xay" && (demXay += dt) >= 0.25) { demXay = 0; baoGoiY("🔨 " + dvTl.ten + " đang dựng Lều trại… " + Math.round(leuBe.tienDo * 100) + "%"); }
   });
-  addEventListener("pagehide", roiTrang);
-  document.addEventListener("visibilitychange", () => {
+  const onPageHide = () => roiTrang();
+  const onVis = () => {
     if (document.hidden) { anLuc = Date.now(); khoAn = { ...lang.kho }; roiTrang(); return; }
+    if (mayChu.laThachDau) { chuKy(); anLuc = 0; khoAn = null; return; }
     if (matLienLac()) { taiLai(); return; }
     // TC_D06F: ẩn lâu mà làng vẫn chạy nền: báo phần dân làng làm được
     const giay = anLuc ? Math.round((Date.now() - anLuc) / 1000) : 0;
@@ -1210,7 +1214,9 @@ export async function vaoThungLung(the) {
       baoGoiY("⏳ Vắng mặt " + tg + ", dân làng vẫn làm việc" + (thu.length ? ": " + thu.join(" · ") : "") + ".");
     }
     anLuc = 0; khoAn = null;
-  });
+  };
+  addEventListener("pagehide", onPageHide);
+  document.addEventListener("visibilitychange", onVis);
   $("d3SoiDat").hidden = false;
   capNhatNut();
   dangNap = false;
@@ -1249,6 +1255,11 @@ export async function vaoThungLung(the) {
 
   return {
     dvTl, hTl, suong, veSuong, mayChu, vao, batDau,
+    huy() {
+      removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVis);
+      ngheQuanh.length = 0;
+    },
     mauPhe: { tai: hoiMauPhe, chon: chonMauPhe }, // TC_D12C4e2
     laLanhDia: (x, y) => !!lanhDia.chuO(x, y, null) || laLdMayChu(x, y), // TC_D06A: quái không vào lãnh địa của ai; TC_D06C7a: + lãnh địa máy chủ gửi
     // TC_D06C1: quái chung: kết quả vào vùng + hỏi lại đầu tiên, nghe các lần hỏi lại sau, Thủ lĩnh của bạn (vẽ đánh quái)
@@ -1376,3 +1387,4 @@ export async function vaoThungLung(the) {
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (gán mauPhe cho lính của mình và người của bạn lúc tạo hình)
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (đồng bộ màu phe vùng hoiMauPhe / chonMauPhe, dùng mauPheCua / capNhatMauPhe)
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (boDvBan + dongBoBan bỏ qua đơn vị bạn đã 0 máu)
+// 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (chế độ mayChu.laThachDau: đồng bộ máu/sụp Lều, tắt nông dân miễn phí, bỏ reload tab, thêm huy())

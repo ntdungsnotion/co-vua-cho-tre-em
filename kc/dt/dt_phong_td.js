@@ -166,7 +166,8 @@
   }
 
   // ---------------- KÊNH GIẢ LẬP LOCALSTORAGE (2 TAB CHROME TEST) ----------------
-  function taoKenhLocal(be) {
+  function taoKenhLocal(be, tuyChon) {
+    const rotMangMd = Math.max(1, Math.min(600, Math.round(Number(tuyChon && tuyChon.rotMangThuaGiay) || 60)));
     const docKho = () => {
       try {
         const raw = goc.localStorage ? goc.localStorage.getItem(KHOA_GIA) : null;
@@ -273,6 +274,8 @@
           hatGiong: null,
           tickTre: 10,
           nhipMs: 100,
+          rotMangThuaGiay: rotMangMd,
+          nhipSong: {},
           batDauLucMs: null,
           ketQua: null,
           capNhatLuc: Date.now()
@@ -406,9 +409,15 @@
         p.trangThai = "dang_dau";
         p.tickTre = (tuyChon && Number.isInteger(tuyChon.tickTre)) ? tuyChon.tickTre : 10;
         p.nhipMs = (tuyChon && Number.isInteger(tuyChon.nhipMs)) ? tuyChon.nhipMs : 100;
+        p.rotMangThuaGiay = Math.max(1, Math.min(600, Math.round(Number(tuyChon && tuyChon.rotMangThuaGiay) || p.rotMangThuaGiay || rotMangMd)));
         p.hatGiong = (tuyChon && tuyChon.hatGiong) || (Math.floor(Math.random() * 2147483000) + 1);
         p.congBang = tinhCongBangHieuLuc(p.dsGhe);
         p.batDauLucMs = Date.now();
+        const nowS = Math.floor(p.batDauLucMs / 1000);
+        p.nhipSong = {};
+        p.dsGhe.forEach(g => {
+          if ((g.kieu === "chu_phong" || g.kieu === "nguoi") && g.ten) p.nhipSong[chuanTen(g.ten)] = nowS;
+        });
         p.ketQua = null;
         p.capNhatLuc = Date.now();
         kho.suKien[phongId] = [];
@@ -429,6 +438,9 @@
         const dl = Object.assign({}, duLieu, { ben });
         delete dl.tick;
         list.push({ stt, tick, ben, duLieu: dl });
+        p.nhipSong = p.nhipSong || {};
+        p.nhipSong[tenMinh] = Math.floor(Date.now() / 1000);
+        p.capNhatLuc = Date.now();
         luuKho(kho);
         return { thanhCong: true, stt, tick, ben };
       },
@@ -436,15 +448,56 @@
         const kho = docKho();
         const p = kho.phong[phongId];
         if (!p) return { thanhCong: false, ma: "khong_tim_thay" };
-        const list = kho.suKien[phongId] || [];
+        const list = kho.suKien[phongId] || (kho.suKien[phongId] = []);
         const sau = Number(sauStt) || 0;
-        const tickMc = p.batDauLucMs ? Math.max(0, Math.floor((Date.now() - p.batDauLucMs) / Math.max(20, p.nhipMs || 100))) : 0;
+        const luc = Date.now();
+        const nowS = Math.floor(luc / 1000);
+        const tickMc = p.batDauLucMs ? Math.max(0, Math.floor((luc - p.batDauLucMs) / Math.max(20, p.nhipMs || 100))) : 0;
+        const rotS = Math.max(1, Number(p.rotMangThuaGiay) || rotMangMd);
+        if (p.trangThai === "dang_dau") {
+          p.nhipSong = p.nhipSong || {};
+          p.nhipSong[tenMinh] = nowS;
+          p.capNhatLuc = luc;
+          const soNguoi = p.dsGhe.filter(g => g.kieu === "chu_phong" || g.kieu === "nguoi").length;
+          if (soNguoi >= 2) {
+            const startS = Math.floor((p.batDauLucMs || luc) / 1000);
+            let benDem = 0;
+            for (let i = 0; i < p.dsGhe.length; i++) {
+              const g = p.dsGhe[i] || {};
+              if (!g.kieu || g.kieu === "trong") continue;
+              benDem++;
+              if (g.kieu !== "chu_phong" && g.kieu !== "nguoi") continue;
+              const tenP = chuanTen(g.ten);
+              if (!tenP || tenP === tenMinh) continue;
+              const lastS = Number(p.nhipSong[tenP]) || startS;
+              const vangS = nowS - lastS;
+              if (vangS >= rotS) {
+                const daCo = list.some(s => s.ben === benDem && s.duLieu && (s.duLieu.kieu === "mat_ket_noi_thua" || s.duLieu.kieu === "dau_hang"));
+                if (!daCo) {
+                  const stt = list.length ? (list[list.length - 1].stt + 1) : 1;
+                  const maxTick = list.length ? list[list.length - 1].tick : 0;
+                  const tick = Math.max(1, tickMc + (p.tickTre || 10), maxTick);
+                  list.push({
+                    stt,
+                    tick,
+                    ben: benDem,
+                    duLieu: { kieu: "mat_ket_noi_thua", ben: benDem, ten: tenP, vangGiay: vangS, lyDo: "rot_mang" }
+                  });
+                }
+              }
+            }
+          }
+          luuKho(kho);
+        }
         return {
           thanhCong: true,
           trangThai: p.trangThai,
           tickMayChu: tickMc,
           tickAnToan: tickMc,
           tickTre: p.tickTre || 10,
+          rotMangThuaGiay: rotS,
+          nhipSong: cloneJson(p.nhipSong || {}),
+          gioMayChu: nowS,
           dsSuKien: cloneJson(list.filter(s => s.stt > sau)),
           ketQua: p.ketQua ? cloneJson(p.ketQua) : null
         };
@@ -467,6 +520,7 @@
           }
         }
         p.trangThai = "ket_thuc";
+        p.nhipSong = {};
         p.ketQua = {
           trangThai: (kq && kq.trangThai) || kqCu.trangThai || "ket_thuc",
           doiThang: (kq && kq.doiThang != null) ? kq.doiThang : kqCu.doiThang,
@@ -540,7 +594,7 @@
     const o = ts || {};
     const be = o.be || {};
     if (o.laGia) {
-      return o.dungKenhLocal ? taoKenhLocal(be) : { coMang: false, laGiaLocal: false };
+      return o.dungKenhLocal ? taoKenhLocal(be, o) : { coMang: false, laGiaLocal: false };
     }
     if (goc.kcGoiRpc && be.maPhien) {
       return taoKenhSupabase(be);
@@ -561,3 +615,4 @@
   goc.KC_DT_PHONG_TD = API;
 })(typeof window !== "undefined" ? window : globalThis);
 // 08/12/2026 21:42 - BƯỚC: TC_D12C5d
+// 09/12/2026 08:28 - BƯỚC: TC_D12C5b3 (bổ sung nhipSong & rotMangThuaGiay xử thua rớt mạng quá 60 giây trên kênh giả local)

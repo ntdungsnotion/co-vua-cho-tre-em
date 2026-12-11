@@ -56,11 +56,7 @@ import { ganOnSauTran } from "./dt3d_on_sau_tran.js"; // TC_D34B: ôn bắt bu�
 
 const NV = window.KC_NV, LANG = window.KC_DT_LANG, BD = window.KC_DT_BAN_DO;
 const $ = id => document.getElementById(id);
-const t0 = performance.now();
 const duongDan = p => new URL(p, import.meta.url).href;
-const GAME = document.body.dataset.cheDo === "game";
-const VUNG = GAME || new URLSearchParams(location.search).has("vung");
-const chuTai = $("d3TaiChu");
 
 // ---------------- Bé là ai ----------------
 // Trang game: bé đang đăng nhập (phiên của kc_auth.js) + Thủ lĩnh đã tạo ở sảnh (TC_D01)
@@ -88,7 +84,7 @@ function docHoSoBe() {
 }
 // Trang game: máy chủ THẬT (Supabase, TC_D02B3a) gọi bằng tên + mã phiên đăng nhập chung.
 // Kịch bản thử Chrome đặt sessionStorage kc_dt_may_chu_gia = "1" để dùng máy chủ giả (trả null).
-function taoMayChuThat() {
+function taoMayChuThat(banDo, cauHinh) {
   let phien = null, gia = false;
   try { phien = JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || "null"); gia = sessionStorage.getItem("kc_dt_may_chu_gia") === "1"; } catch (e) { /* bị chặn */ }
   if (gia) return null;
@@ -99,7 +95,20 @@ function taoMayChuThat() {
   }).then(r => r.json()).catch(() => null);
   return window.KC_DT_MAY_CHU_SB.taoMayChuSupabase({ goiRpc: window.kcGoiRpc, goiRpcGiu, ten: phien && phien.tenDangNhap, maPhien: phien && phien.maPhien, vung: banDo, cauHinh });
 }
-const be = GAME ? docBeDangNhap() : docHoSoBe();
+
+export async function khoiDongTheGioi3D(tuyChon = null) {
+const TD = !!(tuyChon && tuyChon.cheDo === "thach_dau");
+const t0 = performance.now();
+const GAME = !TD && document.body.dataset.cheDo === "game";
+const VUNG = TD || GAME || new URLSearchParams(location.search).has("vung");
+const chuTai = $("d3TaiChu");
+if ($("d3Tai")) $("d3Tai").hidden = false;
+if (chuTai) chuTai.textContent = TD ? "Đang dựng bản đồ Thách đấu…" : "Đang dựng làng…";
+if ($("d3Canh")) $("d3Canh").innerHTML = "";
+if ($("d3ChuNoi")) $("d3ChuNoi").innerHTML = "";
+const be = TD
+  ? Object.assign({ ten: "thu", hoSo: NV.chuanHoa({ chungLoai: "nhan", gioi: "nam", mauDa: 1, mauToc: 1, mauAo: 3 }), tenThuLinh: "Thủ lĩnh", tenVuongQuoc: (tuyChon.be && tuyChon.be.tenHienThi) || "Thách đấu", lop: 3, thoiKy: "do_da" }, tuyChon.be || {})
+  : (GAME ? docBeDangNhap() : docHoSoBe());
 if (!be) { location.replace("dautruongtrithuc.html"); await new Promise(() => {}); } // chưa đăng nhập / chưa tạo Thủ lĩnh: về sảnh
 
 // ---------------- Tải ----------------
@@ -107,7 +116,7 @@ const tienTai = {};
 function baoTai(ten, da, tong) {
   tienTai[ten] = [da, tong];
   let a = 0, b = 0; for (const k in tienTai) { a += tienTai[k][0]; b += tienTai[k][1]; }
-  chuTai.textContent = "Đang dựng làng… " + Math.round(100 * a / Math.max(b, 1)) + "%";
+  if (chuTai) chuTai.textContent = (TD ? "Đang dựng bản đồ… " : "Đang dựng làng… ") + Math.round(100 * a / Math.max(b, 1)) + "%";
 }
 // TC_D05C0a / TC_D05C0b2: file sổ tướng + số cài đặt (đã trộn phần Quản trị sửa); trang trận trong khung cũng xin qua đây
 const boNhoCh = {};
@@ -116,20 +125,22 @@ const napCh = ten => {
   return boNhoCh[ten] || (boNhoCh[ten] = (window.KC_DT_CAU_HINH ? window.KC_DT_CAU_HINH.tai(ten, url) : fetch(url, { cache: "no-cache" }).then(r => r.json())).catch(() => null));
 };
 const [banDo, cauHinh, glbLang, glbNv, soTuong, glbDongTacTuong] = await Promise.all([
-  fetch(duongDan(VUNG ? "../du_lieu/vung_dat.json" : "../du_lieu/lang_thu_3d.json"), { cache: "no-cache" }).then(r => r.json()),
-  // TC_D18A: số mặc định + phần quản trị đã sửa (dt/dt_cau_hinh.js); trang không nạp file đó thì chỉ số mặc định
-  window.KC_DT_CAU_HINH ? window.KC_DT_CAU_HINH.tai("cau_hinh", duongDan("../du_lieu/cau_hinh.json"))
-    : fetch(duongDan("../du_lieu/cau_hinh.json"), { cache: "no-cache" }).then(r => r.json()),
+  tuyChon && tuyChon.banDo ? Promise.resolve(tuyChon.banDo)
+    : fetch(duongDan(VUNG ? "../du_lieu/vung_dat.json" : "../du_lieu/lang_thu_3d.json"), { cache: "no-cache" }).then(r => r.json()),
+  tuyChon && tuyChon.cauHinh ? Promise.resolve(tuyChon.cauHinh)
+    // TC_D18A: số mặc định + phần quản trị đã sửa (dt/dt_cau_hinh.js); trang không nạp file đó thì chỉ số mặc định
+    : (window.KC_DT_CAU_HINH ? window.KC_DT_CAU_HINH.tai("cau_hinh", duongDan("../du_lieu/cau_hinh.json"))
+      : fetch(duongDan("../du_lieu/cau_hinh.json"), { cache: "no-cache" }).then(r => r.json())),
   taiGlb(duongDan("../mo_hinh/lang.glb"), baoTai),
   taiGlb(duongDan("../mo_hinh/nhan_vat.glb"), baoTai),
   // TC_D05C0b2: Thủ lĩnh trên bản đồ là tướng thật (sổ tướng + bộ động tác); lỗi thì Thủ lĩnh KayKit như cũ
   window.KC_DT_TUONG.tai({ napTep: napCh }).catch(() => null),
   taiGlb(duongDan("../mo_hinh/dong_tac_tuong.glb"), baoTai).catch(() => null)
-]).catch(e => { chuTai.textContent = "Chưa tải được làng. Kiểm tra mạng rồi tải lại trang nhé!"; throw e; });
+]).catch(e => { if (chuTai) chuTai.textContent = "Chưa tải được làng. Kiểm tra mạng rồi tải lại trang nhé!"; throw e; });
 
 // ---------------- Lõi + các phần vẽ ----------------
 const doHoa = docDoHoa(), NHE = doHoa === "nhe";
-const lang = LANG.taoLang({ banDo, cauHinh, chungLoai: be.hoSo.chungLoai });
+const lang = LANG.taoLang({ banDo, cauHinh, chungLoai: be.hoSo.chungLoai, khongMocLai: TD });
 const CH = lang.CH;
 const vungVe = $("d3Canh");
 const ctx = taoCanh(vungVe, { nhe: NHE });
@@ -155,7 +166,15 @@ const cam = taoCamera(ctx, vungVe, banDo);
 const diaHinh = taoDiaHinh(ctx, moHinh, banDo, lang);
 // TC_D12C4e + TC_D12C4e2: màu phe mỗi bé (dt/dt_mau_phe.js): chu = null -> chính bé; đổi sống khi chọn màu ở ⚙️ Cài đặt
 let mauDaChon = {}, mauDaChonChu = "";
-const mauPheCua = chu => (window.KC_DT_MAU_PHE ? KC_DT_MAU_PHE.mau(cauHinh, chu || be.ten || "khach", mauDaChon) : null);
+const mauHexTheoTen = Object.create(null);
+if (TD && tuyChon.mayChu && typeof tuyChon.mayChu.mauPheTatCa === "function") {
+  for (const p of tuyChon.mayChu.mauPheTatCa()) mauHexTheoTen[String(p.ten || "").trim().toLowerCase()] = p.mauHex;
+}
+const mauPheCua = chu => {
+  const k = String(chu || be.ten || "khach").trim().toLowerCase();
+  if (TD && mauHexTheoTen[k]) return mauHexTheoTen[k];
+  return window.KC_DT_MAU_PHE ? KC_DT_MAU_PHE.mau(cauHinh, k, mauDaChon) : null;
+};
 const congTrinhVe = taoCongTrinh(ctx, moHinh, diaHinh, banDo, cam.huong, lang, { mauPhe: mauPheCua, doMai: (cauHinh.phe || {}).doMai });
 let chayBd = null; // TC_D06C7e
 try { if (window.KC_DT_TRU_TRAN) chayBd = taoChay({ ctx, lang, cauHinh, doCao: diaHinh.doCao, hinhCt: id => congTrinhVe.hinhCt(id) }); } catch (e) { console.warn("Chưa dựng được lửa cháy", e); }
@@ -197,15 +216,16 @@ function themNongDan(x, z) {
 
 // Thủ lĩnh + nông dân: làng mẫu đặt sẵn; thung lũng thật lấy từ máy chủ (dt3d_vung.js)
 let hoSoTl = be.hoSo, dvTl, hTl, vung = null, quaiBd = null, truBd = null, nongDanBd = null, chonQuan = null, quanDq = null; // TC_D12C4a: chonQuan; TC_D12C4d1: quanDq
+let timerThongBao = 0, timerOn = 0, timerBongDen = 0, timerTaiSan = 0;
 if (VUNG) {
-  let kho = null; try { localStorage.setItem("kc_dt_thu", "1"); kho = localStorage; } catch (e) { /* bị chặn: giữ trong bộ nhớ */ }
-  const mayChu = GAME ? taoMayChuThat() : null; // trang thử ?vung: máy chủ giả trên máy
+  let kho = null; if (!TD) try { localStorage.setItem("kc_dt_thu", "1"); kho = localStorage; } catch (e) { /* bị chặn: giữ trong bộ nhớ */ }
+  const mayChu = TD ? tuyChon.mayChu : (GAME ? taoMayChuThat(banDo, cauHinh) : null); // trang thử ?vung: máy chủ giả trên máy
   try {
-    vung = await vaoThungLung({ ctx, cam, lang, banDo, cauHinh, diaHinh, boNv, dk, uiDk, be: { ...be, ten: be.ten || "khach" }, themNongDan, $, baoGoiY, kho, mayChu, capNhatKho: () => capNhatKho(),
+    vung = await vaoThungLung({ ctx, cam, lang, banDo, cauHinh, cauHinhTranDau: tuyChon && tuyChon.cauHinhTranDau, diaHinh, boNv, dk, uiDk, be: { ...be, ten: be.ten || "khach" }, themNongDan, $, baoGoiY, kho, mayChu, capNhatKho: () => capNhatKho(),
       mauPheCua, capNhatMauPhe, // TC_D12C4e2: đồng bộ + đổi màu sống
       tuongBe: tuongBe || undefined, tuongBan: tuongBd ? hoSo => tuongBd.cua(hoSo, false) : null, // TC_D05C0b2: Thủ lĩnh bé + bạn là tướng thật
       linhBan }); // TC_D12C2: lính người thật
-  } catch (e) { chuTai.textContent = e.lyDo || "Chưa vào được làng. Tải lại trang nhé!"; throw e; }
+  } catch (e) { if (chuTai) chuTai.textContent = e.lyDo || "Chưa vào được làng. Tải lại trang nhé!"; throw e; }
   dvTl = vung.dvTl; hTl = vung.hTl;
   congTrinhVe.datNguoiQuaCong(vung.dsDvBan); // TC_D06C7a: người của bạn đi qua cổng thì cổng mở
   // TC_D06A: quái lang thang; chạm quái khi đang chọn Thủ lĩnh -> màn chiến đấu
@@ -260,11 +280,11 @@ if (VUNG) {
     }
   } catch (e) { console.warn("Chưa dựng được phần quân đánh quân", e); }
   // KC_06F1: tin chưa đọc của bé (câu bị trả lại đã được thay câu khác ở công trình); không chặn việc vào làng
-  if (GAME) setTimeout(() => moThongBao({ mayChu: vung.mayChu }).catch(() => null), 1200);
-  // TC_D34B: hết trận có câu hỏi -> màn "Ôn lại trận vừa rồi" (bắt buộc); lượt ôn còn chờ hiện lại khi vào thung lũng
-  setTimeout(() => { try { const on = ganOnSauTran({ mayChu: vung.mayChu, be, baoGoiY }); if (window.__dt3d && on) window.__dt3d.onSauTran = on; } catch (e) { console.warn("Chưa gắn được màn ôn", e); } }, 900);
+  if (GAME && !TD) timerThongBao = setTimeout(() => moThongBao({ mayChu: vung.mayChu }).catch(() => null), 1200);
+  // TC_D34B: hết trận có câu hỏi -> màn "Ôn lại trận vừa rồi" (bắt buộc ở Thung Lũng; KHÔNG dùng ở Thách đấu)
+  if (!TD) timerOn = setTimeout(() => { try { const on = ganOnSauTran({ mayChu: vung.mayChu, be, baoGoiY }); if (window.__dt3d && on) window.__dt3d.onSauTran = on; } catch (e) { console.warn("Chưa gắn được màn ôn", e); } }, 900);
   // KC_06F2: 💡 bóng điện ở thanh trên (Cô Cú chấm ngầm xong / cô chú duyệt / câu bị trả lại); máy chủ chưa có hàm thì không hiện
-  if (GAME) setTimeout(() => {
+  if (GAME && !TD) timerBongDen = setTimeout(() => {
     try {
       const cauBe = taoCauCuaBe({ mayChu: vung.mayChu, lopBe: () => Math.max(1, Math.min(12, Math.floor(be.lop) || 2)), baoGoiY });
       const bd = taoBongDen({ mayChu: vung.mayChu, cauBe, baoGoiY });
@@ -280,7 +300,7 @@ if (VUNG) {
 // ---------------- KC_06B2: trang trận (khung dt/thu_tran_dau.html) nhờ gọi máy chủ: câu kho + chấm + số Quản trị ----------------
 // { loai: "dt-kho-hoi", so, ham: "o" | "lo" | "cham" | "cauHinh", ts } -> { loai: "dt-kho-dap", so, kq }. Máy chủ thật / giả đều có kho().
 const SO_QT = ["cau_hinh_tran_dau", "cau_hinh_trinh_do", "cau_hinh_am_thanh", "tuong", "ky_nang", "hieu_ung"]; // TC_D05F: + âm thanh; TC_D05C0a: + sổ tướng (bộ nhớ boNhoCh ở đầu file)
-window.addEventListener("message", async e => {
+const onKhoHoi = async e => {
   const d = e.data;
   if (e.origin !== location.origin || !d || d.loai !== "dt-kho-hoi" || !e.source) return;
   let kq;
@@ -295,14 +315,15 @@ window.addEventListener("message", async e => {
     }
   } catch (er) { kq = { ok: false, ma: "mang" }; }
   try { e.source.postMessage({ loai: "dt-kho-dap", so: d.so, kq }, location.origin); } catch (er) { /* khung đã đóng */ }
-});
+};
+window.addEventListener("message", onKhoHoi);
 
 // ---------------- KC_06B2 (12/11/2026, người dùng): TẢI SẴN CẢNH TRẬN khi mở game ----------------
 // Bản đồ tải xong mới tải ở nền (từng file, lúc rảnh). File lưu trong trình duyệt (dt3d_luu_san.js); lần sau chỉ ping
 // xem có bản mới. TC_D05C0a (luật tải nền, LUAT_DAU_TRUONG.md luật 4): danh sách tướng lấy từ SỔ TƯỚNG (dt_tuong.js):
 // tướng của bé trước, cảnh trận, rồi MỌI tướng còn lại trong sổ (bạn khác gặp lần đầu đã có sẵn trong trình duyệt).
 let dangTaiSan = false; // đang tải sẵn ở nền: khung hình tụt tạm thời, không báo "Máy hơi chậm"
-setTimeout(async () => {
+if (!TD) timerTaiSan = setTimeout(async () => {
   dangTaiSan = true;
   try {
     const so = soTuong || await window.KC_DT_TUONG.tai({ napTep: napCh });
@@ -423,7 +444,9 @@ if (vung) {
   const loiBanCu = uiDk.loiBan; // chạm người của bạn: xem thông số (không ra lệnh được)
   uiDk.loiBan = h => { thanh.xem(() => ttDonVi(h)); return loiBanCu ? loiBanCu(h) : null; };
 }
-$("d3TenVuong").textContent = be.tenVuongQuoc ? "Vương quốc " + be.tenVuongQuoc : VUNG ? banDo.ten + " · Cổng " + vung.vao.cong.so : "Thung lũng khởi đầu";
+if ($("d3TenVuong")) $("d3TenVuong").textContent = TD
+  ? (be.tenVuongQuoc || banDo.ten || "⚔️ Thách đấu")
+  : (be.tenVuongQuoc ? "Vương quốc " + be.tenVuongQuoc : VUNG ? banDo.ten + " · Cổng " + vung.vao.cong.so : "Thung lũng khởi đầu");
 
 // ---------------- Thanh tài nguyên ----------------
 const O_KHO = { go: "d3Go", da: "d3Da", vang: "d3Vang", luong_thuc: "d3Lt", sat: "d3Sat" }; // TC_D06C4: Sắt (quái rơi) hiện khi bé có
@@ -454,16 +477,17 @@ const tmh = $("d3CaiDat") ? taoToanManHinh() : null;
 const caiDat = $("d3CaiDat") ? taoCaiDat({ nut: $("d3CaiDat"), am: amChon, doHoa, luuDoHoa, tmh,
   ghiCong: () => (linhThat ? linhThat.so.ghiCong : null), // TC_D12C2: ℹ️ Nguồn hình (CC BY)
   // TC_D12C4e2: bảng chọn màu phe quân & công trình trong ⚙️ Cài đặt (khóa màu người khác đã chọn)
-  mauPhe: vung && vung.mauPhe && window.KC_DT_MAU_PHE ? {
+  mauPhe: !TD && vung && vung.mauPhe && window.KC_DT_MAU_PHE ? {
     bang: () => KC_DT_MAU_PHE.bangTrangThai(cauHinh, be.ten || "khach", mauDaChon),
     tai: () => vung.mauPhe.tai(),
     chon: so => vung.mauPhe.chon(so)
   } : null,
+  nutThem: TD ? (tuyChon.nutCaiDat || null) : null,
   // TC_D12C4a (người dùng 02/12/2026): bật / tắt 2 thanh ❤️ máu + 🤝 trung thành trên đầu lính đang chọn
   congTac: chonQuan ? [{ ma: "thanh_linh", bieuTuong: "🪖", ten: "Thanh trên đầu lính", phu: "Máu ❤️ và trung thành 🤝 của lính đang chọn",
     bat: () => chonQuan.thanhBat(), datBat: b => chonQuan.datThanh(b) }] : null }) : null;
-if (GAME) {
-  for (const id of ["d3DoiHinh", "d3ThuTran", "d3Tua", "d3ThemNd", "d3LamLai"]) $(id).hidden = true; // nút thử: chỉ trang thử
+if (GAME || TD) {
+  for (const id of ["d3DoiHinh", "d3ThuTran", "d3Tua", "d3ThemNd", "d3LamLai"]) if ($(id)) $(id).hidden = true; // nút thử: chỉ trang thử
 } else if (VUNG) {
   $("d3Tua").hidden = $("d3ThemNd").hidden = true;
   $("d3LamLai").hidden = false;
@@ -473,19 +497,19 @@ if (GAME) {
   });
 } else $("d3VeLang").addEventListener("click", () => cam.nhinVe(banDo.leu.x, banDo.leu.z + 2));
 const VIEC_LAN_LUOT = ["cay", "cay", "mo_da", "mo_vang", "bai_ca", "bui_trai_cay"];
-$("d3ThemNd").addEventListener("click", () => {
+if (!(GAME || TD) && $("d3ThemNd")) $("d3ThemNd").addEventListener("click", () => {
   if (soNongDan >= 40) { baoGoiY("Chỉ thử được tối đa 40 nông dân."); return; }
   const dv = themNongDan(banDo.leu.x + 1, banDo.leu.z + 2);
   const n = lang.nguonGanNhat(VIEC_LAN_LUOT[soNongDan % VIEC_LAN_LUOT.length], dv.x, dv.z, 60);
   if (n) lang.giaoViec(dv, n);
 });
-$("d3Tua").addEventListener("click", () => {
+if (!(GAME || TD) && $("d3Tua")) $("d3Tua").addEventListener("click", () => {
   lang.tuaNhanh(3 * LANG.GIO_MS);
   taiNguyen.veLaiMam();
   const g = Math.round(lang.lechGio / LANG.GIO_MS), ng = CH.nguon;
   baoGoiY("⏩ Đã tua 3 giờ. Cây: " + ng.cay.mocLaiGio + " giờ · cá: " + ng.bai_ca.mocLaiGio + " giờ · trái cây: " + ng.bui_trai_cay.mocLaiGio + " giờ · mỏ: " + ng.mo_da.mocLaiGio + " giờ.");
 });
-$("d3DoiHinh").addEventListener("click", () => {
+if (!(GAME || TD) && $("d3DoiHinh")) $("d3DoiHinh").addEventListener("click", () => {
   // Thử ngoại hình: đổi lần lượt chủng loại / giới / màu (chỉ trong trang thử, không lưu)
   const h = { ...hoSoTl }, thuTu = ["nhan", "quy", "tien"], k = (thuTu.indexOf(h.chungLoai) + 1) % 3;
   h.chungLoai = thuTu[k]; if (k === 0) h.gioi = h.gioi === "nam" ? "nu" : "nam";
@@ -506,7 +530,7 @@ const TEN_DONG_TAC = { "1H_Melee_Attack_Slice_Diagonal": "Chém chéo", "Spellca
 let goiTran = null;
 // TC_D05C0b2: Thủ lĩnh là tướng thật -> diễn lần lượt động tác trận của tướng (dt3d_tuong.js), không dùng gói KayKit
 const TEN_KIEU_TUONG = { chem: "Chém", chemLon: "Chí mạng", phep: "Phóng phép", thu: "Thế thủ", do: "Đỡ đòn", ne: "Né", trung: "Trúng đòn", mung: "Reo mừng chiến thắng" };
-$("d3ThuTran").addEventListener("click", async () => {
+if (!(GAME || TD) && $("d3ThuTran")) $("d3ThuTran").addEventListener("click", async () => {
   if (hTl.dien) return;
   if (hTl.tuong) {
     const ds = Object.keys(TEN_KIEU_TUONG); let i = 0;
@@ -588,9 +612,44 @@ for (let i = 0; i < Math.min(ndThem, 39); i++) $("d3ThemNd").click();
 if (vung) vung.veSuong.quet(); // áp sương mù cho mọi vật liệu trước khung đầu (khỏi dịch shader hai lần)
 ctx.batDau(cam.camera);
 window.__dt3d.taiMs = Math.round(performance.now() - t0);
-$("d3Tai").hidden = true;
+if ($("d3Tai")) $("d3Tai").hidden = true;
 if (vung) vung.batDau();
 else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc. Chạm đất để đi.");
+
+let daHuy = false;
+function huy() {
+  if (daHuy) return;
+  daHuy = true;
+  clearTimeout(timerThongBao);
+  clearTimeout(timerOn);
+  clearTimeout(timerBongDen);
+  clearTimeout(timerTaiSan);
+  window.removeEventListener("message", onKhoHoi);
+  if (quaiBd && quaiBd.huy) quaiBd.huy();
+  if (vung && vung.huy) vung.huy();
+  if (caiDat && caiDat.huy) caiDat.huy();
+  if (ctx && ctx.huy) ctx.huy();
+  if ($("d3ChuNoi")) $("d3ChuNoi").innerHTML = "";
+}
+return {
+  huy,
+  nhinVe: (x, z) => cam.nhinVe(x, z),
+  capNhatKho,
+  cam,
+  lang,
+  vung,
+  quaiBd,
+  quanDq,
+  caiDat,
+  dk,
+  boNv,
+  __dt3d: window.__dt3d
+};
+}
+
+if (typeof document !== "undefined" && document.body && document.body.dataset.cheDo !== "thach_dau") {
+  khoiDongTheGioi3D();
+}
 // 30/10/2026 - BƯỚC: TC_D06A; 30/10/2026 17:30 - TC_D06C1 (quái nhận mayChu + vung); 03/11/2026 23:3x - TC_D06C1 (tạm ẩn nút Phá hủy)
 // 04/11/2026 - BƯỚC: TC_D06D (thanh điều khiển cuối màn hình: ô đang xem người / nhà / nguồn / quái, nút theo thứ đang xem)
 // 04/11/2026 23:xx - BƯỚC: TC_D06C2b (nông dân đánh quái: boNv / boChon cho quái, máu nông dân ở thanh dưới)
@@ -625,3 +684,4 @@ else baoGoiY("Chạm nông dân, rồi chạm cây hoặc mỏ để giao việc
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (màu phe nông dân + nhà, nối thanh() địch đỏ & mũi tên bay, móc maiCt / aoNguoi)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (nối ⚠️ trận của lính cho nongDanBd / quaiBd / quanDq)
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (bảng màu phe trong ⚙️ Cài đặt, capNhatMauPhe đổi màu sống, __dt3d.mauPhe)
+// 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bọc khoiDongTheGioi3D cho Thách đấu dùng chung 100% engine Thung Lũng; giữ nguyên dt_thung_lung.html)
