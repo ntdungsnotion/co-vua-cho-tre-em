@@ -81,7 +81,7 @@ export function taoCanh(vungVe, { nhe }) {
         if (vuaAn) { vuaAn = false; if (dt > 0.1) { chayBu(dt - 0.1); dt = 0.1; } } // vừa quay lại: chạy bù phần lúc ẩn chưa chạy
         dt = Math.min(dt, 0.1);
         const t = dongHo.elapsedTime;
-        for (const f of dsCapNhat) f(dt, t);
+        for (const f of dsCapNhat) { try { f(dt, t); } catch (e) { console.error(e); } }
         if (ctx.nghiVe) return; // TC_D06A: màn chiến đấu phủ lên: lõi vẫn chạy, thôi vẽ cho nhẹ máy
         if (ctx.ve) ctx.ve(); else renderer.render(canh, camera);
         doFps.khung++; doFps.tg += dt;
@@ -136,3 +136,4 @@ export function taoCanh(vungVe, { nhe }) {
 // 30/10/2026 13:56 - BƯỚC: TC_D06A (ctx.nghiVe)
 // 05/11/2026 - BƯỚC: TC_D06F (chạy nền khi trang ẩn, chạy bù khi quay lại)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (thêm ctx.huy() dọn WebGL & vòng lặp khi kết thúc trận Thách đấu)
+// 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (bọc try/catch từng hàm moiKhung tránh treo toàn bộ vòng vẽ 3D)

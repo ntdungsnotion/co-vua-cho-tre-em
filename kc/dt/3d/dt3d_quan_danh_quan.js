@@ -256,7 +256,7 @@ export function taoQuanDanhQuan(o) {
   function banTen(T, e, a, d) {
     if (ctx.nghiVe || ctx.chayNen || !o.diaHinh) return;
     const tv = T.rec.tv.find(x => x.id === e.tu);
-    if (!tv || tv.ct) return; // trụ: dt3d_tru.js tự vẽ tên của trụ
+    if (!tv || tv.ct || tv.loai === "thu_linh" || tv.loai === "nong_dan") return; // trụ: dt3d_tru.js tự vẽ; Thủ lĩnh / nông dân không bắn tên
     const cs = QV.chiSo(tv.loai, tv.bienThe);
     if (!cs || !(cs.tam >= 2.5)) return;
     const dich = d;
@@ -452,3 +452,4 @@ export function taoQuanDanhQuan(o) {
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (đưa trận quân đánh quân / công trình vào bảng ⚠️ và dsCanhBao)
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (lính bạn hết máu -> boDvBan xoá ngay; công trình hết máu -> sụp + lãnh địa ngay; ket -> chốt xem trước hoiLai; xử lý bản ghi đã có rec.ket)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bỏ qua đồng đội mayChu.cungDoi, cho đánh Lều địch trong Thách đấu)
+// 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (banTen bỏ qua thu_linh / nong_dan tránh ném lỗi khi gọi chiSo)

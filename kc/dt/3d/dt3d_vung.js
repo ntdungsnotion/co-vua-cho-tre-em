@@ -330,7 +330,7 @@ export async function vaoThungLung(the) {
   // Hình: dt3d_linh_that.js (Đẹp) / chibi dt3d_linh.js (Nhẹ).
   const linhMinh = new Map(); // id máy chủ -> { d, dv, h }
   const QN = window.KC_DT_QUAN ? KC_DT_QUAN.tao(KC_DT_QUAN.gom(cauHinh, the.cauHinhTranDau || {})) : null;
-  const chiSoLinh = (loai, bienThe) => (QN ? QN.chiSoLinh(loai, { bienThe: bienThe || undefined, toc: lang.chungLoai, cap: 1, thoiKy: be.thoiKy || "do_da" }) : null);
+  const chiSoLinh = (loai, bienThe) => (QN && laQuan(loai) ? QN.chiSoLinh(loai, { bienThe: bienThe || undefined, toc: lang.chungLoai, cap: 1, thoiKy: be.thoiKy || "do_da" }) : null);
   // TC_D12C2: kị binh vẽ chibi (Nhẹ, hoặc hình thật hỏng) thì thêm ngựa khối; hình thật đã có ngựa
   const nguaKhiChibi = (h, loai, lt) => { if (!laNgua(loai)) return; if (!lt) themNgua(h); else if (lt.then) lt.then(kq => { if (!kq || !kq.glb) themNgua(h); }, () => themNgua(h)); };
   let soLinhVe = 0;
@@ -1388,3 +1388,4 @@ export async function vaoThungLung(the) {
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (đồng bộ màu phe vùng hoiMauPhe / chonMauPhe, dùng mauPheCua / capNhatMauPhe)
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (boDvBan + dongBoBan bỏ qua đơn vị bạn đã 0 máu)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (chế độ mayChu.laThachDau: đồng bộ máu/sụp Lều, tắt nông dân miễn phí, bỏ reload tab, thêm huy())
+// 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (chiSoLinh kiểm tra laQuan(loai) tránh ném lỗi với Thủ lĩnh / nông dân)
