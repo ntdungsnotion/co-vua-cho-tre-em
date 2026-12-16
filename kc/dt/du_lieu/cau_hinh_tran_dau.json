@@ -71,6 +71,8 @@
     "soBenToiDa": 8,
     "soDoiToiDa": 4,
     "banDo": {
+      "coMacDinh": "nho",
+      "coCheDo": { "nho": 128, "trung_binh": 160, "lon": 192 },
       "coTheoBen": { "2": 56, "4": 68, "6": 80, "8": 92 },
       "banKinhNha": 18,
       "banKinhSachQuanhNha": 6,
@@ -128,7 +130,7 @@
   "hoiDap": { "hanGiay": 15, "hoiChieuGiay": 3, "pMucTieu": 0.7 },
   "vaiTro": { "danhTruocLaCong": true, "banKinhNha": 12, "ngatGiaoChienGiay": 8 },
   "phongThu": { "xacSuatTang": 0.6, "tang": 0.25, "giay": 8, "xacSuatXau": 0.3, "giam": 0.15, "giayXau": 8, "toiDaChong": 2 },
-  "phep": { "phanPhe": { "xacSuat": 0 }, "chon": { "xacSuatChinh": 0.4 }, "banKinhHienDien": 8 },
+  "phep": { "phanPhe": { "xacSuat": 0 }, "chon": { "xacSuatChinh": 0.4 }, "banKinhHienDien": 8, "heSoHuAnh": 0.8 },
   "coVan": { "hetNhipGiay": 20, "soLanNoiLai": 1, "xacSuatDung": { "so": 0.4, "trung": 0.55, "cao": 0.7 } },
   "congBang": { "capTuong": 1, "capQuan": 1, "soToiDaCapQuanTrongTran": 3 },
   "_ghiChuMayChoi": "TC_D12D (08/12/2026; đặc tả repo_rieng dau_truong_tri_thuc/dac_ta_may_choi.md): BỘ NÃO MÁY TỰ CHƠI (Computer AI) trong trận thời gian thực kiểu AOE (Thách đấu / Thử thách). Máy dùng đúng chỉ số quân dt_quan.js, trả đủ tài nguyên, chờ đúng hàng đợi, chịu trần 30 dân + lính và tôn trọng sương mù tamNhin (không nhìn xuyên sương đen). 3 bậc độ khó de (Dễ) | vua (Vừa, mặc định) | kho (Khó).",
@@ -174,8 +176,8 @@
       "kho": {
         "chuKyTick": 10,
         "lenhMoiChuKy": 6,
-        "danMucTieu": 13,
-        "quanCongToiThieu": 7,
+        "danMucTieu": 11,
+        "quanCongToiThieu": 5,
         "capQuanToiDa": 3,
         "xacSuatDung": 0.80,
         "nghiCauGiay": [3, 5],

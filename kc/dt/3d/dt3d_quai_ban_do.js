@@ -1235,10 +1235,11 @@ export async function taoQuaiBanDo(the) {
     const tam = tamDoi(f);
     const ranh = !trongTran && !dangToi && conNghi() <= 0 && lang.donVi.includes(dvTl) && dvTl.mau !== 0;
     const nguoi = PH.nguoiTung({ tl: { x: dvTl.x, z: dvTl.z, ranh }, tam, ch: CHT });
-    for (const h of f.td.phep(hu, giay())) { const l = f.linh.get(h.id); if (l) l.dv.mau = h.hp; } // hồi máu: thanh máu lính lên ngay
-    pb.tung({ nguoi, dvTl, tam, kn, hu, huAnhGiay: CHT.huAnhGiay,
+    const huAp = PH.apHeSoNguoi ? PH.apHeSoNguoi(hu, nguoi, CHT) : hu;
+    for (const h of f.td.phep(huAp, giay())) { const l = f.linh.get(h.id); if (l) l.dv.mau = h.hp; } // hồi máu: thanh máu lính lên ngay
+    pb.tung({ nguoi, dvTl, tam, kn, hu: huAp, huAnhGiay: CHT.huAnhGiay,
       quai: () => (doi.get(khoa) === f ? { x: f.qx, z: f.qz } : null), linh: () => (doi.get(khoa) === f ? [...f.linh.values()].map(l => l.dv) : []) });
-    soPhep++; dsPhep.push({ ma: kn.ma, kieu: hu.kieu, nguoi });
+    soPhep++; dsPhep.push({ ma: kn.ma, kieu: huAp.kieu, nguoi, heSoNguoi: huAp.heSoNguoi || 1 });
     the.baoGoiY("✨ " + kn.ten);
     return kn;
   }
@@ -1259,9 +1260,10 @@ export async function taoQuaiBanDo(the) {
     if (!hu) return null;
     const ranh = !trongTran && !dangToi && conNghi() <= 0 && lang.donVi.includes(dvTl) && dvTl.mau !== 0;
     const nguoi = PH.nguoiTung({ tl: { x: dvTl.x, z: dvTl.z, ranh }, tam, ch: CHT });
-    if (!k.phepChon) tqh.phep(k.khoa, hu, k.maLuot);
-    pb.tung({ nguoi, dvTl, tam, kn, hu, huAnhGiay: CHT.huAnhGiay, quai: () => tqh.dich(k.khoa), linh: () => tqh.linh(k.khoa) });
-    soPhep++; dsPhep.push({ ma: kn.ma, kieu: hu.kieu, nguoi, tq: true });
+    const huAp = !k.phepChon && PH.apHeSoNguoi ? PH.apHeSoNguoi(hu, nguoi, CHT) : hu;
+    if (!k.phepChon) tqh.phep(k.khoa, huAp, k.maLuot);
+    pb.tung({ nguoi, dvTl, tam, kn, hu: huAp, huAnhGiay: CHT.huAnhGiay, quai: () => tqh.dich(k.khoa), linh: () => tqh.linh(k.khoa) });
+    soPhep++; dsPhep.push({ ma: kn.ma, kieu: huAp.kieu, nguoi, heSoNguoi: huAp.heSoNguoi || 1, tq: true });
     the.baoGoiY("✨ " + kn.ten);
     return kn;
   }
@@ -1461,3 +1463,4 @@ export async function taoQuaiBanDo(the) {
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (lính đánh công trình: bảng lấy câu phòng thủ qua tqh.nguon, phép chọn trước khi chấm (chonPhepTq))
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (chuyển khoá quái khi lính dẫn đầu rời trận còn sống; trận của đội lính vào bảng ⚠️ và dsCanhBao)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (truyền mon cho trận quái Thách đấu, thêm huy() dọn DOM & listener)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (áp hệ số Hư ảnh 80% qua PH.apHeSoNguoi khi tung phép)

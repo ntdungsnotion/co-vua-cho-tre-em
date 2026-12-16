@@ -189,7 +189,7 @@
         toiDaDanLinh: tranCfg.toiDaDanLinh || 30,
         soCauLeu: (CH.congTrinh && CH.congTrinh.leu && CH.congTrinh.leu.soCau) || 15,
         mauMoiCauLeu: 100,
-        soQuai: Math.max(4, Math.min(10, banDo.rong >= 80 ? 8 : 5)),
+        soQuai: Math.max(5, Math.min(20, Math.round(8 * ((banDo.rong * banDo.cao) / (128 * 128))))),
         quanhLeuSo: 0,
         rng,
         cungDoi,
@@ -580,14 +580,23 @@
       const suKien = HU.taoSuKienTran(benMinhObj.id, kqCham.hieuUng, {});
       if (!suKien.length) return [];
       const hu = suKien[0];
-      const phepT = hu.loaiPhep === "tang_cong"
+      const phepGoc = hu.loaiPhep === "tang_cong"
         ? { kieu: "tang_cong", heSo: hu.heSo || 1.3, giay: hu.giay || 8 }
         : hu.loaiPhep === "tang_thu"
           ? { kieu: "tang_thu", heSo: Math.max(0.4, 1 - (hu.tang || 0.25)), giay: hu.giay || 8 }
           : hu.loaiPhep === "giam_thu"
             ? { kieu: "tang_cong", heSo: 1 + (hu.giam || 0.15), giay: hu.giay || 8 }
             : null;
-      if (!phepT) return suKien;
+      if (!phepGoc) return suKien;
+
+      const bay = gio();
+      const beMinh = tt.be && tt.be[tenMinh];
+      const tlMinh = tt.donVi.find(d => d.chu === tenMinh && d.loai === "thu_linh");
+      const pTl = tlMinh && tlMinh.mau !== 0 && (!beMinh || (beMinh.nghiDen || 0) <= bay)
+        ? mc._thachDau.viTri(tlMinh)
+        : null;
+      const bk = ((CTD.phep || {}).banKinhHienDien) || ((CH.quan && CH.quan.hoTro && CH.quan.hoTro.banKinhHienDien) || 8);
+      const heSoHuAnh = Math.max(0.1, Math.min(1, so(((CTD.phep || {}).heSoHuAnh), so((CH.quan && CH.quan.hoTro && CH.quan.hoTro.heSoHuAnh), 0.8))));
 
       const dsTran = (tt.tranQuan || []).filter(t => !t.ket && (cungDoi(t.benA, tenMinh) || cungDoi(t.benB, tenMinh)));
       maLuotHopLe.add(maLuot);
@@ -598,6 +607,18 @@
         const tenDich = cungDoi(tr.benA, tenMinh) ? tr.benB : tr.benA;
         if (hu.loaiPhep === "giam_thu" && (!tenDich || cungDoi(tenDich, tenMinh))) continue;
         const tenNhan = hu.loaiPhep === "giam_thu" ? tenDich : tenMinh;
+        const coMat = !!(pTl && Math.hypot(pTl.x - tr.x, pTl.z - tr.z) <= bk);
+        const hs = coMat ? 1 : heSoHuAnh;
+        const phepT = { kieu: phepGoc.kieu, giay: phepGoc.giay, nguoi: coMat ? "thu_linh" : "hu_anh", heSoNguoi: hs };
+        if (phepGoc.kieu === "tang_cong") {
+          phepT.heSo = Math.round((1 + (phepGoc.heSo - 1) * hs) * 1000) / 1000;
+        } else if (phepGoc.kieu === "tang_thu") {
+          phepT.heSo = Math.round((1 - (1 - phepGoc.heSo) * hs) * 1000) / 1000;
+        }
+        if (i === 0) {
+          hu.nguoi = phepT.nguoi;
+          hu.heSoNguoi = hs;
+        }
         await mc.tqPhep(tenNhan, tr.id, ml, phepT);
         await guiMang(tenNhan, "tq_phep", { tran: tr.id, maLuot: ml, hu: phepT });
       }
@@ -891,3 +912,4 @@
 })(typeof window !== "undefined" ? window : globalThis);
 // 09/12/2026 08:36 - BƯỚC: TC_D12C5b3
 // 16/12/2026 15:01 - BƯỚC: TC_D12D2 (nối bộ não KC_DT_MAY_CHOI_TD, đồng bộ mạng lệnh AI và sửa lỗi giam_thu áp đúng sang địch)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (apHieuUngVaoTran chia Thủ lĩnh 100% / Hư ảnh 80% theo banKinhHienDien, tỷ lệ soQuai theo diện tích bản đồ)

@@ -272,11 +272,13 @@ if (VUNG) {
     if (chonQuan && quaiBd && vung.mayChu.tqXem && window.KC_DT_QUAN_DANH_QUAN) {
       quanDq = taoQuanDanhQuan({ ctx, lang, vung, mayChu: vung.mayChu, ten: be.ten || "khach", cauHinh, baoGoiY, quaiBd, am: amChon,
         quanDs: () => chonQuan.ds(), diaHinh, cam,
+        dvTl: () => dvTl, hTl: () => hTl, laThachDau: TD,
         chonQuanDs: ds => chonQuan && chonQuan.chonDs(ds),
         chonDv: dv => { const h = boNv.dsHinh.find(k => k.dv === dv); if (h) dk.chon(h); } });
       if (quanDq && chonQuan.datThanhTran) chonQuan.datThanhTran(() => quanDq.thanh()); // TC_D12C4e: thanh máu người trong trận (địch đỏ)
-      if (quanDq) uiDk.chamBan = h => quanDq.chamBan(h);
+      if (quanDq) uiDk.chamBan = (h, chonH) => quanDq.chamBan(h, chonH);
       if (quanDq) uiDk.chamCtBan = ct => quanDq.chamCtBan(ct); // TC_D12C4d2: đang chọn lính + chạm công trình bé khác = lệnh Đánh
+      if (quanDq && TD) uiDk.chamCtBanTl = (ct, chonH) => quanDq.chamCtBan(ct, chonH); // TC_D12C5b4: Thủ lĩnh đánh công trình địch ở Thách đấu
     }
   } catch (e) { console.warn("Chưa dựng được phần quân đánh quân", e); }
   // KC_06F1: tin chưa đọc của bé (câu bị trả lại đã được thay câu khác ở công trình); không chặn việc vào làng
@@ -685,3 +687,4 @@ if (typeof document !== "undefined" && document.body && document.body.dataset.ch
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (nối ⚠️ trận của lính cho nongDanBd / quaiBd / quanDq)
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (bảng màu phe trong ⚙️ Cài đặt, capNhatMauPhe đổi màu sống, __dt3d.mauPhe)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bọc khoiDongTheGioi3D cho Thách đấu dùng chung 100% engine Thung Lũng; giữ nguyên dt_thung_lung.html)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (nối dvTl, hTl, laThachDau, chamBan(chonH) & chamCtBanTl vào taoQuanDanhQuan)

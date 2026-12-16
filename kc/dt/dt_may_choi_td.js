@@ -151,7 +151,18 @@
         const leu = tt.congTrinh.find(c => c.chu === b.tenMc && c.loai === "leu");
         const lx = leu ? leu.x + 1 : Math.floor(W / 4);
         const lz = leu ? leu.y + 1 : Math.floor(H / 4);
+        const cx = W / 2, cz = H / 2;
+        const rDat = Math.max(15, Math.floor(W * 0.34));
+        const gocDoi = Math.atan2(cz - lz, cx - lx);
         const rBien = 7;
+        const gocOffsets = [0, Math.PI / 3, -Math.PI / 3, (Math.PI * 2) / 3, -(Math.PI * 2) / 3, Math.PI / 2, -Math.PI / 2, Math.PI];
+        for (const dg of gocOffsets) {
+          const g = gocDoi + dg;
+          thamDo.push({
+            x: clamp(Math.round(cx + Math.cos(g) * rDat), rBien, W - 1 - rBien),
+            y: clamp(Math.round(cz + Math.sin(g) * rDat), rBien, H - 1 - rBien)
+          });
+        }
         const dsMoc = [
           [clamp(W - 1 - lx, rBien, W - rBien), clamp(H - 1 - lz, rBien, H - rBien)],
           [clamp(W - 1 - lx, rBien, W - rBien), clamp(lz, rBien, H - rBien)],
@@ -186,6 +197,8 @@
         ketLinh: Object.create(null),
         thamDo,
         thamDoIdx: 0,
+        thamDoMoc: null,
+        thamDoHan: 0,
         phepDem: 0,
         cauHoi: { dangNghi: false, xongLuc: 0, hoiChieuDen: bay, tranId: null },
         choXayXong: Object.create(null),
@@ -516,6 +529,23 @@
       }
 
       if (!phepT) return;
+      const beAi = tt.be && tt.be[tenMc];
+      const tlAi = (tdApi.cuaBe(tenMc) || []).find(d => d.loai === "thu_linh");
+      const pTlAi = tlAi && tlAi.mau !== 0 && (!beAi || (beAi.nghiDen || 0) <= bay) ? tdApi.viTri(tlAi) : null;
+      const bkHienDien = so((CTD.phep && CTD.phep.banKinhHienDien), so((CH.quan && CH.quan.hoTro && CH.quan.hoTro.banKinhHienDien), 8));
+      const heSoHuAnh = clamp(so((CTD.phep && CTD.phep.heSoHuAnh), so((CH.quan && CH.quan.hoTro && CH.quan.hoTro.heSoHuAnh), 0.8)), 0.1, 1);
+      const coMatTl = !!(pTlAi && Math.hypot(pTlAi.x - t.x, pTlAi.z - t.z) <= bkHienDien);
+      if (!coMatTl) {
+        if (phepT.kieu === "tang_cong" && typeof phepT.heSo === "number") {
+          phepT.heSo = Math.round((1 + (phepT.heSo - 1) * heSoHuAnh) * 1000) / 1000;
+        } else if (phepT.kieu === "tang_thu" && typeof phepT.heSo === "number") {
+          phepT.heSo = Math.round((1 - (1 - phepT.heSo) * heSoHuAnh) * 1000) / 1000;
+        } else if ((phepT.kieu === "hoi_mau" || phepT.kieu === "sat_thuong") && typeof phepT.tiLe === "number") {
+          phepT.tiLe = Math.round(phepT.tiLe * heSoHuAnh * 1000) / 1000;
+        }
+      }
+      phepT.nguoi = coMatTl ? "thu_linh" : "hu_anh";
+      phepT.heSoNguoi = coMatTl ? 1 : heSoHuAnh;
       const ml = "ai_" + b.id + "_" + (++st.phepDem);
       dangKyMaLuot(ml);
       const kq = await tacVu.tqPhep(tenNhan, t.id, ml, phepT);
@@ -619,8 +649,9 @@
         if (k !== "ruong" && ngCfg[k].taiNguyen === tn) dsLoai.push(k);
       }
       let chon = null, best = Infinity;
+      const bkMacDinh = Math.max(48, Math.round(lang.W * 0.45));
       for (const loai of dsLoai) {
-        const n = lang.nguonGanNhat ? lang.nguonGanNhat(loai, px, pz, banKinhMax || 44) : null;
+        const n = lang.nguonGanNhat ? lang.nguonGanNhat(loai, px, pz, banKinhMax || bkMacDinh) : null;
         if (!n || !lang.dangSong(n) || n.con <= 0) continue;
         // Kiểm tra mở sương & có ô kề đi được (không trỏ vào giữa rừng bít)
         const dsUngVien = [n];
@@ -644,7 +675,7 @@
         if (!m || m.taiNguyen !== tn) continue;
         if (suong && suong.muc(u.o.x, u.o.y) === BD.DEN) continue;
         const dThang = Math.hypot(u.o.x - px, u.o.y - pz);
-        if (dThang > (banKinhMax || 48)) continue;
+        if (dThang > (banKinhMax || bkMacDinh)) continue;
         const ke = nguonCoKe(LUOI, lang, u);
         if (!ke) continue;
         if (lanhDia && lanhDia.chuO(ke.x, ke.y, tenMc)) continue;
@@ -765,7 +796,7 @@
           tx = alt.x; ty = alt.y;
         }
         // Không gửi lại y nguyên lệnh đang đi sát đích đó (tránh giật chuyển động & tốn APM)
-        if (u.lenh && u.lenh.den && Math.hypot(u.lenh.den[0] - tx, u.lenh.den[1] - ty) <= 1.8 && u.lenh.kieu === (kieuLenh || "tien_danh")) {
+        if (u.lenh && u.lenh.den && tdApi.viTri(u).xong === false && Math.hypot(u.lenh.den[0] - tx, u.lenh.den[1] - ty) <= 1.8 && u.lenh.kieu === (kieuLenh || "tien_danh")) {
           continue;
         }
         const cs = layChiSoQuan(u.loai, u.bienThe, be.chungLoai, be.thoiKy);
@@ -801,7 +832,7 @@
         const pt = tdApi.viTri(d);
         const oDich = d.lenh && d.lenh.den ? { x: d.lenh.den[0], y: d.lenh.den[1] } : { x: Math.floor(pt.x), y: Math.floor(pt.z) };
         tranhO.add(oDich.y * lang.W + oDich.x);
-        if (!d.lenh || tdApi.toiLuc(d.lenh) <= bay) {
+        if (!d.lenh || pt.xong !== false) {
           chanTamBase.add(Math.floor(pt.z) * lang.W + Math.floor(pt.x));
         }
       }
@@ -832,14 +863,23 @@
 
       const tanCongBatches = new Map();
       const lenhDiPayload = [];
+      const lenhDiTl = [];
       const dangKyKetLinh = st.ketLinh || (st.ketLinh = Object.create(null));
 
       for (const u of dsLinhRanh) {
         const p = tdApi.viTri(u);
-        const cs = layChiSoQuan(u.loai, u.bienThe, be.chungLoai, be.thoiKy);
+        const laTl = u.loai === "thu_linh";
+        const cs = laTl ? {
+          tocDo: (CH.lang && CH.lang.tocDo && CH.lang.tocDo.di) || 3,
+          tam: 1.5,
+          tamToiThieu: 0,
+          tamNhin: BD && typeof BD.tamNhinDv === "function"
+            ? BD.tamNhinDv(CH, "thu_linh", be.chungLoai || "nhan")
+            : (((CH.banDo && CH.banDo.tamNhin && CH.banDo.tamNhin.thu_linh) || 6) + (be.chungLoai === "tien" ? 1 : 0))
+        } : layChiSoQuan(u.loai, u.bienThe, be.chungLoai, be.thoiKy);
         const mLoai = CH.quan && CH.quan.loai && CH.quan.loai[u.loai];
-        const chiCt = !!(mLoai && mLoai.chiDanhCongTrinh);
-        const tamNhin = BD && typeof BD.tamNhinDv === "function" ? BD.tamNhinDv(CH, u.loai, be.chungLoai) : (cs.tamNhin || 5);
+        const chiCt = !laTl && !!(mLoai && mLoai.chiDanhCongTrinh);
+        const tamNhin = laTl ? cs.tamNhin : (BD && typeof BD.tamNhinDv === "function" ? BD.tamNhinDv(CH, u.loai, be.chungLoai) : (cs.tamNhin || 5));
         const ketU = dangKyKetLinh[u.id] || (dangKyKetLinh[u.id] = { mucKey: null, kcTot: Infinity, lucTienBo: bay, camO: [], soLan: 0, boQua: Object.create(null) });
 
         // Ưu tiên mục tiêu chính nếu hợp lệ, rồi tới các đối thủ trong tầm nhìn của lính theo khoảng cách gần nhất, sau đó tới mục tiêu phụ
@@ -873,7 +913,7 @@
             ketU.kcTot = kc; ketU.lucTienBo = bay;
           }
 
-          const dangDi = !!(u.lenh && tdApi.toiLuc(u.lenh) > bay && u.lenh.den &&
+          const dangDi = !!(u.lenh && p.xong === false && u.lenh.den &&
             (danhCt ? kcToiCt(c.ct, u.lenh.den[0] + 0.5, u.lenh.den[1] + 0.5) : Math.hypot(u.lenh.den[0] + 0.5 - c.p.x, u.lenh.den[1] + 0.5 - c.p.z)) <= tamDanh + 1.8);
           const biKet = (!dangDi && (bay - ketU.lucTienBo >= Math.max(700, st.chuKyMs))) ||
             (dangDi && (bay - ketU.lucTienBo >= Math.max(1500, st.chuKyMs * 2)));
@@ -906,7 +946,7 @@
               camO: camSet,
               chanTam: chanSet,
               tamToiThieu: cs.tamToiThieu || 0,
-              buocToiDa: 4096,
+              buocToiDa: Math.min(lang.W * lang.H, Math.max(4096, lang.W * 64)),
               batBuocDi: true
             });
             if (!kq || !kq.dich || (kq.biNghen && ketU.soLan >= 2)) {
@@ -926,14 +966,18 @@
             continue;
           }
           tranhO.add(dichO[1] * lang.W + dichO[0]);
-          lenhDiPayload.push({
-            id: u.id,
-            tu: [p.x, p.z],
-            den: dichO,
-            toc: cs.tocDo,
-            kieu: "tien_danh",
-            bia: danhCt ? null : c.dv.id
-          });
+          if (laTl) {
+            lenhDiTl.push({ id: u.id, tu: [p.x, p.z], den: dichO });
+          } else {
+            lenhDiPayload.push({
+              id: u.id,
+              tu: [p.x, p.z],
+              den: dichO,
+              toc: cs.tocDo,
+              kieu: "tien_danh",
+              bia: danhCt ? null : c.dv.id
+            });
+          }
           break;
         }
       }
@@ -953,15 +997,27 @@
         } else if (kq && (kq.ma === "khong_danh" || kq.ma === "bao_ho" || kq.ma === "dang_tran")) {
           st.boQuaDich[c.dichId] = bay + (kq.ma === "dang_tran" ? 3000 : 12000);
           if (!danhCt) delete st.nhoDich.dv[c.dichId];
-        } else if (kq && kq.ma === "xa_qua" && tacVu.lenhQuan) {
+        } else if (kq && kq.ma === "xa_qua") {
           for (const uid of ids) {
             const u = cuaMinh.find(x => x.id === uid);
             if (!u) continue;
             const pu = tdApi.viTri(u);
-            const cs = layChiSoQuan(u.loai, u.bienThe, be.chungLoai, be.thoiKy);
             const ox = danhCt ? timOQuanhChoNg(lang, c.ct, pu.x, pu.z, tenMc, null) : [Math.floor(c.p.x), Math.floor(c.p.z)];
-            if (ox) lenhDiPayload.push({ id: u.id, tu: [pu.x, pu.z], den: ox, toc: cs.tocDo, kieu: "tien_danh", bia: danhCt ? null : c.dv.id });
+            if (!ox) continue;
+            if (u.loai === "thu_linh") {
+              lenhDiTl.push({ id: u.id, tu: [pu.x, pu.z], den: ox });
+            } else if (tacVu.lenhQuan) {
+              const cs = layChiSoQuan(u.loai, u.bienThe, be.chungLoai, be.thoiKy);
+              lenhDiPayload.push({ id: u.id, tu: [pu.x, pu.z], den: ox, toc: cs.tocDo, kieu: "tien_danh", bia: danhCt ? null : c.dv.id });
+            }
           }
+        }
+      }
+
+      if (lenhDiTl.length && tacVu.guiLenh) {
+        for (const l of lenhDiTl) {
+          const kq = await tacVu.guiLenh(tenMc, l.id, { tu: l.tu, den: l.den });
+          if (kq && kq.ok) { st.stats.soLenh++; daLenh = true; }
         }
       }
 
@@ -988,6 +1044,7 @@
       const cuaMinh = tdApi.cuaBe(tenMc);
       const dsNd = cuaMinh.filter(d => d.loai === "nong_dan");
       const dsLinh = cuaMinh.filter(d => laQuanChienDau(d.loai));
+      const rTimNguon = Math.max(48, Math.round(lang.W * 0.45));
       const kho = be.kho || {};
 
       const coXong = loai => dsCtMinh.some(c => c.loai === loai && c.xongLuc);
@@ -1046,13 +1103,15 @@
         });
 
         danhSachRebalance = [];
+        let daMoSuongDan = false;
         for (const item of ndKhaiThac) {
           if (!item.tn || trongSoTn[item.tn] <= 0) {
             if (lenhCon <= 0) continue;
             const pt = tdApi.viTri(item.d);
+            let daGiao = false;
             for (const tn of thuTuTn) {
               if (trongSoTn[tn] <= 0 || tn === item.tn) continue;
-              const tim = timNguonTotNhat(tn, pt.x, pt.z, tenMc, tt, lang, suong, 48, nguonDaCo);
+              const tim = timNguonTotNhat(tn, pt.x, pt.z, tenMc, tt, lang, suong, rTimNguon, nguonDaCo);
               if (!tim) continue;
               const kq = await tacVu.guiLenh(tenMc, item.d.id, { tu: [pt.x, pt.z], den: tim.den, viec: tim.n.ma });
               if (kq && kq.ok) {
@@ -1061,7 +1120,19 @@
                 nguonDaCo[tim.n.ma] = (nguonDaCo[tim.n.ma] || 0) + 1;
                 lenhCon--;
                 st.stats.soLenh++;
+                daGiao = true;
                 break;
+              }
+            }
+            if (!daGiao && !item.tn && !daMoSuongDan && lenhCon > 0 && suong && BD && typeof BD.timBienKhamPha === "function") {
+              const oKp = BD.timBienKhamPha(lang, suong, pt.x, pt.z, [], 6);
+              if (oKp && !(lanhDia && lanhDia.chuO(oKp.x, oKp.y, tenMc))) {
+                const kqKp = await tacVu.guiLenh(tenMc, item.d.id, { tu: [pt.x, pt.z], den: [oKp.x, oKp.y], khamPha: true });
+                if (kqKp && kqKp.ok) {
+                  lenhCon--;
+                  st.stats.soLenh++;
+                  daMoSuongDan = true;
+                }
               }
             }
           } else {
@@ -1281,7 +1352,7 @@
           const pt = tdApi.viTri(item.d);
           for (const tn of thuTuTn) {
             if (trongSoTn[tn] <= 0 || tn === item.tn) continue;
-            const tim = timNguonTotNhat(tn, pt.x, pt.z, tenMc, tt, lang, suong, 44, nguonDaCo);
+            const tim = timNguonTotNhat(tn, pt.x, pt.z, tenMc, tt, lang, suong, rTimNguon, nguonDaCo);
             if (!tim) continue;
             const kq = await tacVu.guiLenh(tenMc, item.d.id, { tu: [pt.x, pt.z], den: tim.den, viec: tim.n.ma });
             if (kq && kq.ok) { lenhCon--; st.stats.soLenh++; break; }
@@ -1308,33 +1379,54 @@
         }
       }
 
-      // 8a. Rút quân yếu máu ở bậc Khó (có cooldown 12s để lính hồi an toàn, không ném ngược vào ngay)
+      // 8a. Rút quân yếu máu ở bậc Khó (chỉ rút gần Lều hoặc gần Thầy hồi máu <= 24 ô và khi còn đủ người trụ trận)
       if (cfg.rutYeuMau && tacVu.tqRut) {
         const nguong = clamp(so(MAY.nguongRutMau, 0.25), 0.1, 0.6);
+        const dsThay = dsLinh.filter(u => u.loai === "thay_hoi_mau" && u.mau !== 0);
         for (const t of tt.tranQuan || []) {
           if (t.ket) continue;
           const taSong = t.tv.filter(e => e.chu === tenMc && e.roi == null && e.hp > 0);
-          if (taSong.length <= 1) continue; // Không rút người cuối nếu không còn ai chống
+          if (taSong.length <= 1) continue;
+          const dichSong = t.tv.filter(e => !cungDoi(e.chu, tenMc) && !e.ct && e.roi == null && e.hp > 0);
+          const ganLeu = !!(leu && Math.hypot(t.x - (leu.x + 1), t.z - (leu.y + 1)) <= 24);
+          let thayGan = null, bestThay = Infinity;
+          for (const th of dsThay) {
+            const pTh = tdApi.viTri(th);
+            const kcTh = Math.hypot(t.x - pTh.x, t.z - pTh.z);
+            if (kcTh <= 24 && kcTh < bestThay) { bestThay = kcTh; thayGan = pTh; }
+          }
+          if (!ganLeu && !thayGan) continue;
           const yeu = taSong.filter(e => !e.ct && e.toiDa > 0 && e.hp / e.toiDa <= nguong).map(e => e.id);
           if (!yeu.length || yeu.length >= taSong.length) continue;
+          if (taSong.length - yeu.length < dichSong.length) continue;
           const kr = await tacVu.tqRut(tenMc, t.id, yeu);
           if (kr && kr.ok) {
             st.stats.soLenh++;
             for (const uid of yeu) st.rutDen[uid] = bay + 12000;
-            if (leu) {
-              const dsVe = yeu.map(id => cuaMinh.find(d => d.id === id)).filter(Boolean);
-              const oVe = timOQuanhChoNg(lang, leu, leu.x, leu.y, tenMc, null);
-              if (dsVe.length && oVe) await hanhQuanDoi(tenMc, st, dsVe, oVe[0], oVe[1], lang, be, "ve", null);
+            const dsVe = yeu.map(id => cuaMinh.find(d => d.id === id)).filter(Boolean);
+            const oVe = thayGan
+              ? LUOI.oTrongGan(lang.luoi, Math.floor(thayGan.x), Math.floor(thayGan.z), null, 4)
+              : (leu ? timOQuanhChoNg(lang, leu, leu.x, leu.y, tenMc, null) : null);
+            if (dsVe.length && oVe) {
+              const tx = Array.isArray(oVe) ? oVe[0] : oVe.x, ty = Array.isArray(oVe) ? oVe[1] : oVe.y;
+              await hanhQuanDoi(tenMc, st, dsVe, tx, ty, lang, be, "ve", null);
             }
           }
         }
       }
 
       const linhRanh = dsLinh.filter(u => !dangTrongTranSet.has(u.id) && !(st.rutDen[u.id] > bay));
+      const tlAi = cuaMinh.find(u => u.loai === "thu_linh") || null;
+      const tlRanh = !!(tlAi && !dangTrongTranSet.has(tlAi.id) && (be.nghiDen || 0) <= bay && !(st.rutDen[tlAi.id] > bay));
+      const pTl = tlAi ? tdApi.viTri(tlAi) : null;
+      const tamNhinTl = BD && typeof BD.tamNhinDv === "function"
+        ? BD.tamNhinDv(CH, "thu_linh", be.chungLoai || "nhan")
+        : (((CH.banDo && CH.banDo.tamNhin && CH.banDo.tamNhin.thu_linh) || 6) + (be.chungLoai === "tien" ? 1 : 0));
 
-      // 8b. Tiếp viện trận đang diễn ra gần đó
+      // 8b. Tiếp viện trận đang diễn ra gần đó (kèm Thủ lĩnh bảo vệ vùng nhà)
       const bkBaoDong = so(MAY.banKinhBaoDong, 14);
-      if (lenhCon > 0 && linhRanh.length > 0 && tacVu.tqVao) {
+      const maxKcTlLeu = bkBaoDong + 4;
+      if (lenhCon > 0 && (linhRanh.length > 0 || tlRanh) && tacVu.tqVao) {
         for (const t of tt.tranQuan || []) {
           if (t.ket) continue;
           if (!cungDoi(t.benA, tenMc) && !cungDoi(t.benB, tenMc)) continue;
@@ -1353,6 +1445,10 @@
             const p = tdApi.viTri(u);
             return Math.hypot(p.x - tam.x, p.z - tam.z) <= bkBaoDong + 4;
           });
+          const tlTrongVungNha = !leu || Math.hypot(leu.x + 1 - tam.x, leu.y + 1 - tam.z) <= maxKcTlLeu;
+          if (tlRanh && pTl && tlTrongVungNha && Math.hypot(pTl.x - tam.x, pTl.z - tam.z) <= tamNhinTl + 4) {
+            ganTran.push(tlAi);
+          }
           if (ganTran.length) {
             const muc = ctMuc ? { kieu: "ct", ct: ctMuc, p: tam } : { kieu: "dv", dv: { id: dichTv.id }, p: tam };
             if (await dieuQuanTanCongMucTieu(tenMc, st, ganTran, muc, lang, tt, be)) lenhCon--;
@@ -1373,7 +1469,7 @@
         .filter(c => (st.boQuaDich[-c.id] || 0) <= bay)
         .map(c => ({ kieu: "ct", ct: c, p: { x: c.x + c.rong / 2, z: c.y + c.sau / 2 } }));
 
-      if (lenhCon > 0 && linhRanh.length > 0) {
+      if (lenhCon > 0 && (linhRanh.length > 0 || tlRanh)) {
         let keXamNhap = null, minKcNha = Infinity;
         for (const item of dsMucDvChung) {
           if (bay - item.u.thayLuc > 4000) continue;
@@ -1386,29 +1482,56 @@
           }
         }
         if (keXamNhap) {
-          dangPhongThu = true;
-          if (await dieuQuanTanCongMucTieu(tenMc, st, linhRanh, keXamNhap, lang, tt, be, dsMucDvChung.concat(dsMucCtChung))) lenhCon--;
+          const tlCoTheThu = tlRanh && (!leu || Math.hypot(leu.x + 1 - keXamNhap.p.x, leu.y + 1 - keXamNhap.p.z) <= maxKcTlLeu);
+          const quanThu = tlCoTheThu ? linhRanh.concat([tlAi]) : linhRanh;
+          if (quanThu.length) {
+            dangPhongThu = true;
+            if (await dieuQuanTanCongMucTieu(tenMc, st, quanThu, keXamNhap, lang, tt, be, dsMucDvChung.concat(dsMucCtChung))) lenhCon--;
+          }
         }
+      }
+      if (lenhCon > 0 && tlRanh && pTl && leu && !dangPhongThu && Math.hypot(pTl.x - (leu.x + 1), pTl.z - (leu.y + 1)) > maxKcTlLeu && tacVu.guiLenh) {
+        const oVeNha = timOQuanhChoNg(lang, leu, pTl.x, pTl.z, tenMc, null);
+        if (oVeNha) {
+          const kqVe = await tacVu.guiLenh(tenMc, tlAi.id, { tu: [pTl.x, pTl.z], den: oVeNha });
+          if (kqVe && kqVe.ok) { lenhCon--; st.stats.soLenh++; }
+        }
+      }
+
+      function chonMocThamDo(pQuan) {
+        const cur = st.thamDoMoc;
+        if (cur && cur.oDi && st.thamDoHan > bay) {
+          const conToi = !suong || suong.muc(cur.pt.x, cur.pt.y) === BD.DEN || suong.muc(cur.oDi.x, cur.oDi.y) === BD.DEN;
+          const chuaSat = !pQuan || Math.hypot(pQuan.x - (cur.oDi.x + 0.5), pQuan.z - (cur.oDi.y + 0.5)) > 5;
+          if (conToi && chuaSat) return cur.oDi;
+        }
+        for (let i = 0; i < st.thamDo.length; i++) {
+          const idx = (st.thamDoIdx + i) % st.thamDo.length;
+          const pt = st.thamDo[idx];
+          const oDi = LUOI.oTrongGan(lang.luoi, pt.x, pt.y, null, 8);
+          if (!oDi) continue;
+          const toi = !suong || suong.muc(pt.x, pt.y) === BD.DEN || suong.muc(oDi.x, oDi.y) === BD.DEN;
+          const chuaSat = !pQuan || Math.hypot(pQuan.x - (oDi.x + 0.5), pQuan.z - (oDi.y + 0.5)) > 5;
+          if (toi && chuaSat) {
+            st.thamDoIdx = (idx + 1) % st.thamDo.length;
+            st.thamDoMoc = { pt, oDi };
+            st.thamDoHan = bay + 45000;
+            return oDi;
+          }
+        }
+        st.thamDoMoc = null;
+        return null;
       }
 
       // 8d. Trinh sát sương mù khi chưa thấy căn cứ địch
       if (lenhCon > 0 && !dangPhongThu && !dsDichCtNho.length && st.thamDo.length) {
-        const quanTrinhSat = linhRanh.find(u => u.loai === "ki_binh" && (!u.lenh || !u.lenh.den)) ||
-          (linhRanh.length >= 2 ? linhRanh.find(u => !u.lenh || !u.lenh.den) : null);
+        const ranhDi = u => !u.lenh || !u.lenh.den || tdApi.viTri(u).xong !== false;
+        const quanTrinhSat = linhRanh.find(u => u.loai === "ki_binh" && ranhDi(u)) ||
+          (linhRanh.length >= 2 ? linhRanh.find(u => ranhDi(u)) : null);
         if (quanTrinhSat) {
-          let moc = null;
-          for (let i = 0; i < st.thamDo.length; i++) {
-            const idx = (st.thamDoIdx + i) % st.thamDo.length;
-            const pt = st.thamDo[idx];
-            if (!suong || suong.muc(pt.x, pt.y) === BD.DEN) {
-              moc = pt;
-              st.thamDoIdx = (idx + 1) % st.thamDo.length;
-              break;
-            }
-          }
-          let oDi = moc ? LUOI.oTrongGan(lang.luoi, moc.x, moc.y, null, 8) : null;
+          const pts = tdApi.viTri(quanTrinhSat);
+          let oDi = chonMocThamDo(pts);
           if (!oDi && suong && BD && typeof BD.timBienKhamPha === "function") {
-            const pts = tdApi.viTri(quanTrinhSat);
             oDi = BD.timBienKhamPha(lang, suong, pts.x, pts.z, [], 4);
           }
           if (oDi && !(lanhDia && lanhDia.chuO(oDi.x, oDi.y, tenMc))) {
@@ -1454,12 +1577,7 @@
           }
         } else if (!dsDichCtNho.length && st.thamDo.length) {
           // Chưa tìm thấy căn cứ địch -> dẫn quân sang góc đối diện hoặc quét biên sương mù BD.DEN tìm nốt nhà địch
-          let moc = null;
-          for (let i = 0; i < st.thamDo.length; i++) {
-            const pt = st.thamDo[(st.thamDoIdx + i) % st.thamDo.length];
-            if (!suong || suong.muc(pt.x, pt.y) === BD.DEN) { moc = pt; st.thamDoIdx = (st.thamDoIdx + i + 1) % st.thamDo.length; break; }
-          }
-          let oDi = moc ? LUOI.oTrongGan(lang.luoi, moc.x, moc.y, null, 8) : null;
+          let oDi = chonMocThamDo(pGoc);
           if (!oDi && suong && BD && typeof BD.timBienKhamPha === "function") {
             oDi = BD.timBienKhamPha(lang, suong, pGoc.x, pGoc.z, [], 4);
           }
@@ -1509,3 +1627,4 @@
 })(typeof window !== "undefined" ? window : globalThis);
 // 16/12/2026 16:13 - BƯỚC: TC_D12D2 (tạo bộ não Computer đầy đủ cho Thách đấu chạy trực tiếp trên Thung Lũng thật: 5 nhánh kinh tế/xây/tuyển/khắc chế/chiến thuật tầm gần/quét biên sương mù/hỏi đáp phép)
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (dieuQuanTanCongMucTieu dùng BD.timDuongDanh tìm đường vòng khi kẹt và tự chuyển sang đối thủ khác trong tầm nhìn nếu không có đường đến)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (Thủ lĩnh AI tự bảo vệ căn cứ theo dây xích, Hư ảnh phép 80% khi ở xa, nới rTimNguon & buocToiDa cho bản đồ 128/160/192)

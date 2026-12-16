@@ -89,7 +89,7 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     }
     if (trungNv) {
       const h = trungNv.object.userData.hinh;
-      if (h.dv.laBan && ui.chamBan && ui.quan && ui.quan.co() && ui.chamBan(h)) return; // TC_D12C4d1: đang chọn lính + chạm người bé khác = lệnh Đánh
+      if (h.dv.laBan && ui.chamBan && ((ui.quan && ui.quan.co()) || (dangChon && dangChon.vaiTro === "thu_linh")) && ui.chamBan(h, dangChon)) return; // TC_D12C4d1 + TC_D12C5b4: lính hoặc Thủ lĩnh + chạm người bé khác = lệnh Đánh
       if (h.dv.laBan) { ui.baoGoiY((ui.loiBan && ui.loiBan(h)) || "Đây là người của bạn khác."); return; }
       // TC_D12C4a: lính của bé -> phần chọn quân (chọn / đúp / chọn nhiều); đang chọn quân + chạm Thủ lĩnh = theo
       if (ui.quan && h.dv.laLinh) {
@@ -116,6 +116,10 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
       if (nQ && (!ui.thayNguon || ui.thayNguon(nQ))) { ui.quan.chamDat({ x: nQ.o.x, y: nQ.o.y }); return; }
       const datQ = tia.intersectObject(diaHinh.matDat, false)[0];
       if (datQ) { ui.quan.chamDat({ x: Math.floor(datQ.point.x), y: Math.floor(datQ.point.z) }); return; }
+    }
+    if (dangChon && dangChon.vaiTro === "thu_linh" && ui.chamCtBanTl) {
+      const ctTl = ui.chamCongTrinh ? ui.chamCongTrinh(tia) : null;
+      if (ctTl && !ctTl.cuaMinh && ui.chamCtBanTl(ctTl, dangChon)) return; // TC_D12C5b4: đang chọn Thủ lĩnh + chạm công trình địch (Thách đấu) = lệnh Đánh
     }
     const phuTruoc = !!(ui.den && ui.den.dangChieu() && ui.den.dangChieu() !== (dangChon && dangChon.vo));
     let ct = null;
@@ -155,6 +159,9 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
     if (trungDat && dangChon) {
       const o = oDat;
       if (lang.lenhDi(dangChon.dv, o)) {
+        dangChon.dv.lenhLuc = performance.now();
+        dangChon.dv.mucTieuTq = null;
+        if (dangChon.vaiTro === "thu_linh") dangChon.dv._gocBaoVe = { x: o.x + 0.5, z: o.y + 0.5 };
         const c = dangChon.dv.duong[dangChon.dv.duong.length - 1];
         if (c) dauDich(c.x, c.z); else dauDich(trungDat.point.x, trungDat.point.z);
         ui.baoGoiY((ui.loiDi && ui.loiDi(dangChon.dv, o)) || dangChon.dv.ten + " đang đi.");
@@ -237,3 +244,4 @@ export function taoDieuKhien(ctx, cam, lang, taiNguyen, boNhanVat, diaHinh, ui) 
 //   chạm công trình của mình = gác, chạm Thủ lĩnh = theo; bỏ chọn tất cả bỏ cả quân)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (đang chọn lính + chạm người bé khác = lệnh Đánh (ui.chamBan))
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (đang chọn lính + chạm công trình bé khác = lệnh Đánh (ui.chamCtBan))
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (đang chọn Thủ lĩnh: chạm người/công trình địch = Đánh; dời Thủ lĩnh đặt lenhLuc rút trận)
