@@ -128,19 +128,21 @@
     for (const a of ds) {
       if (!a.duong || !a.duong.length) { a.cho = false; a.choGiay = 0; continue; }
       const d0 = a.duong[0], hx = d0.x - a.x, hz = d0.z - a.z, hl = Math.hypot(hx, hz) || 1;
-      let chan = false;
+      let chan = false, chanDungIm = false;
       for (const b of ds) {
         if (b === a) continue;
         const bx = b.x - a.x, bz = b.z - a.z, kc = Math.hypot(bx, bz);
         if (kc >= cach) continue;
         // Đứng gần như chồng nhau (cùng ra từ một chỗ) mà cùng đi: người id lớn hơn chờ để tách ra thành hàng
-        const chong = kc < cach * 0.5 && b.duong && b.duong.length && (a.id || 0) > (b.id || 0);
+        const bDi = !!(b.duong && b.duong.length);
+        const chong = kc < cach * 0.5 && bDi && (a.id || 0) > (b.id || 0);
         if (!chong && (kc < 1e-6 || (bx * hx + bz * hz) / hl <= kc * 0.5)) continue; // không ở phía trước (lệch > 60°)
         // người phía trước cũng đang chờ VÌ mình (đối đầu): người có id nhỏ đi trước
         if (b.cho && b.choVi === a && (a.id || 0) < (b.id || 0)) continue;
-        chan = true; a.choVi = b; break;
+        chan = true; chanDungIm = !bDi; a.choVi = b; break;
       }
-      if (chan && (a.choGiay || 0) < choMax) { a.cho = true; a.choGiay = (a.choGiay || 0) + dt; }
+      const hanCho = chanDungIm ? Math.min(choMax, 0.35) : choMax;
+      if (chan && (a.choGiay || 0) < hanCho) { a.cho = true; a.choGiay = (a.choGiay || 0) + dt; }
       else { a.cho = false; if (!chan) a.choGiay = 0; a.choVi = null; }
     }
   }
@@ -148,3 +150,4 @@
   goc.KC_DT_DOI_HINH = { xepDoiHinh, tocDoNhom, tranhChen, vaiCua };
 })(typeof window !== "undefined" ? window : globalThis);
 // 02/12/2026 - BƯỚC: TC_D12C4a (tạo file)
+// 16/12/2026 17:23 - BƯỚC: TC_D12D2 (tranhChen: giảm thời gian chờ tối đa còn 0.35s khi người chắn phía trước đang đứng yên)

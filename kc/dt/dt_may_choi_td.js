@@ -183,6 +183,7 @@
         },
         rutDen: Object.create(null),
         boQuaDich: Object.create(null),
+        ketLinh: Object.create(null),
         thamDo,
         thamDoIdx: 0,
         phepDem: 0,
@@ -412,12 +413,17 @@
       }
       st.nhoDich.coCauDich = coCauDich;
 
-      // Dọn cooldown rút máu & bỏ qua địch hết hạn
+      // Dọn cooldown rút máu, bỏ qua địch & trạng thái kẹt lính đã hết
       for (const idStr in st.rutDen) {
         if (st.rutDen[idStr] <= bay) delete st.rutDen[idStr];
       }
       for (const idStr in st.boQuaDich) {
         if (st.boQuaDich[idStr] <= bay) delete st.boQuaDich[idStr];
+      }
+      for (const uid in st.ketLinh) {
+        if (!tt.donVi.some(d => String(d.id) === uid)) { delete st.ketLinh[uid]; continue; }
+        const bq = st.ketLinh[uid].boQua;
+        for (const k in bq) if (bq[k] <= bay) delete bq[k];
       }
 
       return { suong, tt, lang, be };
@@ -780,70 +786,189 @@
       return true;
     }
 
-    async function dieuQuanTanCongMucTieu(tenMc, st, dsLinhRanh, mucTieu, lang, tt, be) {
+    function mucKeyCua(m) {
+      return m.kieu === "ct" ? ("ct:" + m.ct.id) : ("dv:" + m.dv.id);
+    }
+
+    async function dieuQuanTanCongMucTieu(tenMc, st, dsLinhRanh, mucTieu, lang, tt, be, dsPhu) {
       if (!dsLinhRanh.length || !mucTieu) return false;
-      const danhCt = mucTieu.kieu === "ct";
-      const dichId = danhCt ? -mucTieu.ct.id : mucTieu.dv.id;
+      const bay = tt.gioHienTai || st.lanCuoiMs || 0;
+      const cuaMinh = tdApi.cuaBe(tenMc);
+      const tranhO = new Set();
+      const chanTamBase = new Set();
+      for (const d of cuaMinh) {
+        if (d.mau === 0) continue;
+        const pt = tdApi.viTri(d);
+        const oDich = d.lenh && d.lenh.den ? { x: d.lenh.den[0], y: d.lenh.den[1] } : { x: Math.floor(pt.x), y: Math.floor(pt.z) };
+        tranhO.add(oDich.y * lang.W + oDich.x);
+        if (!d.lenh || tdApi.toiLuc(d.lenh) <= bay) {
+          chanTamBase.add(Math.floor(pt.z) * lang.W + Math.floor(pt.x));
+        }
+      }
 
-      // Tìm trận đang đánh mục tiêu này của phe mình để tiếp viện bằng tqVao thay vì bị lỗi dang_tran
-      const tranHien = (tt.tranQuan || []).find(t =>
-        !t.ket &&
-        (cungDoi(t.benA, tenMc) || cungDoi(t.benB, tenMc)) &&
-        t.tv.some(e => e.roi == null && e.id === dichId)
-      );
+      const tatCaMuc = [];
+      const daThemKey = new Set();
+      const pushMuc = (m) => {
+        if (!m) return;
+        const key = m.key || mucKeyCua(m);
+        if (daThemKey.has(key)) return;
+        const dichId = m.kieu === "ct" ? -m.ct.id : m.dv.id;
+        if ((st.boQuaDich[dichId] || 0) > bay) return;
+        daThemKey.add(key);
+        tatCaMuc.push(Object.assign({ key, dichId }, m));
+      };
+      pushMuc(mucTieu);
+      if (Array.isArray(dsPhu)) for (const m of dsPhu) pushMuc(m);
 
-      const gan = [], xa = [];
+      const tranTheoDich = new Map();
+      for (const t of tt.tranQuan || []) {
+        if (t.ket || (!cungDoi(t.benA, tenMc) && !cungDoi(t.benB, tenMc))) continue;
+        for (const e of t.tv) {
+          if (e.roi == null && e.hp > 0 && !cungDoi(e.chu, tenMc) && !tranTheoDich.has(e.id)) {
+            tranTheoDich.set(e.id, t);
+          }
+        }
+      }
+
+      const tanCongBatches = new Map();
+      const lenhDiPayload = [];
+      const dangKyKetLinh = st.ketLinh || (st.ketLinh = Object.create(null));
+
       for (const u of dsLinhRanh) {
-        const m = CH.quan && CH.quan.loai && CH.quan.loai[u.loai];
-        if (danhCt ? false : (m && m.chiDanhCongTrinh)) continue;
         const p = tdApi.viTri(u);
         const cs = layChiSoQuan(u.loai, u.bienThe, be.chungLoai, be.thoiKy);
-        // Cận chiến áp sát thực <= 2.1 ô để nhìn 3D giáp lá cà thật thay vì chém từ xa
-        const tamDanh = cs.tam >= 2.5 ? cs.tam + 0.5 : (danhCt ? 2.0 : 2.1);
-        const kc = danhCt ? kcToiCt(mucTieu.ct, p.x, p.z) : Math.hypot(p.x - mucTieu.p.x, p.z - mucTieu.p.z);
-        if (kc <= tamDanh) gan.push(u);
-        else xa.push(u);
+        const mLoai = CH.quan && CH.quan.loai && CH.quan.loai[u.loai];
+        const chiCt = !!(mLoai && mLoai.chiDanhCongTrinh);
+        const tamNhin = BD && typeof BD.tamNhinDv === "function" ? BD.tamNhinDv(CH, u.loai, be.chungLoai) : (cs.tamNhin || 5);
+        const ketU = dangKyKetLinh[u.id] || (dangKyKetLinh[u.id] = { mucKey: null, kcTot: Infinity, lucTienBo: bay, camO: [], soLan: 0, boQua: Object.create(null) });
+
+        // Ưu tiên mục tiêu chính nếu hợp lệ, rồi tới các đối thủ trong tầm nhìn của lính theo khoảng cách gần nhất, sau đó tới mục tiêu phụ
+        const dsChoU = [];
+        for (let i = 0; i < tatCaMuc.length; i++) {
+          const c = tatCaMuc[i];
+          if (chiCt && c.kieu !== "ct") continue;
+          if ((ketU.boQua[c.key] || 0) > bay) continue;
+          const kc = c.kieu === "ct" ? kcToiCt(c.ct, p.x, p.z) : Math.hypot(p.x - c.p.x, p.z - c.p.z);
+          const trongTamNhin = kc <= tamNhin + 0.5;
+          const diem = (i === 0 ? -1000 : trongTamNhin ? -200 : 0) + kc;
+          dsChoU.push({ c, kc, diem });
+        }
+        dsChoU.sort((a, z) => a.diem - z.diem);
+
+        for (const item of dsChoU) {
+          const c = item.c, kc = item.kc;
+          const danhCt = c.kieu === "ct";
+          const tamDanh = cs.tam >= 2.5 ? cs.tam + 0.5 : (danhCt ? 2.0 : 2.1);
+
+          if (kc <= tamDanh) {
+            ketU.mucKey = c.key; ketU.kcTot = kc; ketU.lucTienBo = bay; ketU.soLan = 0; ketU.camO = [];
+            if (!tanCongBatches.has(c.key)) tanCongBatches.set(c.key, { c, ids: [] });
+            tanCongBatches.get(c.key).ids.push(u.id);
+            break;
+          }
+
+          if (ketU.mucKey !== c.key) {
+            ketU.mucKey = c.key; ketU.kcTot = kc; ketU.lucTienBo = bay; ketU.camO = []; ketU.soLan = 0;
+          } else if (kc < ketU.kcTot - 0.18) {
+            ketU.kcTot = kc; ketU.lucTienBo = bay;
+          }
+
+          const dangDi = !!(u.lenh && tdApi.toiLuc(u.lenh) > bay && u.lenh.den &&
+            (danhCt ? kcToiCt(c.ct, u.lenh.den[0] + 0.5, u.lenh.den[1] + 0.5) : Math.hypot(u.lenh.den[0] + 0.5 - c.p.x, u.lenh.den[1] + 0.5 - c.p.z)) <= tamDanh + 1.8);
+          const biKet = (!dangDi && (bay - ketU.lucTienBo >= Math.max(700, st.chuKyMs))) ||
+            (dangDi && (bay - ketU.lucTienBo >= Math.max(1500, st.chuKyMs * 2)));
+
+          if (dangDi && !biKet) break; // đang hành quân tới mục tiêu c rất tốt -> giữ nguyên không tính lại A*
+
+          if (biKet) {
+            if (ketU.soLan >= 2) {
+              ketU.boQua[c.key] = bay + 10000;
+              continue; // Kẹt quá 2 lần -> tự đổi sang đối thủ khác trong tầm nhìn
+            }
+            const oCur = Math.floor(p.z) * lang.W + Math.floor(p.x);
+            if (!ketU.camO.includes(oCur)) ketU.camO.push(oCur);
+            if (u.lenh && u.lenh.den) {
+              const oCu = u.lenh.den[1] * lang.W + u.lenh.den[0];
+              if (!ketU.camO.includes(oCu)) ketU.camO.push(oCu);
+            }
+            ketU.soLan++; ketU.lucTienBo = bay; ketU.kcTot = kc;
+          }
+
+          let dichO = null;
+          if (BD && typeof BD.timDuongDanh === "function") {
+            const camSet = ketU.camO.length ? new Set(ketU.camO) : null;
+            const chanSet = ketU.soLan > 0 ? new Set(chanTamBase) : null;
+            if (chanSet) chanSet.delete(Math.floor(p.z) * lang.W + Math.floor(p.x));
+            const kq = BD.timDuongDanh(lang, { x: p.x, z: p.z }, danhCt ? { ct: c.ct } : c.p, Math.max(1.5, tamDanh - 0.15), {
+              chu: tenMc,
+              choPhep: (ox, oy) => !(lanhDia && lanhDia.chuO(ox, oy, tenMc)),
+              tranhO,
+              camO: camSet,
+              chanTam: chanSet,
+              tamToiThieu: cs.tamToiThieu || 0,
+              buocToiDa: 4096,
+              batBuocDi: true
+            });
+            if (!kq || !kq.dich || (kq.biNghen && ketU.soLan >= 2)) {
+              ketU.boQua[c.key] = bay + 10000;
+              continue; // Không có đường tới mục tiêu này -> tìm đối thủ khác trong tầm nhìn
+            }
+            dichO = [kq.dich.x, kq.dich.y];
+          } else if (danhCt) {
+            dichO = timOQuanhChoNg(lang, c.ct, p.x, p.z, tenMc, null);
+          } else {
+            const ux = Math.floor(c.p.x), uz = Math.floor(c.p.z);
+            const oGan = LUOI.diDuoc(lang.luoi, ux, uz) ? { x: ux, y: uz } : LUOI.oTrongGan(lang.luoi, ux, uz, null, 5);
+            if (oGan) dichO = [oGan.x, oGan.y];
+          }
+          if (!dichO) {
+            ketU.boQua[c.key] = bay + 10000;
+            continue;
+          }
+          tranhO.add(dichO[1] * lang.W + dichO[0]);
+          lenhDiPayload.push({
+            id: u.id,
+            tu: [p.x, p.z],
+            den: dichO,
+            toc: cs.tocDo,
+            kieu: "tien_danh",
+            bia: danhCt ? null : c.dv.id
+          });
+          break;
+        }
       }
 
       let daLenh = false;
-      if (gan.length) {
-        const ids = gan.map(u => u.id);
+      for (const batch of tanCongBatches.values()) {
+        const { c, ids } = batch;
+        const danhCt = c.kieu === "ct";
+        const tranHien = tranTheoDich.get(c.dichId) || null;
         let kq = null;
-        if (tranHien && tacVu.tqVao) {
-          kq = await tacVu.tqVao(tenMc, tranHien.id, ids);
-        } else if (danhCt && tacVu.tqDanhCt) {
-          kq = await tacVu.tqDanhCt(tenMc, ids, mucTieu.ct.id);
-        } else if (!danhCt && tacVu.tqDanh) {
-          kq = await tacVu.tqDanh(tenMc, ids, mucTieu.dv.id);
-        }
+        if (tranHien && tacVu.tqVao) kq = await tacVu.tqVao(tenMc, tranHien.id, ids);
+        else if (danhCt && tacVu.tqDanhCt) kq = await tacVu.tqDanhCt(tenMc, ids, c.ct.id);
+        else if (!danhCt && tacVu.tqDanh) kq = await tacVu.tqDanh(tenMc, ids, c.dv.id);
         if (kq && kq.ok) {
           st.stats.soLenh++;
           daLenh = true;
-        } else if (kq && kq.ma === "xa_qua") {
-          for (const u of gan) xa.push(u);
         } else if (kq && (kq.ma === "khong_danh" || kq.ma === "bao_ho" || kq.ma === "dang_tran")) {
-          const bayGio = tt.gioHienTai || st.lanCuoiMs || 0;
-          st.boQuaDich[dichId] = bayGio + (kq.ma === "dang_tran" ? 3000 : 12000);
-          if (!danhCt) delete st.nhoDich.dv[dichId];
+          st.boQuaDich[c.dichId] = bay + (kq.ma === "dang_tran" ? 3000 : 12000);
+          if (!danhCt) delete st.nhoDich.dv[c.dichId];
+        } else if (kq && kq.ma === "xa_qua" && tacVu.lenhQuan) {
+          for (const uid of ids) {
+            const u = cuaMinh.find(x => x.id === uid);
+            if (!u) continue;
+            const pu = tdApi.viTri(u);
+            const cs = layChiSoQuan(u.loai, u.bienThe, be.chungLoai, be.thoiKy);
+            const ox = danhCt ? timOQuanhChoNg(lang, c.ct, pu.x, pu.z, tenMc, null) : [Math.floor(c.p.x), Math.floor(c.p.z)];
+            if (ox) lenhDiPayload.push({ id: u.id, tu: [pu.x, pu.z], den: ox, toc: cs.tocDo, kieu: "tien_danh", bia: danhCt ? null : c.dv.id });
+          }
         }
       }
 
-      if (xa.length) {
-        let den = null;
-        if (danhCt) {
-          const p0 = tdApi.viTri(xa[0]);
-          den = timOQuanhChoNg(lang, mucTieu.ct, p0.x, p0.z, tenMc, null);
-        } else {
-          const ux = Math.floor(mucTieu.p.x), uz = Math.floor(mucTieu.p.z);
-          if (LUOI.diDuoc(lang.luoi, ux, uz) && !(lanhDia && lanhDia.chuO(ux, uz, tenMc))) den = [ux, uz];
-          else {
-            const alt = LUOI.oTrongGan(lang.luoi, ux, uz, null, 5);
-            if (alt) den = [alt.x, alt.y];
-          }
-        }
-        if (den) {
-          const ok = await hanhQuanDoi(tenMc, st, xa, den[0], den[1], lang, be, "tien_danh", danhCt ? null : mucTieu.dv.id);
-          if (ok) daLenh = true;
+      if (lenhDiPayload.length && tacVu.lenhQuan) {
+        for (let i = 0; i < lenhDiPayload.length; i += 60) {
+          const kq = await tacVu.lenhQuan(tenMc, lenhDiPayload.slice(i, i + 60));
+          if (kq && kq.ok) { st.stats.soLenh++; daLenh = true; }
         }
       }
       return daLenh;
@@ -1236,24 +1361,33 @@
         }
       }
 
-      // 8c. Báo động phòng thủ căn cứ
+      // 8c. Báo động phòng thủ căn cứ (truyền thêm mọi địch xâm nhập / thấy được để tự đổi mục tiêu nếu 1 đường bị bít)
       let dangPhongThu = false;
+      const dsMucDvChung = [];
+      for (const idStr in st.nhoDich.dv) {
+        const u = st.nhoDich.dv[idStr];
+        if ((st.boQuaDich[u.id] || 0) > bay) continue;
+        dsMucDvChung.push({ kieu: "dv", dv: { id: u.id }, p: { x: u.x, z: u.z }, u });
+      }
+      const dsMucCtChung = dsDichCtNho
+        .filter(c => (st.boQuaDich[-c.id] || 0) <= bay)
+        .map(c => ({ kieu: "ct", ct: c, p: { x: c.x + c.rong / 2, z: c.y + c.sau / 2 } }));
+
       if (lenhCon > 0 && linhRanh.length > 0) {
         let keXamNhap = null, minKcNha = Infinity;
-        for (const idStr in st.nhoDich.dv) {
-          const u = st.nhoDich.dv[idStr];
-          if (bay - u.thayLuc > 4000 || (st.boQuaDich[u.id] || 0) > bay) continue;
+        for (const item of dsMucDvChung) {
+          if (bay - item.u.thayLuc > 4000) continue;
           for (const ct of dsCtMinh) {
-            const kc = kcToiCt(ct, u.x, u.z);
+            const kc = kcToiCt(ct, item.p.x, item.p.z);
             if (kc <= bkBaoDong && kc < minKcNha) {
               minKcNha = kc;
-              keXamNhap = { kieu: "dv", dv: { id: u.id }, p: { x: u.x, z: u.z } };
+              keXamNhap = item;
             }
           }
         }
         if (keXamNhap) {
           dangPhongThu = true;
-          if (await dieuQuanTanCongMucTieu(tenMc, st, linhRanh, keXamNhap, lang, tt, be)) lenhCon--;
+          if (await dieuQuanTanCongMucTieu(tenMc, st, linhRanh, keXamNhap, lang, tt, be, dsMucDvChung.concat(dsMucCtChung))) lenhCon--;
         }
       }
 
@@ -1286,35 +1420,34 @@
       // 8e. Đợt tổng tiến công khi đủ quân (hoặc gần kịch trần dân số)
       const mucQuanCong = Math.max(2, Math.min(so(cfg.quanCongToiThieu, 5), tranDanToiDa - 1 - Math.min(dsNd.length, 8)));
       const coTranDangMo = (tt.tranQuan || []).some(t => !t.ket && t.tv.some(e => e.chu === tenMc && e.roi == null));
-      if (lenhCon > 0 && !dangPhongThu && (linhRanh.length >= mucQuanCong || (coTranDangMo && linhRanh.length >= 2))) {
+      if (lenhCon > 0 && !dangPhongThu && linhRanh.length > 0 && (linhRanh.length >= mucQuanCong || (coTranDangMo && linhRanh.length >= 2) || dsMucDvChung.some(m => Math.hypot(m.p.x - tdApi.viTri(linhRanh[0]).x, m.p.z - tdApi.viTri(linhRanh[0]).z) <= 8))) {
         const pGoc = tdApi.viTri(linhRanh[0]);
         // Ưu tiên đánh quân địch chiến đấu (hoặc đơn vị cản sát mặt) trước khi dập Lều / công trình
         let mucDv = null, minD = Infinity;
-        for (const idStr in st.nhoDich.dv) {
-          const u = st.nhoDich.dv[idStr];
-          if ((st.boQuaDich[u.id] || 0) > bay) continue;
-          const laChienDau = laQuanChienDau(u.loai);
-          const kcThuc = Math.hypot(u.x - pGoc.x, u.z - pGoc.z);
+        for (const item of dsMucDvChung) {
+          const laChienDau = laQuanChienDau(item.u.loai);
+          const kcThuc = Math.hypot(item.p.x - pGoc.x, item.p.z - pGoc.z);
           if (!laChienDau && dsDichCtNho.length && kcThuc > 4.5) continue;
           const kc = kcThuc - (laChienDau ? 4 : 0);
-          if (kc < minD) { minD = kc; mucDv = { kieu: "dv", dv: { id: u.id }, p: { x: u.x, z: u.z } }; }
+          if (kc < minD) { minD = kc; mucDv = item; }
         }
         // Ưu tiên Lều địch -> nhà quân -> công trình khác trong trí nhớ sương mù
         let mucCt = null, diemCt = Infinity;
-        for (const c of dsDichCtNho) {
-          if ((st.boQuaDich[-c.id] || 0) > bay) continue;
+        for (const item of dsMucCtChung) {
+          const c = item.ct;
           const uuTien = c.loai === "leu" ? -12 : (c.loai === "tru_ten" || c.loai === "trai_bo_binh" || c.loai === "bai_tap_ban") ? -5 : 0;
           const sc = kcToiCt(c, pGoc.x, pGoc.z) + uuTien;
-          if (sc < diemCt) { diemCt = sc; mucCt = { kieu: "ct", ct: c, p: { x: c.x + c.rong / 2, z: c.y + c.sau / 2 } }; }
+          if (sc < diemCt) { diemCt = sc; mucCt = item; }
         }
 
         const mucTieu = (mucDv && (!mucCt || minD <= kcToiCt(mucCt.ct, pGoc.x, pGoc.z) + 4)) ? mucDv : mucCt;
+        const dsPhu = dsMucDvChung.concat(dsMucCtChung);
         if (mucTieu) {
-          if (await dieuQuanTanCongMucTieu(tenMc, st, linhRanh, mucTieu, lang, tt, be)) {
+          if (await dieuQuanTanCongMucTieu(tenMc, st, linhRanh, mucTieu, lang, tt, be, dsPhu)) {
             lenhCon--;
             st.stats.soDotCong++;
           } else if (mucDv && mucCt && mucTieu === mucDv && lenhCon > 0) {
-            if (await dieuQuanTanCongMucTieu(tenMc, st, linhRanh, mucCt, lang, tt, be)) {
+            if (await dieuQuanTanCongMucTieu(tenMc, st, linhRanh, mucCt, lang, tt, be, dsPhu)) {
               lenhCon--;
               st.stats.soDotCong++;
             }
@@ -1375,3 +1508,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
 // 16/12/2026 16:13 - BƯỚC: TC_D12D2 (tạo bộ não Computer đầy đủ cho Thách đấu chạy trực tiếp trên Thung Lũng thật: 5 nhánh kinh tế/xây/tuyển/khắc chế/chiến thuật tầm gần/quét biên sương mù/hỏi đáp phép)
+// 16/12/2026 17:23 - BƯỚC: TC_D12D2 (dieuQuanTanCongMucTieu dùng BD.timDuongDanh tìm đường vòng khi kẹt và tự chuyển sang đối thủ khác trong tầm nhìn nếu không có đường đến)

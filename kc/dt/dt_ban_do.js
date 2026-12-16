@@ -332,8 +332,168 @@
     return null;
   }
 
-  goc.KC_DT_BAN_DO = { DEN, MO, SANG, tamNhin, tamNhinDv, tamNhinCt, taoSuongMu, oXayDuoc, oXayDuocVung, viTriTuLenh, locDonViThayDuoc, timBienKhamPha, LY_DO, TEN_TK,
+  // ---------------- Tìm đường công kích đa đích & gỡ kẹt (TC_D12D2) ----------------
+  // Tìm đường đi bộ từ tuDiem { x, z } tới bất kỳ ô trống đi được nào nằm trong tầm đánh `tamDanh` của mục tiêu
+  // (đơn vị { x, z } hoặc công trình { ct } / { x, y, rong, sau }). Không trả đường đi vào ô không tới được.
+  // tuyChon = { chu, choPhep, tranhO (Set idx), camO (Set idx), chanTam (Set idx), tamToiThieu, buocToiDa, batBuocDi }
+  // Trả null nếu không có đường hợp lệ; hoặc { dich: { x, y }, duong: [{ x, y }], kc, taiCho?, biNghen? }.
+  function taoDongAStar() {
+    const a = [];
+    return {
+      get size() { return a.length; },
+      push(v, k) {
+        a.push([k, v]); let i = a.length - 1;
+        while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; }
+      },
+      pop() {
+        const top = a[0], cuoi = a.pop();
+        if (a.length) {
+          a[0] = cuoi; let i = 0;
+          for (;;) {
+            const l = 2 * i + 1, r = l + 1; let m = i;
+            if (l < a.length && a[l][0] < a[m][0]) m = l;
+            if (r < a.length && a[r][0] < a[m][0]) m = r;
+            if (m === i) break;
+            [a[m], a[i]] = [a[i], a[m]]; i = m;
+          }
+        }
+        return top;
+      }
+    };
+  }
+  function timDuongDanh(lang, tuDiem, mucTieu, tamDanh, tuyChon) {
+    const LUOI = goc.KC_DT_LUOI;
+    if (!lang || !LUOI || !tuDiem || !mucTieu) return null;
+    const W = lang.W, H = lang.H, l = lang.luoi, opt = tuyChon || {};
+    const tam = Math.max(0.6, Number(tamDanh) || 1.5);
+    const tamMin = Math.max(0, Number(opt.tamToiThieu) || 0);
+    const buocToiDa = Math.max(400, Number(opt.buocToiDa) || Math.min(W * H, 8192));
+    const quaCong = opt.chu != null && lang.choQua ? lang.choQua(opt.chu) : null;
+    const choPhep = opt.choPhep || null, tranhO = opt.tranhO || null, camO = opt.camO || null, chanTam = opt.chanTam || null;
+    const ct = mucTieu.ct || (mucTieu.rong != null && mucTieu.sau != null ? mucTieu : null);
+    const kcDen = (px, pz) => {
+      if (ct) {
+        const dx = Math.max(ct.x - px, 0, px - (ct.x + (ct.rong || 1)));
+        const dz = Math.max(ct.y - pz, 0, pz - (ct.y + (ct.sau || 1)));
+        return Math.hypot(dx, dz);
+      }
+      return Math.hypot(px - mucTieu.x, pz - mucTieu.z);
+    };
+    const trongBan = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    const oHopLe = (x, y, dungChanTam) => {
+      if (!trongBan(x, y) || !LUOI.diDuoc(l, x, y)) return false;
+      if (quaCong && !quaCong(x, y)) return false;
+      if (choPhep && !choPhep(x, y)) return false;
+      const idx = y * W + x;
+      if (camO && camO.has(idx)) return false;
+      if (dungChanTam && chanTam && chanTam.has(idx)) return false;
+      return true;
+    };
+
+    let oTu = LUOI.oCuaDiem(tuDiem.x, tuDiem.z);
+    if (!trongBan(oTu.x, oTu.y) || !LUOI.diDuoc(l, oTu.x, oTu.y) || (quaCong && !quaCong(oTu.x, oTu.y))) {
+      oTu = LUOI.oTrongGan(l, Math.max(0, Math.min(W - 1, oTu.x)), Math.max(0, Math.min(H - 1, oTu.y)), null, 3);
+      if (!oTu) return null;
+    }
+    const s = oTu.y * W + oTu.x, kcTu = kcDen(tuDiem.x, tuDiem.z);
+    const oTuHopLe = !(camO && camO.has(s)) && (!choPhep || choPhep(oTu.x, oTu.y));
+    if (!opt.batBuocDi && oTuHopLe && kcTu <= tam) {
+      return { dich: { x: oTu.x, y: oTu.y }, duong: [], kc: kcTu, taiCho: true };
+    }
+
+    const rQuet = Math.ceil(tam + 1);
+    const x0 = Math.max(0, Math.floor((ct ? ct.x : mucTieu.x) - rQuet));
+    const x1 = Math.min(W - 1, Math.ceil((ct ? ct.x + (ct.rong || 1) : mucTieu.x) + rQuet));
+    const y0 = Math.max(0, Math.floor((ct ? ct.y : mucTieu.z) - rQuet));
+    const y1 = Math.min(H - 1, Math.ceil((ct ? ct.y + (ct.sau || 1) : mucTieu.z) + rQuet));
+    const mucDich = new Map();
+    for (let oy = y0; oy <= y1; oy++) for (let ox = x0; ox <= x1; ox++) {
+      if (ct && ct.loai !== "ruong" && ox >= ct.x && ox < ct.x + (ct.rong || 1) && oy >= ct.y && oy < ct.y + (ct.sau || 1)) continue;
+      if (!oHopLe(ox, oy, false)) continue;
+      const kc = kcDen(ox + 0.5, oy + 0.5);
+      if (kc > tam + 1e-6) continue;
+      const idx = oy * W + ox;
+      let phat = kc * 0.2;
+      if (tamMin > 0 && kc < tamMin) phat += (tamMin - kc) * 0.6;
+      if (tranhO && tranhO.has(idx)) phat += 3.5;
+      if (chanTam && chanTam.has(idx)) phat += 5.5;
+      mucDich.set(idx, phat);
+    }
+    if (!mucDich.size) return null;
+
+    const tx = ct ? Math.floor(ct.x + (ct.rong || 1) / 2) : Math.floor(mucTieu.x);
+    const ty = ct ? Math.floor(ct.y + (ct.sau || 1) / 2) : Math.floor(mucTieu.z);
+    const nuaCt = ct ? Math.max(ct.rong || 1, ct.sau || 1) / 2 : 0;
+    const h = (x, y) => {
+      const dx = Math.abs(x - tx), dy = Math.abs(y - ty);
+      const dOct = (dx + dy) + (Math.SQRT2 - 2) * Math.min(dx, dy);
+      return Math.max(0, dOct - nuaCt - tam - 1);
+    };
+    const N = W * H;
+    function chay(dungChanTam) {
+      if (mucDich.has(s) && !(opt.batBuocDi && dungChanTam) && (!dungChanTam || !chanTam || !chanTam.has(s))) {
+        return { dich: { x: oTu.x, y: oTu.y }, duong: [], kc: kcDen(oTu.x + 0.5, oTu.y + 0.5), taiCho: true };
+      }
+      const G = new Float64Array(N).fill(Infinity), cha = new Int32Array(N).fill(-1), dong = new Uint8Array(N);
+      const q = taoDongAStar();
+      let bestGoal = -1, bestCost = Infinity, dem = 0;
+      G[s] = 0; q.push(s, h(oTu.x, oTu.y));
+      if (mucDich.has(s) && !opt.batBuocDi) { bestGoal = s; bestCost = mucDich.get(s); }
+      while (q.size && dem < buocToiDa) {
+        const [fCur, c] = q.pop();
+        if (dong[c]) continue;
+        if (bestGoal >= 0 && fCur > bestCost + 1e-6) break;
+        dong[c] = 1; dem++;
+        const cx = c % W, cy = (c - cx) / W;
+        if (c !== s && mucDich.has(c)) {
+          const tong = G[c] + mucDich.get(c);
+          if (tong < bestCost) { bestCost = tong; bestGoal = c; }
+        }
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const nx = cx + dx, ny = cy + dy;
+          if (!trongBan(nx, ny) || !LUOI.diDuoc(l, nx, ny)) continue;
+          if (quaCong && !quaCong(nx, ny)) continue;
+          if (choPhep && !choPhep(nx, ny)) continue;
+          const n = ny * W + nx;
+          if (dong[n]) continue;
+          if (dungChanTam && chanTam && chanTam.has(n) && !mucDich.has(n)) continue;
+          if (dx && dy) {
+            if (!LUOI.diDuoc(l, cx + dx, cy) || !LUOI.diDuoc(l, cx, cy + dy)) continue;
+            if (quaCong && (!quaCong(cx + dx, cy) || !quaCong(cx, cy + dy))) continue;
+          }
+          const g = G[c] + (dx && dy ? Math.SQRT2 : 1);
+          if (g < G[n]) {
+            G[n] = g; cha[n] = c;
+            if (mucDich.has(n)) {
+              const tongN = g + mucDich.get(n);
+              if (tongN < bestCost) { bestCost = tongN; bestGoal = n; }
+            }
+            q.push(n, g + h(nx, ny));
+          }
+        }
+      }
+      if (bestGoal < 0) return null;
+      const duong = [];
+      for (let c = bestGoal; c !== s && c >= 0; c = cha[c]) {
+        const x = c % W; duong.push({ x, y: (c - x) / W });
+      }
+      duong.reverse();
+      const dx = bestGoal % W, dz = (bestGoal - dx) / W;
+      return { dich: { x: dx, y: dz }, duong, kc: kcDen(dx + 0.5, dz + 0.5), taiCho: !duong.length };
+    }
+
+    let kq = chay(!!(chanTam && chanTam.size));
+    if (!kq && chanTam && chanTam.size) {
+      kq = chay(false);
+      if (kq) kq.biNghen = true;
+    }
+    return kq;
+  }
+
+  goc.KC_DT_BAN_DO = { DEN, MO, SANG, tamNhin, tamNhinDv, tamNhinCt, taoSuongMu, oXayDuoc, oXayDuocVung, viTriTuLenh, locDonViThayDuoc, timBienKhamPha, timDuongDanh, LY_DO, TEN_TK,
     LA_RAO, tinhLanhDia, taoBoLanhDia, maHoaLanhDia, giaiMaLanhDia, doanTuong, choCong };
 })(typeof window !== "undefined" ? window : globalThis);
 // 28/10/2026 19:05 - BƯỚC: TC_D03B2 (LY_DO chua_gat / het_bai); 07/11/2026 23:5x - TC_D06C7a (mã hoá lãnh địa máy chủ gửi)
 // 02/12/2026 - BƯỚC: TC_D12C4a (tamNhinDv: tầm nhìn lính theo loại; viTriTuLenh dùng tốc độ riêng lenh.toc của lính)
+// 16/12/2026 17:23 - BƯỚC: TC_D12D2 (timDuongDanh: A* đa đích tìm ô trống đánh quanh mục tiêu & gỡ kẹt đường hẹp)

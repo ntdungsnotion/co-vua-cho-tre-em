@@ -29,7 +29,9 @@ const MAU_LOAI = { quy: { sung: "#e9dcf5" }, tien: { la: "#5fb04a" } };
 // Động tác + vũ khí theo loại nguồn đang làm
 // TC_D12C4b: động tác một nhát của lính chibi trong trận đánh quái (theo thứ tự ưu tiên, tên phải có trong nhan_vat.glb hoặc bộ trận)
 const DANH_CHIBI = { bo_binh: ["2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop"], cung_binh: ["2H_Ranged_Shoot", "Interact", "1H_Melee_Attack_Chop"],
-  ki_binh: ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop"], khac: ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop"] };
+  ki_binh: ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop"], nong_dan: ["2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop"],
+  thu_linh: ["1H_Melee_Attack_Slice_Diagonal", "2H_Melee_Attack_Chop", "1H_Melee_Attack_Chop"],
+  khac: ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop"] };
 export const NHIP_DANH = 1.4; // TC_D06C1: giây một nhát khi Thủ lĩnh bạn đánh quái trên bản đồ (quái chớp trắng cùng nhịp)
 const VIEC = {
   cay: { dongTac: "1H_Melee_Attack_Chop", vuKhi: "1H_Axe" },
@@ -320,13 +322,21 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
     if (h.dien) kieu = h.kieu; // trang thử đang diễn động tác trận của tướng (nút ⚔️, dt3d_thu.js): giữ nguyên
     else if (kieu === "phep") { /* đang diễn phép: để động tác chạy hết */ }
     else if (kieu === "danh" && dv.nhatSo != null) { // TC_D12C4b: lính trong trận đánh quái: mỗi đòn lõi trận báo (dv.nhatSo tăng) = một nhát
+      h.choNhat = (h.choNhat || 0) + dt;
       if (h.kieu !== "danh") t.dien("dung");
-      if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; t.dien("chem"); }
-    } else if (kieu === "danh") { // Thủ lĩnh bạn đánh quái: mỗi NHIP_DANH giây một nhát (quái chớp cùng nhịp)
-      if (h.kieu !== "danh" || (h.danhCon -= dt) <= 0) { // lính: chờ hết động tác (cung bắn 5 giây) mới nhát mới
+      if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; h.choNhat = 0; t.dien("chem"); }
+      else if (h.choNhat > 2.6) { dv.nhatSo = null; h.choNhat = 0; t.dien("chem"); h.danhCon = dv.laLinh && t.doDai ? Math.max(NHIP_DANH, t.doDai("chem")) : NHIP_DANH; }
+    } else if (kieu === "danh") { // Thủ lĩnh / lính đánh quân: mỗi NHIP_DANH giây một nhát (hoặc đồng bộ nhatTq)
+      h.choNhat = 0;
+      if (dv.nhatTq != null && h.nhatTq !== dv.nhatTq) {
+        h.nhatTq = dv.nhatTq;
+        if (!t.dangDien || t.dangDien() === "dung" || t.dangDien() === "nghi") {
+          t.dien("chem"); h.danhCon = dv.laLinh && t.doDai ? Math.max(NHIP_DANH, t.doDai("chem")) : NHIP_DANH;
+        }
+      } else if (h.kieu !== "danh" || (h.danhCon -= dt) <= 0) { // lính: chờ hết động tác (cung bắn 5 giây) mới nhát mới
         t.dien("chem"); h.danhCon = dv.laLinh && t.doDai ? Math.max(NHIP_DANH, t.doDai("chem")) : NHIP_DANH;
       }
-    } else if (kieu !== h.kieu) t.dien(kieu);
+    } else { h.choNhat = 0; if (kieu !== h.kieu) t.dien(kieu); }
     h.kieu = kieu;
     // mức hoạt ảnh: 0 gần = mỗi khung; 1 vừa = 1/3 khung; 2 xa / ngoài khung / bị ẩn = dừng
     h.dtCho = (h.dtCho || 0) + dt * heSo;
@@ -397,18 +407,26 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
       else if (dv.trangThai === "xay") datDongTac(h, "Interact"); // dựng nhà (TC_D02B2b)
       else if (dv.trangThai === "danh" && dv.nhatSo != null) { // TC_D12C4b: lính chibi trong trận: một nhát mỗi đòn lõi trận báo, giữa các nhát đứng thủ
         // bộ chibi (nhan_vat.glb) chỉ có 1H / 2H_Melee_Attack_Chop, Interact... (lỗi 02/12/2026: gọi tên không có -> lính đứng im): lấy tên đầu tiên có thật
+        h.choNhat = (h.choNhat || 0) + dt;
         const ten = (DANH_CHIBI[dv.vaiTro] || DANH_CHIBI.khac).find(t => h.dt[t]) || "Idle";
-        if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; if (h.dongTac === ten) h.dt[ten].reset().play(); else datDongTac(h, ten, true); }
+        if (h.nhatSo !== dv.nhatSo) { h.nhatSo = dv.nhatSo; h.choNhat = 0; if (h.dongTac === ten) h.dt[ten].reset().play(); else datDongTac(h, ten, true); }
+        else if (h.choNhat > 2.6) { dv.nhatSo = null; h.choNhat = 0; datDongTac(h, ten, false, NHIP_DANH); }
         else if (h.dongTac === ten && h.dt[ten] && !h.dt[ten].isRunning()) datDongTac(h, h.dt["2H_Melee_Idle"] ? "2H_Melee_Idle" : "Idle");
         else if (h.dongTac !== ten && !/Idle/.test(h.dongTac || "")) datDongTac(h, h.dt["2H_Melee_Idle"] ? "2H_Melee_Idle" : "Idle");
       }
-      else if (dv.trangThai === "danh") datDongTac(h, "1H_Melee_Attack_Slice_Diagonal", false, NHIP_DANH); // TC_D06C1: Thủ lĩnh bạn đang đánh quái
-      else datDongTac(h, "Idle");
+      else if (dv.trangThai === "danh") { // TC_D12D2: đánh quân dùng tên động tác có thật trong nhan_vat.glb (tránh kẹt Idle)
+        h.choNhat = 0;
+        const tenDanh = (DANH_CHIBI[dv.vaiTro] || DANH_CHIBI.khac).find(t => h.dt[t]) || "Interact";
+        if (dv.nhatTq != null && h.nhatTq !== dv.nhatTq) { h.nhatTq = dv.nhatTq; if (h.dongTac === tenDanh && h.dt[tenDanh]) h.dt[tenDanh].reset().play(); else datDongTac(h, tenDanh, false, NHIP_DANH); }
+        else datDongTac(h, tenDanh, false, NHIP_DANH);
+      }
+      else { h.choNhat = 0; datDongTac(h, "Idle"); }
       if (h.doMang) {
-        const mon = monCua(h);
-        // lúc làm chỉ còn bó củi trên lưng; đồ ôm / xách chỉ hiện khi không làm
+        const danh = dv.trangThai === "danh";
+        const mon = danh ? null : monCua(h);
+        // lúc làm chỉ còn bó củi trên lưng; đồ ôm / xách chỉ hiện khi không làm; khi đánh cất đồ để cầm gậy/rìu
         hienMon(h, lam ? (mon === "go" ? "go" : null) : mon);
-        hienVuKhi(h, lam ? lam.vuKhi : (mon && mon !== "go" ? null : h.vuKhiMacDinh));
+        hienVuKhi(h, danh ? (h.vuKhi.gay ? "gay" : (h.vuKhiMacDinh || "1H_Axe")) : lam ? lam.vuKhi : (mon && mon !== "go" ? null : h.vuKhiMacDinh));
       }
     }
     if (h.huongMuon != null) {
@@ -456,3 +474,4 @@ export function taoBoNhanVat(ctx, glbNv, moHinh, diaHinh, NV, opt = {}) {
 // 02/12/2026 - BƯỚC: TC_D12C4c (Thủ lĩnh tướng thật diễn "phep" khi dv.phepSo tăng (phép giúp quân))
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (dv.mauPhe: áo chibi lính / nông dân màu phe; lính người thật bd.tao(glb, mau, mauPhe))
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (doiMauPhe đổi màu sống áo lính người thật & chibi / nông dân)
+// 16/12/2026 17:23 - BƯỚC: TC_D12D2 (vá đứng im khi đánh: chọn clip có thật ở KayKit, cất đồ vác để cầm rìu/gậy, gỡ kẹt nhatSo & đồng bộ nhatTq)
