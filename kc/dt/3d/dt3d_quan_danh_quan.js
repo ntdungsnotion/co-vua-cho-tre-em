@@ -312,10 +312,12 @@ export function taoQuanDanhQuan(o) {
             Promise.resolve(mayChu.tqRut(ten, T.rec.id, [u.id])).then(kq => { if (kq && kq.ok) nhan(kq.tran); }).catch(() => null);
             continue;
           }
-          const cs = dv.laLinh ? csLinh(dv) : null, tam = (cs ? cs.tam : 1.2) + 0.4;
+          const cs = dv.laLinh ? csLinh(dv) : null, tam = (cs ? cs.tam : 1.2) + 0.9;
           const kc = kcToi(p, dv.x, dv.z); // TC_D12C4d2: công trình tính tới mép móng
-          if (kc <= tam) { if (dv.trangThai !== "danh") lang.dungDanh(dv, p.x, p.z); dv.huongMuon = Math.atan2(p.x - dv.x, p.z - dv.z); }
-          else if (dv.laLinh && (dv.henDiTq || 0) <= bay) { // chỉ LÍNH đi tới; nông dân / Thủ lĩnh bị đánh thì đứng chống trả
+          if (kc <= tam || (dv.duong.length === 0 && kc <= tam + 1.2 && (dv.henDiTq || 0) > bay)) {
+            if (dv.trangThai !== "danh") lang.dungDanh(dv, p.x, p.z);
+            dv.huongMuon = Math.atan2(p.x - dv.x, p.z - dv.z);
+          } else if (dv.laLinh && (dv.henDiTq || 0) <= bay && !(dv.duong.length === 0 && dv.trangThai === "danh" && kc <= tam + 0.5)) { // chỉ LÍNH đi tới; nông dân / Thủ lĩnh bị đánh thì đứng chống trả
             if (dv.trangThai === "danh") lang.thoiDanh(dv);
             // TC_D12C4d2: công trình: đứng cách TÂM nửa móng + tầm (không đi vào trong móng)
             const kcT = Math.hypot(dv.x - p.x, dv.z - p.z), nua = p.ct ? Math.max(p.ct.rong, p.ct.sau) / 2 : 0;
@@ -453,3 +455,4 @@ export function taoQuanDanhQuan(o) {
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (lính bạn hết máu -> boDvBan xoá ngay; công trình hết máu -> sụp + lãnh địa ngay; ket -> chốt xem trước hoiLai; xử lý bản ghi đã có rec.ket)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bỏ qua đồng đội mayChu.cungDoi, cho đánh Lều địch trong Thách đấu)
 // 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (banTen bỏ qua thu_linh / nong_dan tránh ném lỗi khi gọi chiSo)
+// 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (nới tầm cận chiến và giữ dungDanh khi đã sát đích tránh nhảy lại thao tác đi)

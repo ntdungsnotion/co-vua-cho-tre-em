@@ -611,6 +611,7 @@
         for (const id of ids) {
           const u = tt.donVi.find(d => d.id === id); if (!u || dang(u.id)) continue;
           const n = nguoi(u, ben, bay); if (!n || n.hp <= 0) continue;
+          if (TD && u.lenh) { const q = viTri(u); u.x = q.x; u.z = q.z; u.lenh = null; }
           t.tv = t.tv.filter(e => e.id !== u.id).concat([n]); so++;
         }
         return so;
@@ -655,7 +656,7 @@
             const keo = DQ.keoO == null ? 4 : DQ.keoO;
             them(t, tt.donVi.filter(w => w.id !== d.id && cungDoi(d.chu, w.chu) && (laLinhLoai(w.loai) || w.loai === "thu_linh")).filter(w => { const q = viTri(w); return Math.hypot(q.x - p.x, q.z - p.z) <= keo; })
               .map(w => w.id).sort((a, b) => a - b), "b", bay);
-            if (!bSong) for (const e of t.tv) if (e.ben === "b") { const u = tt.donVi.find(x => x.id === e.id); if (u && u.lenh) { const q = viTri(u); u.x = q.x; u.z = q.z; u.lenh = null; } }
+            if (!bSong || TD) for (const e of t.tv) if (TD || e.ben === "b") { const u = tt.donVi.find(x => x.id === e.id); if (u && u.lenh) { const q = viTri(u); u.x = q.x; u.z = q.z; u.lenh = null; } }
           }
           luu();
           return { ok: true, tran: json(t), gio: bay };
@@ -1960,3 +1961,4 @@
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (máy chủ giả: mauPheDs / chonMauPhe độc quyền theo vùng)
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (máy chủ giả tq: ghiChet giữa trận, chotTatCa, bỏ trễ 3s trong xem, layQuanh + rut + danh + danhCt chốt trận ngay)
 // 09/12/2026 08:32 - BƯỚC: TC_D12C5b3 (móc opt.thachDau: RAM, không mọc lại, tổ đội cùng đội, đánh Lều, sự kiện Vinh quang, datCanCu / loaiBen)
+// 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (tq.them chốt vị trí & xoá lệnh đi cũ của đơn vị khi vào trận Thách đấu)

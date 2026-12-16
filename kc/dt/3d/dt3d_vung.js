@@ -437,12 +437,15 @@ export async function vaoThungLung(the) {
     const bay = mayChu.gio();
     for (const b of ban.values()) {
       const l = b.d.lenh, dv = b.dv;
-      const p = l ? BD.viTriTuLenh(lang, l, bay, nhoDuong, b.d.chu) : { x: b.d.x, z: b.d.z, huong: dv.huongMuon, xong: true };
+      const dungDanh = mayChu.laThachDau && dv.danhQuai;
+      const p = dungDanh
+        ? { x: Number.isFinite(dv.x) ? dv.x : b.d.x, z: Number.isFinite(dv.z) ? dv.z : b.d.z, huong: dv.huongMuon, xong: true }
+        : (l ? BD.viTriTuLenh(lang, l, bay, nhoDuong, b.d.chu) : { x: b.d.x, z: b.d.z, huong: dv.huongMuon, xong: true });
       dv.x = p.x; dv.z = p.z; dv.huongMuon = p.huong; dv.chay = !!p.chay;
       dv.duong = p.xong ? [] : DANG_DI;
       const n = p.xong && l && l.viec != null ? lang.nguonTheoMa(l.viec) : null;
-      if (n && lang.dangSong(n)) { dv.trangThai = "lam"; dv.viec = n; dv.huongMuon = Math.atan2(n.x - dv.x, n.z - dv.z); }
-      else if (dv.danhQuai && p.xong) { dv.trangThai = "danh"; dv.viec = null; dv.huongMuon = Math.atan2(dv.danhQuai.x - dv.x, dv.danhQuai.z - dv.z); } // TC_D06C1: đang đánh quái (phần quái đặt danhQuai)
+      if (dv.danhQuai && (p.xong || mayChu.laThachDau)) { dv.duong = []; dv.trangThai = "danh"; dv.viec = null; dv.huongMuon = Math.atan2(dv.danhQuai.x - dv.x, dv.danhQuai.z - dv.z); } // TC_D06C1 + TC_D12C5b3: đang đánh quái / đánh nhau
+      else if (n && lang.dangSong(n)) { dv.trangThai = "lam"; dv.viec = n; dv.huongMuon = Math.atan2(n.x - dv.x, n.z - dv.z); }
       else { dv.trangThai = "dung"; dv.viec = null; }
       b.h.vo.visible = !dv.chet && suong.muc(Math.floor(dv.x), Math.floor(dv.z)) === BD.SANG; // TC_D12C4d1: hết máu trong trận quân đánh quân thì ẩn
     }
@@ -1389,3 +1392,4 @@ export async function vaoThungLung(the) {
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (boDvBan + dongBoBan bỏ qua đơn vị bạn đã 0 máu)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (chế độ mayChu.laThachDau: đồng bộ máu/sụp Lều, tắt nông dân miễn phí, bỏ reload tab, thêm huy())
 // 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (chiSoLinh kiểm tra laQuan(loai) tránh ném lỗi với Thủ lĩnh / nông dân)
+// 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (veBan ưu tiên trạng thái đánh & xoá dv.duong khi lính địch vào trận Thách đấu)
