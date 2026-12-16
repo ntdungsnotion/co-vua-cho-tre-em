@@ -291,6 +291,15 @@ export function taoQuanDanhQuan(o) {
           const a = viTri(e.tu), d = viTri(e.den);
           if (a && d && o.am && !ctx.nghiVe && ((a.cuaMinh || !a.laBan) || thayDv(a))) { if (e.trung) o.am.trung(0, false, 0.1); else o.am.ne && o.am.ne(0); }
           if (a && d) banTen(T, e, a, d); // TC_D12C4e: cung binh bắn mũi tên bay
+        } else if (e.kieu === "phep") {
+          if (T.ben && e.ben && e.ben !== T.ben) {
+            const doi = T.ben === "a" ? T.rec.benB : T.rec.benA;
+            const tenP = e.loai === "hoi_mau" ? "hồi máu"
+              : e.loai === "tang_thu" ? "tăng phòng thủ"
+                : e.loai === "sat_thuong" ? "giáng đòn phép"
+                  : "tăng sức đánh";
+            baoGoiY("✨ " + doi + " tung phép " + tenP + "!");
+          }
         } else if (e.kieu === "het") het(T, e.id, false);
         else if (e.kieu === "ket") { ketThuc(T); break; }
       }
@@ -456,3 +465,4 @@ export function taoQuanDanhQuan(o) {
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bỏ qua đồng đội mayChu.cungDoi, cho đánh Lều địch trong Thách đấu)
 // 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (banTen bỏ qua thu_linh / nong_dan tránh ném lỗi khi gọi chiSo)
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (nới tầm cận chiến và giữ dungDanh khi đã sát đích tránh nhảy lại thao tác đi)
+// 16/12/2026 15:01 - BƯỚC: TC_D12D2 (báo gợi ý khi đối phương / Computer tung phép hỗ trợ trong trận)
