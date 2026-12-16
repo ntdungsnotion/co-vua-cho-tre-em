@@ -404,6 +404,7 @@
     // Đánh xong (thắng / hòa / rút): làm tiếp việc cũ nếu nguồn còn, không thì đứng chờ việc (dấu "!")
     function thoiDanh(dv) {
       const n = dv.viecCu; dv.viecCu = null;
+      dv.nhatSo = null; // TC_D12D2: xoá bộ đếm nhát đánh quái cũ khi thôi đánh
       if (dv.trangThai !== "danh") return;
       if (n && (dangSong(n) || choRuong(n)) && giaoViec(dv, n)) return;
       nghi(dv);
@@ -476,11 +477,17 @@
     // tới chỗ gần nhất (chạm giữa rừng rậm -> tới bìa rừng), như Đế Chế; bản mẫu giữ như cũ.
     // Có sương mù: đi từng chặng qua ô đã biết, dv.dich nhớ chỗ bé chạm để đi tiếp.
     // tuDong: lệnh do chính lõi ra (tự khám phá), không tắt chế độ tự khám phá.
-    function lenhDi(dv, o, tuDong) {
+    function lenhDi(dv, o, tuDong, duongSan) {
       dv.viec = null; dv.xay = null; dv.hangXay = []; dv.ranh = false; dv.trangThai = "di"; dv.khongQua = false; dv.soChang = 0; // TC_D06C2i
       if (!tuDong) dv.tuKhamPha = false;
-      dv.dich = biet ? { x: o.x, y: o.y } : null;
+      dv.dich = biet && o ? { x: o.x, y: o.y } : null;
       const tu = { x: dv.x, z: dv.z };
+      if (Array.isArray(duongSan) && duongSan.length) {
+        const tuO = LUOI.oCuaDiem(dv.x, dv.z);
+        dv.duong = (LUOI.lamMuot(luoi, tuO, duongSan) || duongSan).map(c => ({ x: c.x + 0.5, z: c.y + 0.5 }));
+        baoLenhDi(dv, tu);
+        return true;
+      }
       if (diToi(dv, o, laVung, true)) { baoLenhDi(dv, tu); return true; }
       dv.trangThai = "dung"; dv.dich = null; return false;
     }
@@ -989,3 +996,4 @@
 // 07/11/2026 - BƯỚC: TC_D06C6 (mỗi lúc mang một loại: giao việc loại khác thì cất trước; lenhCat: chạm Lều / kho để cất)
 // 26/11/2026 - BƯỚC: TC_D06D6 (giao việc loại khác khi đang mang: vứt đồ, đi thẳng tới việc mới; sự kiện vut_do)
 // 09/12/2026 08:32 - BƯỚC: TC_D12C5b3 (hỗ trợ opt.khongMocLai / bd.khongMocLai cho bản đồ Thách đấu không mọc lại)
+// 16/12/2026 17:23 - BƯỚC: TC_D12D2 (thoiDanh xoá nhatSo cũ; lenhDi nhận duongSan cho đường vòng gỡ kẹt)

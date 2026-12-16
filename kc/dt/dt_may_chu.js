@@ -607,6 +607,63 @@
       function chotTatCa(bay) {
         if (DQN) for (const t of ds()) if (!t.ket) chot(t, bay);
       }
+      function coDuongTd(px, pz, tx, tz, tamDanh, chu) {
+        if (!TD || !BD || typeof BD.timDuongDanh !== "function") return true;
+        return !!BD.timDuongDanh(lang, { x: px, z: pz }, { x: tx, z: tz }, tamDanh || 2.1, {
+          chu, choPhep: (ox, oy) => !lanhDia.chuO(ox, oy, chu), buocToiDa: 1200
+        });
+      }
+      function apSatTranTd(t, bay) {
+        if (!TD) return;
+        const tvSong = (t.tv || []).filter(e => e.roi == null && e.hp > 0);
+        const nguonViTri = new Map();
+        for (const e of tvSong) {
+          if (e.ct) {
+            const c = tt.congTrinh.find(k => k.id === -e.id);
+            if (c) nguonViTri.set(e.id, { ct: c, x: c.x + c.rong / 2, z: c.y + c.sau / 2 });
+          } else {
+            const u = tt.donVi.find(k => k.id === e.id);
+            if (u) nguonViTri.set(e.id, Object.assign({ u }, viTri(u)));
+          }
+        }
+        for (const e of tvSong) {
+          if (e.ct) continue;
+          const cur = nguonViTri.get(e.id);
+          if (!cur || !cur.u) continue;
+          const u = cur.u;
+          let muc = null, minKc = Infinity;
+          for (const o of tvSong) {
+            if (o.ben === e.ben) continue;
+            const op = nguonViTri.get(o.id);
+            if (!op) continue;
+            const d = op.ct
+              ? Math.hypot(Math.max(op.ct.x - cur.x, 0, cur.x - (op.ct.x + op.ct.rong)), Math.max(op.ct.y - cur.z, 0, cur.z - (op.ct.y + op.ct.sau)))
+              : Math.hypot(op.x - cur.x, op.z - cur.z);
+            if (d < minKc) { minKc = d; muc = op; }
+          }
+          const nguongDung = e.xa ? 4.2 : 1.9;
+          if (!muc || minKc <= nguongDung) {
+            if (u.lenh) { u.x = cur.x; u.z = cur.z; u.lenh = null; }
+            continue;
+          }
+          const tamTim = e.xa ? 3.8 : 1.75;
+          const kq = BD && typeof BD.timDuongDanh === "function"
+            ? BD.timDuongDanh(lang, { x: cur.x, z: cur.z }, muc.ct ? { ct: muc.ct } : { x: muc.x, z: muc.z }, tamTim, {
+              chu: u.chu, choPhep: (ox, oy) => !lanhDia.chuO(ox, oy, u.chu), buocToiDa: 1200
+            })
+            : null;
+          if (kq && !kq.taiCho && kq.dich) {
+            const beU = tt.be[u.chu] || {};
+            const toc = u.loai === "thu_linh" ? TOC.di : laLinhLoai(u.loai) && QUAN
+              ? QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: beU.chungLoai, cap: 1, thoiKy: beU.thoiKy }).tocDo
+              : TOC.di;
+            u.x = cur.x; u.z = cur.z;
+            u.lenh = { tu: [cur.x, cur.z], den: [kq.dich.x, kq.dich.y], batDau: bay, vaiTro: u.loai, toc, kieu: "di", bia: null, viec: null, khamPha: false, xay: null, hang: [] };
+          } else {
+            u.x = cur.x; u.z = cur.z; u.lenh = null;
+          }
+        }
+      }
       function them(t, ids, ben, bay) {
         let so = 0;
         for (const id of ids) {
@@ -655,10 +712,16 @@
             ds().push(t);
             them(t, mine, "a", bay);
             const keo = DQ.keoO == null ? 4 : DQ.keoO;
-            them(t, tt.donVi.filter(w => w.id !== d.id && cungDoi(d.chu, w.chu) && (laLinhLoai(w.loai) || w.loai === "thu_linh")).filter(w => { const q = viTri(w); return Math.hypot(q.x - p.x, q.z - p.z) <= keo; })
-              .map(w => w.id).sort((a, b) => a - b), "b", bay);
+            them(t, tt.donVi.filter(w => w.id !== d.id && cungDoi(d.chu, w.chu) && (laLinhLoai(w.loai) || w.loai === "thu_linh")).filter(w => {
+              const q = viTri(w);
+              if (Math.hypot(q.x - p.x, q.z - p.z) > keo) return false;
+              if (!TD) return true;
+              const nw = nguoi(w, "b", bay);
+              return !!(nw && (nw.xa || coDuongTd(q.x, q.z, p.x, p.z, 2.2, w.chu)));
+            }).map(w => w.id).sort((a, b) => a - b), "b", bay);
             if (!bSong || TD) for (const e of t.tv) if (TD || e.ben === "b") { const u = tt.donVi.find(x => x.id === e.id); if (u && u.lenh) { const q = viTri(u); u.x = q.x; u.z = q.z; u.lenh = null; } }
           }
+          apSatTranTd(t, bay);
           luu();
           return { ok: true, tran: json(t), gio: bay };
         },
@@ -672,7 +735,9 @@
           const xa = (DQ.cachO == null ? 2 : DQ.cachO) + (DQ.keoO == null ? 4 : DQ.keoO);
           const mine = (dsId || []).map(i => cuaBe(ten).find(u => u.id === i)).filter(u => u && (laLinhLoai(u.loai) || u.loai === "thu_linh"))
             .filter(u => { const q = viTri(u); return Math.hypot(q.x - t.x, q.z - t.z) <= tamNhin(u, be) + xa; }).map(u => u.id);
-          const so = them(t, mine, ben, bay); luu();
+          const so = them(t, mine, ben, bay);
+          if (so > 0) apSatTranTd(t, bay);
+          luu();
           return { ok: true, so, tran: json(t), gio: bay };
         },
         rut(ten, id, dsId) {
@@ -748,15 +813,21 @@
             ds().push(t);
             them(t, mine, "a", bay);
             const keo = DQ.keoO == null ? 4 : DQ.keoO;
-            them(t, tt.donVi.filter(w => cungDoi(c.chu, w.chu) && (laLinhLoai(w.loai) || w.loai === "thu_linh")).filter(w => { const q = viTri(w); return Math.hypot(q.x - cx, q.z - cz) <= keo; })
-              .map(w => w.id).sort((a, b) => a - b), "b", bay);
+            them(t, tt.donVi.filter(w => cungDoi(c.chu, w.chu) && (laLinhLoai(w.loai) || w.loai === "thu_linh")).filter(w => {
+              const q = viTri(w);
+              if (Math.hypot(q.x - cx, q.z - cz) > keo) return false;
+              if (!TD) return true;
+              const nw = nguoi(w, "b", bay);
+              return !!(nw && (nw.xa || !BD || typeof BD.timDuongDanh !== "function" || BD.timDuongDanh(lang, { x: q.x, z: q.z }, { ct: c }, 2.2, { chu: w.chu, choPhep: (ox, oy) => !lanhDia.chuO(ox, oy, w.chu), buocToiDa: 1200 })));
+            }).map(w => w.id).sort((a, b) => a - b), "b", bay);
             if (Number(DC.keoTru == null ? 1 : DC.keoTru) !== 0) for (const w of tt.congTrinh.filter(x => cungDoi(c.chu, x.chu) && x.id !== c.id && conSongCt(x) && TT.laTru(CH, x.loai)).sort((a, b) => a.id - b.id)) {
               const st = TT.soTru(CH, w.loai, w.cap);
               if (Math.hypot(w.x + w.rong / 2 - cx, w.y + w.sau / 2 - cz) > (st.tam || 0) || dangCt(w.id) || (tt.truTran || []).some(k => k.truId === w.id && !k.ket)) continue;
               const tw = ctTv(w, "b", bay); if (tw && tw.hp > 0) t.tv = t.tv.concat([tw]);
             }
-            if (!bSong) for (const e of t.tv) if (e.ben === "b" && e.id > 0) { const u = tt.donVi.find(x => x.id === e.id); if (u && u.lenh) { const q = viTri(u); u.x = q.x; u.z = q.z; u.lenh = null; } }
+            if (!bSong || TD) for (const e of t.tv) if (e.ben === "b" && e.id > 0) { const u = tt.donVi.find(x => x.id === e.id); if (u && u.lenh) { const q = viTri(u); u.x = q.x; u.z = q.z; u.lenh = null; } }
           }
+          apSatTranTd(t, bay);
           luu();
           return { ok: true, tran: json(t), gio: bay };
         },
@@ -1967,4 +2038,4 @@
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (máy chủ giả tq: ghiChet giữa trận, chotTatCa, bỏ trễ 3s trong xem, layQuanh + rut + danh + danhCt chốt trận ngay)
 // 09/12/2026 08:32 - BƯỚC: TC_D12C5b3 (móc opt.thachDau: RAM, không mọc lại, tổ đội cùng đội, đánh Lều, sự kiện Vinh quang, datCanCu / loaiBen)
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (tq.them chốt vị trí & xoá lệnh đi cũ của đơn vị khi vào trận Thách đấu)
-// 16/12/2026 16:13 - BƯỚC: TC_D12D2 (mở suongCua, sucChua, toiLuc, laQuan trong _thachDau và cache nhoDuong cho viTriTuLenh)
+// 16/12/2026 17:23 - BƯỚC: TC_D12D2 (mở suongCua/sucChua/toiLuc/laQuan, cache nhoDuong, apSatTranTd & lọc keoO theo đường đi ở Thách đấu)
