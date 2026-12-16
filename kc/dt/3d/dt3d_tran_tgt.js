@@ -1011,11 +1011,17 @@ async function moSanTran(phongTrucTuyen) {
     }
   ];
 
+  const chTd3d = Object.assign({}, cauHinh, {
+    banDo: Object.assign({}, cauHinh.banDo || {}, { chuKyGui: 1.2 }),
+    quan: Object.assign({}, cauHinh.quan || {}, {
+      danhQuan: Object.assign({}, (cauHinh.quan && cauHinh.quan.danhQuan) || {}, { xemGiay: 0.8 })
+    })
+  });
   try {
     theGioi = await khoiDongTheGioi3D({
       cheDo: "thach_dau",
       banDo,
-      cauHinh,
+      cauHinh: chTd3d,
       cauHinhTranDau: chTranDau,
       mayChu: mcTd,
       be: Object.assign({}, be, {
@@ -1254,3 +1260,4 @@ async function moSanTran(phongTrucTuyen) {
   };
 }
 // 10/12/2026 21:12 - BƯỚC: TC_D12C5b3 (Thách đấu chạy trực tiếp trên engine Thung Lũng thật khoiDongTheGioi3D + dt_may_chu_td)
+// 16/12/2026 15:01 - BƯỚC: TC_D12D2 (tăng nhịp đồng bộ chuKyGui 1.2s và xemGiay 0.8s cho bản sao cauHinh Thách đấu)

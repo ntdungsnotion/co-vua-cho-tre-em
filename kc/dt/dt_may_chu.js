@@ -150,7 +150,8 @@
     // TC_D06C7a: lãnh địa của MỌI bé (cả chỗ bé chưa khám phá) để quái trên máy bé tránh đúng như máy chủ: [{ chu, mat (base64) }]
     const lanhDiaRa = () => lanhDia.dsChu().map(chu => { const m = lanhDia.cua(chu); return m ? { chu, mat: BD.maHoaLanhDia(m) } : null; }).filter(Boolean);
 
-    const viTri = dv => dv.lenh ? BD.viTriTuLenh(lang, dv.lenh, gio(), null, dv.chu) : { x: dv.x, z: dv.z };
+    const nhoDuong = new WeakMap();
+    const viTri = dv => dv.lenh ? BD.viTriTuLenh(lang, dv.lenh, gio(), nhoDuong, dv.chu) : { x: dv.x, z: dv.z };
     const khoCua = be => { const k = {}; for (const t in CH.lang.taiNguyen) k[t] = (be.kho && be.kho[t]) || 0; return k; };
     const hangCua = be => (be && be.hangSinh && be.hangSinh.so ? { so: be.hangSinh.so, batDau: be.hangSinh.batDau } : null); // TC_D03B1
     const cuaBe = ten => tt.donVi.filter(d => d.chu === ten);
@@ -1755,6 +1756,10 @@
         boTranCu,
         songLai,
         choQuanh,
+        suongCua,
+        sucChua,
+        toiLuc,
+        laQuan,
         datCanCu(dsCanCu) {
           const bay = gio();
           for (const c of tt.congTrinh) if (c.xongLuc && !c.hongLuc && BD.LA_RAO[c.loai]) lanhDia.dat(c.chu, c.x, c.y, c.rong, c.sau, false);
@@ -1962,3 +1967,4 @@
 // 05/12/2026 13:49 - BƯỚC: TC_D12C4f (máy chủ giả tq: ghiChet giữa trận, chotTatCa, bỏ trễ 3s trong xem, layQuanh + rut + danh + danhCt chốt trận ngay)
 // 09/12/2026 08:32 - BƯỚC: TC_D12C5b3 (móc opt.thachDau: RAM, không mọc lại, tổ đội cùng đội, đánh Lều, sự kiện Vinh quang, datCanCu / loaiBen)
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (tq.them chốt vị trí & xoá lệnh đi cũ của đơn vị khi vào trận Thách đấu)
+// 16/12/2026 16:13 - BƯỚC: TC_D12D2 (mở suongCua, sucChua, toiLuc, laQuan trong _thachDau và cache nhoDuong cho viTriTuLenh)

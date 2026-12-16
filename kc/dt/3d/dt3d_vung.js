@@ -443,9 +443,13 @@ export async function vaoThungLung(the) {
         : (l ? BD.viTriTuLenh(lang, l, bay, nhoDuong, b.d.chu) : { x: b.d.x, z: b.d.z, huong: dv.huongMuon, xong: true });
       dv.x = p.x; dv.z = p.z; dv.huongMuon = p.huong; dv.chay = !!p.chay;
       dv.duong = p.xong ? [] : DANG_DI;
-      const n = p.xong && l && l.viec != null ? lang.nguonTheoMa(l.viec) : null;
+      const n = p.xong && l && l.viec != null && l.viec >= 0 ? lang.nguonTheoMa(l.viec) : null;
+      const ctXay = p.xong && l && l.xay != null ? lang.congTrinh.find(c => c.id === l.xay) : null;
+      const ctRuong = p.xong && l && l.viec != null && l.viec < 0 ? lang.congTrinh.find(c => c.id === -l.viec) : null;
       if (dv.danhQuai && (p.xong || mayChu.laThachDau)) { dv.duong = []; dv.trangThai = "danh"; dv.viec = null; dv.huongMuon = Math.atan2(dv.danhQuai.x - dv.x, dv.danhQuai.z - dv.z); } // TC_D06C1 + TC_D12C5b3: đang đánh quái / đánh nhau
+      else if (ctXay && !ctXay.hong && (!ctXay.xong || ctXay.sua)) { dv.trangThai = "xay"; dv.viec = null; dv.huongMuon = Math.atan2((ctXay.x + (ctXay.rong || 2) / 2) - dv.x, (ctXay.y + (ctXay.sau || 2) / 2) - dv.z); } // TC_D12D2: nông dân bạn/máy đang dựng hoặc sửa móng
       else if (n && lang.dangSong(n)) { dv.trangThai = "lam"; dv.viec = n; dv.huongMuon = Math.atan2(n.x - dv.x, n.z - dv.z); }
+      else if (ctRuong && !ctRuong.hong && ctRuong.xong && ctRuong.gatLuc == null) { dv.trangThai = "lam"; dv.viec = { loai: "ruong", trangThai: ctRuong.giaiDoan || "chin", x: ctRuong.x + (ctRuong.rong || 3) / 2, z: ctRuong.y + (ctRuong.sau || 3) / 2 }; dv.huongMuon = Math.atan2(dv.viec.x - dv.x, dv.viec.z - dv.z); } // TC_D12D2: gặt ruộng ngoại
       else { dv.trangThai = "dung"; dv.viec = null; }
       b.h.vo.visible = !dv.chet && suong.muc(Math.floor(dv.x), Math.floor(dv.z)) === BD.SANG; // TC_D12C4d1: hết máu trong trận quân đánh quân thì ẩn
     }
@@ -1393,3 +1397,4 @@ export async function vaoThungLung(the) {
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (chế độ mayChu.laThachDau: đồng bộ máu/sụp Lều, tắt nông dân miễn phí, bỏ reload tab, thêm huy())
 // 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (chiSoLinh kiểm tra laQuan(loai) tránh ném lỗi với Thủ lĩnh / nông dân)
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (veBan ưu tiên trạng thái đánh & xoá dv.duong khi lính địch vào trận Thách đấu)
+// 16/12/2026 15:01 - BƯỚC: TC_D12D2 (veBan hiện động tác xây móng và gặt ruộng của bạn / Computer)
