@@ -563,6 +563,14 @@
           nhip: tru ? Math.floor((DC.truNhipGiay == null ? 2 : DC.truNhipGiay) * 1000 + 0.5) : 0, xa: 1, vao: bay, roi: null, tl: tru ? s.tiLe : null };
       }
       const dangCt = id => ds().find(t => !t.ket && t.tv.some(e => e.id === -id && e.roi == null)) || null;
+      const veLeuTl = u => {
+        const beU = tt.be[u.chu] || {};
+        const leu = leuXongCua(u.chu);
+        const cg = (vung.cong || []).find(k => k.so === beU.cong) || (vung.cong || [])[0] || {};
+        u.x = leu ? leu.x + 1 : (cg.x != null ? cg.x : u.x);
+        u.z = leu ? leu.y + 3 : (cg.z != null ? cg.z : u.z);
+        u.lenh = null;
+      };
       function ghiMau(t, hp, bay, chi) {
         for (const e of t.tv) {
           if (chi && !chi.includes(e.id)) continue;
@@ -575,7 +583,7 @@
           }
           const u = tt.donVi.find(d => d.id === e.id); if (!u) continue;
           if (m > 0) { if (u.mau == null || m < u.mau) u.mau = m; continue; }
-          if (u.loai === "thu_linh") { u.mau = null; tt.be[u.chu].nghiDen = Math.max(tt.be[u.chu].nghiDen || 0, bay + CH.tru.nghiGiay * 1000); continue; }
+          if (u.loai === "thu_linh") { u.mau = null; tt.be[u.chu].nghiDen = Math.max(tt.be[u.chu].nghiDen || 0, bay + CH.tru.nghiGiay * 1000); veLeuTl(u); continue; }
           for (const q of tt.quai || []) if (q.khoa && q.khoa.ten === u.chu && q.khoa.dv === u.id) q.khoa = null;
           tt.donVi = tt.donVi.filter(d => d !== u);
           tdSuKien({ kieu: "bi_diet", loai: u.loai, benMat: u.chu, benGayRa: gayRa });
@@ -590,7 +598,7 @@
             c.mau = 0; sup(c, bay); tdSuKien({ kieu: "bi_pha", loai: c.loai, benMat: c.chu, benGayRa: gayRa }); continue;
           }
           const u = tt.donVi.find(d => d.id === e.id); if (!u) continue;
-          if (u.loai === "thu_linh") { u.mau = null; tt.be[u.chu].nghiDen = Math.max(tt.be[u.chu].nghiDen || 0, bay + CH.tru.nghiGiay * 1000); continue; }
+          if (u.loai === "thu_linh") { u.mau = null; tt.be[u.chu].nghiDen = Math.max(tt.be[u.chu].nghiDen || 0, bay + CH.tru.nghiGiay * 1000); veLeuTl(u); continue; }
           for (const q of tt.quai || []) if (q.khoa && q.khoa.ten === u.chu && q.khoa.dv === u.id) q.khoa = null;
           tt.donVi = tt.donVi.filter(d => d !== u);
           tdSuKien({ kieu: "bi_diet", loai: u.loai, benMat: u.chu, benGayRa: gayRa });
@@ -674,8 +682,15 @@
         }
         return so;
       }
-      const tamNhin = (u, be) => (laLinhLoai(u.loai) && QUAN ? QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: (be || {}).chungLoai, cap: 1, thoiKy: (be || {}).thoiKy }).tamNhin
-        : ((CH.quan.loai[u.loai] || {}).tamNhin || CH.banDo.tamNhin.thu_linh || 6));
+      const tamNhin = (u, be) => {
+        const cl = (be || {}).chungLoai || "nhan";
+        if (u.loai === "thu_linh") {
+          if (BD && typeof BD.tamNhinDv === "function") return BD.tamNhinDv(CH, "thu_linh", cl);
+          return ((CH.banDo && CH.banDo.tamNhin && CH.banDo.tamNhin.thu_linh) || 6) + (cl === "tien" ? 1 : 0);
+        }
+        if (laLinhLoai(u.loai) && QUAN) return QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: cl, cap: 1, thoiKy: (be || {}).thoiKy }).tamNhin;
+        return (CH.quan.loai[u.loai] || {}).tamNhin || (CH.banDo && CH.banDo.tamNhin && CH.banDo.tamNhin.thu_linh) || 6;
+      };
       return {
         chotTatCa,
         danh(ten, dsId, dich) {
@@ -691,11 +706,17 @@
           const mine = [];
           for (const id of dsId) {
             const u = cuaBe(ten).find(x => x.id === id);
-            if (!u || !laLinhLoai(u.loai) || dang(u.id) || !QUAN) continue;
-            const cs = QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: be.chungLoai, cap: 1, thoiKy: be.thoiKy });
-            if (!(cs.nhipDanh > 0)) continue;
+            const laTl = u && u.loai === "thu_linh";
+            if (!u || !(laLinhLoai(u.loai) || laTl) || dang(u.id)) continue;
+            if (laTl) {
+              if ((be.nghiDen || 0) > bay) continue;
+            } else {
+              if (!QUAN) continue;
+              const cs = QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: be.chungLoai, cap: 1, thoiKy: be.thoiKy });
+              if (!(cs.nhipDanh > 0)) continue;
+            }
             const pu = viTri(u);
-            if (Math.hypot(pu.x - p.x, pu.z - p.z) > (cs.tamNhin || 4) + (DQ.cachO == null ? 2 : DQ.cachO)) continue;
+            if (Math.hypot(pu.x - p.x, pu.z - p.z) > tamNhin(u, be) + (DQ.cachO == null ? 2 : DQ.cachO)) continue;
             mine.push(u.id);
           }
           if (!mine.length) return loi("xa_qua", "Lính chưa tới gần.");
@@ -771,6 +792,8 @@
           const e = { t: bay, ben, kieu: hu.kieu, ml: maLuot,
             heSo: hu.kieu === "tang_cong" ? Math.min(Math.max(so(hu.heSo, 1), 1), so(M.heSoCong, 2)) : hu.kieu === "tang_thu" ? Math.min(Math.max(so(hu.heSo, 1), so(M.heSoThu, 0.3)), 1) : 1,
             giay: Math.min(Math.max(so(hu.giay, 0), 0), so(M.giay, 20)), tiLe: Math.min(Math.max(so(hu.tiLe, 0), 0), so(M.tiLe, 0.5)) };
+          if (hu.nguoi === "thu_linh" || hu.nguoi === "hu_anh") e.nguoi = hu.nguoi;
+          if (typeof hu.heSoNguoi === "number" && isFinite(hu.heSoNguoi)) e.heSoNguoi = hu.heSoNguoi;
           t.sk = t.sk.concat([e]); luu();
           return { ok: true, phep: e, tran: json(t), gio: bay };
         },
@@ -790,11 +813,17 @@
           const DC = QC.danhCt || {}, mine = [];
           for (const id of dsId) {
             const u = cuaBe(ten).find(x => x.id === id);
-            if (!u || !laLinhLoai(u.loai) || dang(u.id) || !QUAN) continue;
-            const cs = QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: be.chungLoai, cap: 1, thoiKy: be.thoiKy });
-            if (!(cs.nhipDanh > 0)) continue;
+            const laTl = u && u.loai === "thu_linh";
+            if (!u || !((laLinhLoai(u.loai)) || (TD && laTl)) || dang(u.id)) continue;
+            if (laTl) {
+              if ((be.nghiDen || 0) > bay) continue;
+            } else {
+              if (!QUAN) continue;
+              const cs = QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: be.chungLoai, cap: 1, thoiKy: be.thoiKy });
+              if (!(cs.nhipDanh > 0)) continue;
+            }
             const pu = viTri(u);
-            if (TT.kcMep(c, pu.x, pu.z) > (cs.tamNhin || 4) + (DC.cachO == null ? 2 : DC.cachO)) continue;
+            if (TT.kcMep(c, pu.x, pu.z) > tamNhin(u, be) + (DC.cachO == null ? 2 : DC.cachO)) continue;
             mine.push(u.id);
           }
           if (!mine.length) return loi("xa_qua", "Lính chưa tới gần.");
@@ -863,7 +892,7 @@
             const c = tt.congTrinh.find(x => x.id === t.ct), DC = QC.danhCt || {}, be = tt.be[ten] || {};
             const tl = tlCua(ten), p = tl && viTri(tl), R = ((QC.hoTro || {}).banKinhHienDien || 8);
             const coMat = !!(p && Math.hypot(p.x - t.x, p.z - t.z) <= R && (be.nghiDen || 0) <= bay);
-            const st = c && TT ? Math.max(1, Math.floor(TT.beDanhCt(CH, TT.soCt(CH, c), be.chungLoai || "nhan", false) * (coMat ? (DC.phepThuLinh == null ? 1 : DC.phepThuLinh) : (DC.phepHuAnh == null ? 0.75 : DC.phepHuAnh)) + 0.5)) : 1;
+            const st = c && TT ? Math.max(1, Math.floor(TT.beDanhCt(CH, TT.soCt(CH, c), be.chungLoai || "nhan", false) * (coMat ? (DC.phepThuLinh == null ? 1 : DC.phepThuLinh) : (DC.phepHuAnh == null ? 0.8 : DC.phepHuAnh)) + 0.5)) : 1;
             e = { t: bay, ben: "a", kieu: "dap_ct", st, coMat, ct: t.cauSo };
             t.sk = t.sk.concat([e]);
           }
@@ -2039,3 +2068,4 @@
 // 09/12/2026 08:32 - BƯỚC: TC_D12C5b3 (móc opt.thachDau: RAM, không mọc lại, tổ đội cùng đội, đánh Lều, sự kiện Vinh quang, datCanCu / loaiBen)
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (tq.them chốt vị trí & xoá lệnh đi cũ của đơn vị khi vào trận Thách đấu)
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (mở suongCua/sucChua/toiLuc/laQuan, cache nhoDuong, apSatTranTd & lọc keoO theo đường đi ở Thách đấu)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (tq.danh / TD tq.danhCt nhận Thủ lĩnh, Thủ lĩnh thua về Lều nghỉ, phepHuAnh mặc định 0.8)

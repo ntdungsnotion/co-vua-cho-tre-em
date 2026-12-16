@@ -287,7 +287,7 @@ function qqVeNang() {
   h += qqTheO("🪄 Phép giúp quân (Thung Lũng)", "Lính đang đánh quái có nút ❓; đúng thì Thủ lĩnh (đứng gần) hoặc hư ảnh tung một phép trong bộ kỹ năng gán của tướng.",
     [[["quan", "hoTro", "hanGiay"], "Giây trả lời một câu"], [["quan", "hoTro", "hoiChieuGiay"], "Chờ sau mỗi câu (giây)"],
       [["quan", "hoTro", "banKinhHienDien"], "Thủ lĩnh tự tung khi cách ≤ (ô)"], [["quan", "hoTro", "xacSuatChinh"], "Phép chính ra (0-1)"],
-      [["quan", "hoTro", "huAnhGiay"], "Hư ảnh hiện (giây)"]]);
+      [["quan", "hoTro", "huAnhGiay"], "Hư ảnh hiện (giây)"], [["quan", "hoTro", "heSoHuAnh"], "Hệ số phép Hư ảnh (0-1)"]]);
   // TC_D12C4d1: quân đánh quân (lõi dt/dt_quan_danh_quan.js = SQL kc_dt_tq_tinh; máy chủ đọc cùng số)
   h += qqTheO("🤺 Quân đánh quân (Thung Lũng)", "Lính đánh lính / người của bé khác ngoài vòng bảo hộ. Bé vắng mặt (Thung Lũng › lang.vangMat.sauGiay) thì quân đánh với số 'Bé vắng'. Chọn số vắng bằng mô phỏng repo_rieng kiem_thu/quan_danh_quan_node.js --quet (ngang đội có bé đúng ~70 %).",
     [[["quan", "danhQuan", "xacSuatTrung"], "Bé đang chơi: trúng mỗi đòn (0-1)"], [["quan", "danhQuan", "vangMat", "xacSuatTrung"], "Bé vắng: trúng mỗi đòn (0-1)"],
@@ -532,5 +532,6 @@ function qqLuu() {
 // 02/12/2026 - BƯỚC: TC_D12C4c (3 ô hệ số lính yếu + thẻ 🪄 Phép giúp quân)
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (thẻ 🤺 Quân đánh quân (quan.danhQuan))
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (thẻ 🧱 Lính đánh công trình (quan.danhCt))
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (thêm ô quan.hoTro.heSoHuAnh)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thẻ 🎨 Màu phe (phe.bangMau, phe.doMai, phe.rieng))
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (thêm/bớt ô màu trong bảng màu phe)

@@ -59,8 +59,25 @@
     return Math.hypot(tl.x - tam.x, tl.z - tam.z) <= BK ? "thu_linh" : "hu_anh";
   }
 
-  const API = { KIEU, hieuUng, boPhep, chon, nguoiTung };
+  function apHeSoNguoi(hu, nguoi, ch) {
+    if (!hu || nguoi !== "hu_anh") return hu;
+    const hs = Math.max(0.1, Math.min(1, so((ch || {}).heSoHuAnh, 0.8)));
+    const ra = Object.assign({}, hu, { heSoNguoi: hs });
+    if (hu.kieu === "tang_cong" && typeof hu.heSo === "number") {
+      ra.heSo = Math.round((1 + (hu.heSo - 1) * hs) * 1000) / 1000;
+    } else if (hu.kieu === "tang_thu" && typeof hu.heSo === "number") {
+      ra.heSo = Math.round((1 - (1 - hu.heSo) * hs) * 1000) / 1000;
+    } else if (hu.kieu === "hoi_mau" && typeof hu.tiLe === "number") {
+      ra.tiLe = Math.round(hu.tiLe * hs * 1000) / 1000;
+    } else if (hu.kieu === "sat_thuong" && typeof hu.tiLe === "number") {
+      ra.tiLe = Math.round(hu.tiLe * hs * 1000) / 1000;
+    }
+    return ra;
+  }
+
+  const API = { KIEU, hieuUng, boPhep, chon, nguoiTung, apHeSoNguoi };
   goc.KC_DT_PHEP = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
 // 02/12/2026 - BƯỚC: TC_D12C4c (tạo file)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (apHeSoNguoi: Hư ảnh 80% vs Thủ lĩnh 100%)

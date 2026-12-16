@@ -54,14 +54,35 @@
     return v < min ? min : (v > max ? max : v);
   }
 
-  function chonCoBanDo(soBen, cauHinhTranDau) {
+  const CO_BAN_DO_MAC_DINH = { nho: 128, trung_binh: 160, lon: 192 };
+
+  function chuanCoBanDo(v, cauHinhTranDau) {
+    const bd = (cauHinhTranDau && cauHinhTranDau.tran && cauHinhTranDau.tran.banDo) || {};
+    const def = bd.coMacDinh === "trung_binh" || bd.coMacDinh === "lon" ? bd.coMacDinh : "nho";
+    const s = String(v || "").trim().toLowerCase();
+    if (s === "nho" || s === "trung_binh" || s === "lon") return s;
+    return def;
+  }
+
+  function chonCoBanDo(soBen, cauHinhTranDau, coBanDo) {
+    const bd = (cauHinhTranDau && cauHinhTranDau.tran && cauHinhTranDau.tran.banDo) || {};
+    const cheDo = chuanCoBanDo(coBanDo, cauHinhTranDau);
+    const cd = bd.coCheDo || {};
+    if (Number.isFinite(Number(coBanDo)) && Number(coBanDo) >= 56) {
+      return kep(Math.round(Number(coBanDo)), 56, 256);
+    }
+    const gCheDo = Number(cd[cheDo]);
+    if (Number.isFinite(gCheDo) && gCheDo >= 56) {
+      return kep(Math.round(gCheDo), 56, 256);
+    }
+    if (CO_BAN_DO_MAC_DINH[cheDo]) return CO_BAN_DO_MAC_DINH[cheDo];
     const n = Math.max(2, Math.min(8, Math.floor(Number(soBen)) || 2));
-    const cb = (cauHinhTranDau && cauHinhTranDau.tran && cauHinhTranDau.tran.banDo && cauHinhTranDau.tran.banDo.coTheoBen) || {};
+    const cb = bd.coTheoBen || {};
     const muc = n <= 2 ? "2" : n <= 4 ? "4" : n <= 6 ? "6" : "8";
-    const md = n <= 2 ? 64 : n <= 4 ? 80 : n <= 6 ? 96 : 112;
+    const md = n <= 2 ? 128 : n <= 4 ? 128 : n <= 6 ? 160 : 192;
     const g = Number(cb[muc]);
     const c = Number.isFinite(g) && g > 0 ? Math.round(g) : md;
-    return kep(c, 56, 112);
+    return kep(c, 56, 256);
   }
 
   function sinhBanDoThachDau(ts) {
@@ -69,7 +90,8 @@
     const hatSo = (Math.floor(Number(o.hatGiong)) || 123456) >>> 0;
     const rng = taoRng(hatSo);
     const soBen = Math.max(2, Math.min(8, Math.floor(Number(o.soBen)) || 2));
-    const rong = chonCoBanDo(soBen, o.cauHinhTranDau);
+    const cheDo = chuanCoBanDo(o.coBanDo, o.cauHinhTranDau);
+    const rong = chonCoBanDo(soBen, o.cauHinhTranDau, o.coBanDo);
     const cao = rong;
 
     // Lưới ký tự kích thước rong x cao
@@ -133,9 +155,11 @@
       }
     }
 
-    // Đặt 2–3 cầu gỗ ngang dòng suối ở các khoảng cách hợp lý
+    // Đặt 3–4 cầu gỗ ngang dòng suối ở các khoảng cách hợp lý
     const buocCau = Math.max(12, Math.floor(rong * 0.22));
-    const dsViTriCau = [-buocCau, 0, buocCau];
+    const dsViTriCau = rong >= 150
+      ? [-Math.round(buocCau * 1.6), -Math.round(buocCau * 0.6), Math.round(buocCau * 0.6), Math.round(buocCau * 1.6)]
+      : [-buocCau, 0, buocCau];
     for (let k = 0; k < dsViTriCau.length; k++) {
       const tDoc = dsViTriCau[k] + (rng() - 0.5) * 3;
       const uon = Math.sin(tDoc * 0.13 + pha) * bienDo;
@@ -170,8 +194,8 @@
       }
     }
 
-    // Thêm 2 hồ nhỏ rìa ngoài ở các trận vừa/lớn (tạo thêm cảnh quan & bãi cá)
-    const soHo = rong >= 64 ? 2 : 1;
+    // Thêm hồ nhỏ rìa ngoài theo cỡ bản đồ (tạo thêm cảnh quan & bãi cá)
+    const soHo = rong >= 160 ? 4 : rong >= 120 ? 3 : (rong >= 64 ? 2 : 1);
     for (let h = 0; h < soHo; h++) {
       const aHo = gocDau + (h + 0.5) * Math.PI + (rng() - 0.5) * 0.7;
       const hx = cx + Math.cos(aHo) * (rong * 0.25);
@@ -190,7 +214,8 @@
 
     // Bãi cá trên ô nước tiếp giáp bờ cỏ
     const baiCa = [];
-    for (let y = 3; y < cao - 3 && baiCa.length < soBen * 2 + 2; y++) {
+    const maxBaiCa = Math.max(soBen * 2 + 2, Math.round((rong / 64) * (soBen * 2 + 2)));
+    for (let y = 3; y < cao - 3 && baiCa.length < maxBaiCa; y++) {
       for (let x = 3; x < rong - 3; x++) {
         if (luoi[y][x] !== "~" || rng() > 0.08) continue;
         let satBo = false;
@@ -202,7 +227,7 @@
         if (satBo) {
           luoi[y][x] = rng() < 0.5 ? "p" : "q";
           baiCa.push([x, y]);
-          if (baiCa.length >= soBen * 2 + 2) break;
+          if (baiCa.length >= maxBaiCa) break;
         }
       }
     }
@@ -264,7 +289,7 @@
       datCum(rx, ry, ["a", "b", "b", "c"], 5 + Math.floor(rng() * 7), 3.0, 7.5);
     }
 
-    const soCumMoTrungTam = soBen + 2;
+    const soCumMoTrungTam = Math.max(soBen + 2, Math.round((soBen + 2) * Math.max(1, (rong * cao) / (96 * 96))));
     for (let i = 0; i < soCumMoTrungTam; i++) {
       const a = rng() * Math.PI * 2;
       const d = (0.08 + rng() * 0.22) * rong;
@@ -297,6 +322,7 @@
       phienBan: 1,
       ma: "thach_dau_" + hatSo,
       ten: "Đấu Trường Thách Đấu",
+      coBanDo: cheDo,
       rong,
       cao,
       hatGiong: hatSo,
@@ -305,13 +331,14 @@
       kyHieu: KY_HIEU,
       cong,
       cau,
-      vien: { soCayXa: 160, soCayGan: 45 },
+      vien: { soCayXa: Math.min(360, Math.round(160 * (rong / 80))), soCayGan: Math.min(110, Math.round(45 * (rong / 80))) },
       o: luoi.map(r => r.join(""))
     };
   }
 
-  const API = { sinhBanDoThachDau };
+  const API = { sinhBanDoThachDau, chonCoBanDo, chuanCoBanDo };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   goc.KC_DT_BAN_DO_NGAU_NHIEN = API;
 })(typeof window !== "undefined" ? window : globalThis);
 // 09/12/2026 08:28 - BƯỚC: TC_D12C5b3
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (3 cỡ bản đồ nho=128, trung_binh=160, lon=192)

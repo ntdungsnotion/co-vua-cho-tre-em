@@ -145,6 +145,7 @@ Object.assign(QD.NHAN, {
   nhipMs: "Nhịp mô phỏng (ms)", tickTre: "Số nhịp đệm đồng bộ", rotMangThuaGiay: "Rớt mạng quá (giây) xử thua", toiDaDanLinh: "Trần dân + lính mỗi bên",
   moiQuanMotSuat: "Mỗi quân tính 1 suất", mucTieuPhut: "Mục tiêu thời lượng [ít, nhiều] (phút)",
   cheDoThang: "Chế độ thắng mặc định", beTacGiay: "Xét bế tắc sau (giây)", soBenToiDa: "Số bên tối đa", soDoiToiDa: "Số đội tối đa",
+  coMacDinh: "Chế độ cỡ bản đồ mặc định", coCheDo: "Kích thước bản đồ theo chế độ (ô)",
   coTheoBen: "Cỡ bản đồ theo số bên (ô)", banKinhNha: "Bán kính đặt căn cứ (ô)", banKinhSachQuanhNha: "Vùng trống quanh nhà (ô)",
   cayQuanhNha: "Cây quanh nhà", traiCayQuanhNha: "Bụi trái cây quanh nhà", moDaQuanhNha: "Mỏ đá quanh nhà",
   moVangQuanhNha: "Mỏ vàng quanh nhà", moSatQuanhNha: "Mỏ sắt quanh nhà", cachNha: "Cách nhà (ô)",
@@ -167,7 +168,7 @@ Object.assign(QD.NHAN, {
   danhTruocLaCong: "Lính đánh trước là bên Công", ngatGiaoChienGiay: "Ngắt giao chiến sau (giây)",
   xacSuatTang: "Xác suất tăng thủ", tang: "Mức tăng thủ", xacSuatXau: "Xác suất giảm thủ", giam: "Mức giảm thủ",
   giayXau: "Thời gian giảm thủ (giây)", toiDaChong: "Số tầng chồng tối đa", phanPhe: "Phản phệ khi sai",
-  chon: "Chọn phép", xacSuatChinh: "Xác suất phép chính", banKinhHienDien: "Bán kính tướng hiện diện (ô)",
+  chon: "Chọn phép", xacSuatChinh: "Xác suất phép chính", banKinhHienDien: "Bán kính tướng hiện diện (ô)", heSoHuAnh: "Hệ số phép Hư ảnh (0..1)",
   hetNhipGiay: "Cố vấn tiếp quản sau (giây)", soLanNoiLai: "Số lần nối lại tối đa", trung: "Trung cấp", cao: "Cao cấp",
   capTuong: "Cấp tướng gốc", capQuan: "Cấp quân gốc", soToiDaCapQuanTrongTran: "Cấp quân tối đa nâng trong trận",
   // TC_D12D: bộ não Máy tự chơi (Computer AI)
@@ -187,10 +188,12 @@ Object.assign(QD.NHAN_THEO_CHO, {
   "phongThu.phongThu": "Hiệu ứng phòng thủ", "xacSuatDung.so": "Sơ cấp", "vinhQuang.taiNguyen": "Khai thác tài nguyên",
   "vinhQuang.chuKyGiay": "Chu kỳ Đền thờ / Thánh vật (giây)",
   "coTheoBen.2": "2 bên", "coTheoBen.4": "3–4 bên", "coTheoBen.6": "5–6 bên", "coTheoBen.8": "7–8 bên",
+  "coCheDo.nho": "Nhỏ (ô)", "coCheDo.trung_binh": "Trung bình (ô)", "coCheDo.lon": "Lớn (ô)",
   "may.bac": "Cấu hình theo bậc độ khó", "bac.de": "Bậc Dễ", "bac.vua": "Bậc Vừa", "bac.kho": "Bậc Khó"
 });
 QD.CHON = {
   "cau_hinh_tran_dau.tran.cheDoThang": [["vinh_quang", "Vinh quang"], ["chinh_phuc", "Chinh phục"]],
+  "cau_hinh_tran_dau.tran.banDo.coMacDinh": [["nho", "Nhỏ (128×128)"], ["trung_binh", "Trung bình (160×160)"], ["lon", "Lớn (192×192)"]],
   "cau_hinh_tran_dau.may.macDinhDoKho": [["de", "Dễ"], ["vua", "Vừa"], ["kho", "Khó"]]
 };
 
@@ -779,6 +782,7 @@ function qdHoanTac(id) {
 }
 // 27/11/2026 11:xx - BƯỚC: TC_D06D9 (nhãn "co": Cỡ nông dân ở Bản đồ + Trận đấu › Nông dân)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (đưa khối "phe" vào nhóm Quân (số thô) khỏi mục Số khác)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (nhãn & chọn coMacDinh/coCheDo bản đồ và heSoHuAnh)
 // 07/12/2026 16:55 - BƯỚC: TC_D12C5a (nhãn + hộp chọn chế độ thắng cho thông số trận thời gian thực và Vinh quang)
 // 08/12/2026 11:47 - BƯỚC: TC_D12D (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI)
 // 09/12/2026 08:27 - BƯỚC: TC_D12C5b3 (nhãn rotMangThuaGiay: rớt mạng quá số giây xử thua ở trận Thách đấu)

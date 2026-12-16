@@ -367,7 +367,7 @@
     const W = lang.W, H = lang.H, l = lang.luoi, opt = tuyChon || {};
     const tam = Math.max(0.6, Number(tamDanh) || 1.5);
     const tamMin = Math.max(0, Number(opt.tamToiThieu) || 0);
-    const buocToiDa = Math.max(400, Number(opt.buocToiDa) || Math.min(W * H, 8192));
+    const buocToiDa = Math.max(400, Number(opt.buocToiDa) || Math.min(W * H, Math.max(8192, W * 96)));
     const quaCong = opt.chu != null && lang.choQua ? lang.choQua(opt.chu) : null;
     const choPhep = opt.choPhep || null, tranhO = opt.tranhO || null, camO = opt.camO || null, chanTam = opt.chanTam || null;
     const ct = mucTieu.ct || (mucTieu.rong != null && mucTieu.sau != null ? mucTieu : null);
@@ -497,3 +497,4 @@
 // 28/10/2026 19:05 - BƯỚC: TC_D03B2 (LY_DO chua_gat / het_bai); 07/11/2026 23:5x - TC_D06C7a (mã hoá lãnh địa máy chủ gửi)
 // 02/12/2026 - BƯỚC: TC_D12C4a (tamNhinDv: tầm nhìn lính theo loại; viTriTuLenh dùng tốc độ riêng lenh.toc của lính)
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (timDuongDanh: A* đa đích tìm ô trống đánh quanh mục tiêu & gỡ kẹt đường hẹp)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (nới buocToiDa timDuongDanh cho bản đồ lớn 128/160/192)

@@ -200,6 +200,9 @@ const LOI_PHONG_CHU = {
 };
 const dichLoiPhong = (ma, md) => LOI_PHONG_CHU[ma] || md || "Không thực hiện được, thử lại nhé.";
 
+const NHAN_CO_BD = { nho: "🗺️ Nhỏ", trung_binh: "🗺️ Trung bình", lon: "🗺️ Lớn" };
+const chuanCoBanDo = v => (v === "trung_binh" || v === "lon" ? v : "nho");
+
 const phong = {
   id: null,
   maPhong: "",
@@ -207,6 +210,7 @@ const phong = {
   trangThai: "cho",
   mon: "tat_ca",
   cheDoThang: "vinh_quang",
+  coBanDo: "nho",
   congBang: false,
   hatGiong: null,
   tickTre: 10,
@@ -310,6 +314,7 @@ function napPhongVaoState(p) {
   phong.trangThai = p.trangThai || "cho";
   phong.mon = p.mon || "tat_ca";
   phong.cheDoThang = p.cheDoThang === "chinh_phuc" ? "chinh_phuc" : "vinh_quang";
+  phong.coBanDo = chuanCoBanDo(p.coBanDo);
   phong.congBang = !!p.congBang;
   phong.hatGiong = p.hatGiong || null;
   phong.tickTre = p.tickTre || 10;
@@ -322,7 +327,7 @@ function napPhongVaoState(p) {
   phong.daSanSang = !!(gm && gm.sanSang);
   chuKyPhongCu = JSON.stringify({
     id: phong.id, tt: phong.trangThai, mon: phong.mon, cd: phong.cheDoThang,
-    cb: phong.congBang, cp: phong.chuPhong, ghe: phong.dsGhe
+    bd: phong.coBanDo, cb: phong.congBang, cp: phong.chuPhong, ghe: phong.dsGhe
   });
 }
 
@@ -387,6 +392,13 @@ function veChuDe() {
 function veCheDoThang() {
   document.querySelectorAll("#tdCheDoThang .tdChip").forEach(btn => {
     btn.setAttribute("aria-pressed", String(btn.dataset.cheDo === phong.cheDoThang));
+    btn.disabled = coMang && !phong.laChuPhong;
+  });
+}
+
+function veCoBanDo() {
+  document.querySelectorAll("#tdCoBanDo .tdChip").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.coBanDo === phong.coBanDo));
     btn.disabled = coMang && !phong.laChuPhong;
   });
 }
@@ -586,6 +598,7 @@ function veToanBoPhong() {
   if (veSanh) veSanh.hidden = coMang;
   veChuDe();
   veCheDoThang();
+  veCoBanDo();
   veCongBang();
   veDsGhe();
   capNhatNutBatDau();
@@ -610,7 +623,7 @@ function veDanhSachPhongMo(ds) {
     the.dataset.maPhong = p.maPhong;
     the.innerHTML = `<div class="tdThePhongThongTin">
       <div class="tdThePhongTieuDe"><span>👑 ${p.tenChuPhong || p.chuPhong}</span><span class="tdThePhongMa">${p.maPhong}</span>${p.congBang ? "<span>⚖️</span>" : ""}</div>
-      <div class="tdThePhongPhu">${tenMon} · ${p.cheDoThang === "chinh_phuc" ? "⚔️ Chinh phục" : "🏆 Vinh quang"} · 👥 ${p.soNguoi} người${p.soMay ? (" + " + p.soMay + " 🤖") : ""}</div>
+      <div class="tdThePhongPhu">${tenMon} · ${p.cheDoThang === "chinh_phuc" ? "⚔️ Chinh phục" : "🏆 Vinh quang"} · ${NHAN_CO_BD[chuanCoBanDo(p.coBanDo)]} · 👥 ${p.soNguoi} người${p.soMay ? (" + " + p.soMay + " 🤖") : ""}</div>
     </div>`;
     const btn = document.createElement("button");
     btn.type = "button";
@@ -699,7 +712,7 @@ function moPhongVaoGiaoDien(p) {
         }
         const ckMoi = JSON.stringify({
           id: pMoi.id, tt: pMoi.trangThai, mon: pMoi.mon, cd: pMoi.cheDoThang,
-          cb: !!pMoi.congBang, cp: chuanTen(pMoi.chuPhong), ghe: pMoi.dsGhe
+          bd: chuanCoBanDo(pMoi.coBanDo), cb: !!pMoi.congBang, cp: chuanTen(pMoi.chuPhong), ghe: pMoi.dsGhe
         });
         if (ckMoi !== chuKyPhongCu) {
           napPhongVaoState(pMoi);
@@ -713,7 +726,7 @@ function moPhongVaoGiaoDien(p) {
 async function taoPhongQuaMang(tuyChon) {
   $("tdLoiSanh").hidden = true;
   try {
-    const kq = await ketNoiPhong.taoPhong(tuyChon || { mon: "tat_ca", cheDoThang: "vinh_quang" });
+    const kq = await ketNoiPhong.taoPhong(tuyChon || { mon: "tat_ca", cheDoThang: "vinh_quang", coBanDo: "nho" });
     if (!kq || !kq.thanhCong || !kq.phong) {
       $("tdLoiSanh").textContent = dichLoiPhong(kq && kq.ma);
       $("tdLoiSanh").hidden = false;
@@ -764,6 +777,20 @@ function ganSuKienPhong() {
       }
       phong.cheDoThang = btn.dataset.cheDo;
       veCheDoThang();
+    });
+  });
+
+  document.querySelectorAll("#tdCoBanDo .tdChip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const cheDo = chuanCoBanDo(btn.dataset.coBanDo);
+      if (coMang) {
+        if (phong.laChuPhong && phong.coBanDo !== cheDo) {
+          capNhatLenMayChu("doi_co_ban_do", { coBanDo: cheDo });
+        }
+        return;
+      }
+      phong.coBanDo = cheDo;
+      veCoBanDo();
     });
   });
 
@@ -908,6 +935,7 @@ async function moSanTran(phongTrucTuyen) {
   const banDo = BAN_DO_NN.sinhBanDoThachDau({
     hatGiong,
     soBen: dsBen.length,
+    coBanDo: phong.coBanDo,
     cauHinhTranDau: chTranDau
   });
 
@@ -1086,9 +1114,10 @@ async function moSanTran(phongTrucTuyen) {
         baoNgan(kq.dung ? "✓ Đúng!" : "✗ Chưa đúng");
         return;
       }
-      if (dsHu[0].kieu === "tung_phep") baoNgan("✨ Tăng công hỗ trợ quân!");
-      else if (dsHu[0].loaiPhep === "tang_thu") baoNgan("🛡️ Tăng thủ +" + Math.round((dsHu[0].tang || 0.25) * 100) + "%");
-      else if (dsHu[0].loaiPhep === "giam_thu") baoNgan("⚠️ Giảm thủ −" + Math.round((dsHu[0].giam || 0.15) * 100) + "%");
+      const tiLe = dsHu[0].nguoi === "hu_anh" ? "👻 Hư ảnh (80%) · " : "✨ Thủ lĩnh · ";
+      if (dsHu[0].kieu === "tung_phep") baoNgan(tiLe + "Tăng công hỗ trợ quân!");
+      else if (dsHu[0].loaiPhep === "tang_thu") baoNgan(tiLe + "Tăng thủ +" + Math.round((dsHu[0].tang || 0.25) * 100) + "%");
+      else if (dsHu[0].loaiPhep === "giam_thu") baoNgan(tiLe + "Giảm thủ −" + Math.round((dsHu[0].giam || 0.15) * 100) + "%");
     }
   });
 
@@ -1171,7 +1200,7 @@ async function moSanTran(phongTrucTuyen) {
       $("tdDauLai").onclick = () => {
         if (coMang) {
           vePhong();
-          taoPhongQuaMang({ mon: phong.mon, cheDoThang: phong.cheDoThang });
+          taoPhongQuaMang({ mon: phong.mon, cheDoThang: phong.cheDoThang, coBanDo: phong.coBanDo });
           return;
         }
         moSanTran();
@@ -1221,6 +1250,8 @@ async function moSanTran(phongTrucTuyen) {
   // Móc kiểm thử cho kịch bản Chrome (không ảnh hưởng sản phẩm thật)
   window.__tdTest = {
     monChon: () => phong.mon,
+    coBanDo: () => phong.coBanDo,
+    banDoRong: () => banDo.rong,
     hatGiong: () => hatGiong,
     benMinh: () => benMinh,
     dsBen: () => mcTd.dsBen(),
@@ -1261,3 +1292,4 @@ async function moSanTran(phongTrucTuyen) {
 }
 // 10/12/2026 21:12 - BƯỚC: TC_D12C5b3 (Thách đấu chạy trực tiếp trên engine Thung Lũng thật khoiDongTheGioi3D + dt_may_chu_td)
 // 16/12/2026 15:01 - BƯỚC: TC_D12D2 (tăng nhịp đồng bộ chuKyGui 1.2s và xemGiay 0.8s cho bản sao cauHinh Thách đấu)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (chọn 3 cỡ bản đồ nho/trung_binh/lon đồng bộ phòng & hiện báo phép Thủ lĩnh 100% / Hư ảnh 80%)

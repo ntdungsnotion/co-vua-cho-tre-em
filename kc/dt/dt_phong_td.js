@@ -21,6 +21,12 @@
   const TEN_TOC_MD = ["nhan", "quy", "tien"];
   const DOI_MAC_DINH = ["1", "2", "3", "4", "2", "3", "4", "2"];
 
+  const CO_BAN_DO_HOP_LE = ["nho", "trung_binh", "lon"];
+  function chuanCoBanDo(v) {
+    const s = String(v || "").trim().toLowerCase();
+    return CO_BAN_DO_HOP_LE.includes(s) ? s : "nho";
+  }
+
   function chuanTen(ten) {
     return String(ten || "").trim().toLowerCase();
   }
@@ -226,6 +232,7 @@
                 tenChuPhong: (chuGhe && chuGhe.tenHienThi) || p.chuPhong,
                 mon: p.mon,
                 cheDoThang: p.cheDoThang,
+                coBanDo: chuanCoBanDo(p.coBanDo),
                 congBang: !!p.congBang,
                 soNguoi: p.dsGhe.filter(g => g.kieu === "chu_phong" || g.kieu === "nguoi").length,
                 soMay: p.dsGhe.filter(g => g.kieu === "may").length,
@@ -269,6 +276,7 @@
           trangThai: "cho",
           mon: (ts && ts.mon) || "tat_ca",
           cheDoThang: (ts && ts.cheDoThang) === "chinh_phuc" ? "chinh_phuc" : "vinh_quang",
+          coBanDo: chuanCoBanDo(ts && ts.coBanDo),
           congBang: false,
           dsGhe,
           hatGiong: null,
@@ -357,6 +365,10 @@
         } else if (hanhDong === "doi_che_do") {
           if (!laChu) return { thanhCong: false, ma: "khong_co_quyen" };
           p.cheDoThang = ts.cheDoThang === "chinh_phuc" ? "chinh_phuc" : "vinh_quang";
+          p.dsGhe.forEach(g => { if (g.kieu === "nguoi") g.sanSang = false; });
+        } else if (hanhDong === "doi_co_ban_do") {
+          if (!laChu) return { thanhCong: false, ma: "khong_co_quyen" };
+          p.coBanDo = chuanCoBanDo(ts.coBanDo);
           p.dsGhe.forEach(g => { if (g.kieu === "nguoi") g.sanSang = false; });
         } else if (hanhDong === "dat_may") {
           if (!laChu) return { thanhCong: false, ma: "khong_co_quyen" };
@@ -554,7 +566,8 @@
           p_che_do_thang: (ts && ts.cheDoThang) || "vinh_quang",
           p_toc: be.chungLoai || "nhan",
           p_ten_hien_thi: be.tenThuLinh || be.ten,
-          p_thoi_ky: be.thoiKy || "do_da"
+          p_thoi_ky: be.thoiKy || "do_da",
+          p_co_ban_do: chuanCoBanDo(ts && ts.coBanDo)
         });
       },
       vaoPhong(maHoacId) {
@@ -603,6 +616,7 @@
   }
 
   const API = {
+    chuanCoBanDo,
     tinhCongBangHieuLuc,
     kiemBatDau,
     chuanHoaDsBen,
@@ -616,3 +630,4 @@
 })(typeof window !== "undefined" ? window : globalThis);
 // 08/12/2026 21:42 - BƯỚC: TC_D12C5d
 // 09/12/2026 08:28 - BƯỚC: TC_D12C5b3 (bổ sung nhipSong & rotMangThuaGiay xử thua rớt mạng quá 60 giây trên kênh giả local)
+// 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (hỗ trợ coBanDo nho/trung_binh/lon trong phòng offline & Supabase)
