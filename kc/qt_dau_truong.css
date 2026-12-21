@@ -251,4 +251,20 @@
   .qdttBang input[type="number"].qdNhap { min-width: 64px; max-width: 80px; }
   .qdttBang td .qdttThu { min-height: 32px; padding: 4px 10px; }
 }
+/* ----- TC_D18B: thanh bật / ẩn nhanh link Đấu Trường trên trang Trò Chơi ----- */
+.qdHienLinkHop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
+  padding: 10px 14px; margin: 0 0 12px; border: 2px solid #b7e4c7; border-radius: 12px; background: #f2fbf5; }
+.qdHienLinkHop.dangAn { border-color: #f59e0b; background: #fffbeb; }
+.qdHienLinkHop[hidden] { display: none; }
+.qdHienLinkThongTin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.qdHienLinkThongTin strong { color: var(--mau-chinh-dam); font-size: 0.96rem; }
+.qdHienLinkNhan { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; }
+.qdHienLinkNhan.dangHien { background: #d1fae5; color: #065f46; }
+.qdHienLinkNhan.dangAn { background: #fef3c7; color: #92400e; }
+#qdNutHienLink { min-height: 44px; padding: 8px 16px; }
+@media (max-width: 520px) {
+  .qdHienLinkHop { flex-direction: column; align-items: stretch; }
+  #qdNutHienLink { width: 100%; }
+}
 /* 26/11/2026 - BƯỚC: TC_D05C0c (mục 🛡️ Tướng) */
+/* 21/12/2026 21:52 - BƯỚC: TC_D18B (thanh bật / ẩn nhanh link Đấu Trường) */

@@ -16,7 +16,8 @@
 //   KC_09B1 21/11/2026 (nhóm 🔊 Âm thanh thay bằng khung CÂY NỘI DUNG dùng chung với 🎵 Kho tiếng, qt_kho_tieng.js);
 //   TC_D12C1 01/12/2026 (nhóm 🪖 Quân số thô; báo / nghe sự kiện kcDtCauHinhDaLuu với mục 🪖 Quân);
 //   TC_D12C5a 07/12/2026 (thông số trận thời gian thực tran.*, vinhQuang.*, hỏi đáp / vai trò / cố vấn / công bằng);
-//   TC_D12D 08/12/2026 11:47 (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI)
+//   TC_D12D 08/12/2026 11:47 (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI);
+//   TC_D18B 21/12/2026 21:52 (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi)
 // PHỤ THUỘC: qt_dt_khung.js (QDT: mục này gắn vào khung, vỏ màn hình dựng ở QDT.dangKyMuc bên dưới), ../admin_NC.js, quantri_NC.js,
 //   dt/dt_cau_hinh.js (KC_DT_CAU_HINH: tron, khac), qt_dau_truong.css; SQL repo_rieng SQL/supabase_tc_d18a_thong_so.sql.
 // ================================================================
@@ -73,6 +74,7 @@ QD.CT_BANG_GIU = ["ten", "rong", "sau", "giayXay", "gia", "gioiHan", "tru", "dan
 // Tên dễ hiểu của khoá (khoá lạ: hiện mã)
 QD.NHAN = {
   // khối
+  hienLink: "Hiện link Đấu Trường trên trang Trò Chơi",
   lang: "Làng & nông dân", xay: "Xây nhà", kho: "Kho chứa", danSo: "Dân số", banDo: "Bản đồ", congTrinh: "Công trình", quaiBanDo: "Quái trên bản đồ",
   tru: "Trụ & trận công trình", muaCau: "Mua câu phòng thủ", sua: "Sửa công trình", chay: "Lửa cháy", thuVien: "Thư viện câu hỏi",
   thoiGian: "Thời gian suy nghĩ", thongTha: "Thong thả (bé nhỏ)", latBaiGiay: "Lật bài (giây)", tuLuc: "Tụ lực lúc chờ chấm", toiThieuGiay: "Thời gian tụ (giây)", manhSauGiay: "Tụ mạnh sau (giây)", choMangGiay: "Báo chờ mạng sau (giây)", satThuong: "Sát thương", combo: "Combo",
@@ -234,7 +236,8 @@ QDT.dangKyMuc({
     + "Lưu xong là máy chủ dùng ngay, bé mở lại trang là thấy số mới (không phải chạy lại SQL). Bấm ↺ để về mặc định, "
     + "xem / hoàn tác các lần sửa ở 🕘 Lịch sử sửa. Kim cương thưởng (nếu có) nằm ở ⚙️ Cấu hình chung.",
   dung: function (than) {
-    than.innerHTML = '<div class="qdChips" id="qdChips" role="tablist" aria-label="Nhóm thông số"></div>'
+    than.innerHTML = '<div class="qdHienLinkHop" id="qdHienLinkHop" hidden></div>'
+      + '<div class="qdChips" id="qdChips" role="tablist" aria-label="Nhóm thông số"></div>'
       + '<div class="qdThanhCongCu"><input type="search" id="qdTim" placeholder="🔍 Tìm ô (vd: máu, tốc độ, giây...)" aria-label="Tìm ô">'
       + '<label class="qdChonSua"><input type="checkbox" id="qdChiSua"> Chỉ ô đã sửa</label>'
       + '<button class="adminNut adminNutPhu" id="qdLamMoi" type="button">🔄 Tải lại</button></div>'
@@ -329,6 +332,7 @@ function qdBaoTrangThai(chu, kieu) {
 // VẼ
 // ================================================================
 function qdVe() {
+  qdVeHienLink();
   var chips = QD.NHOM.map(function (n) {
     return '<button type="button" class="qdChip' + (n.ma === QD.nhom ? " dangChon" : "") + '" data-nhom="' + n.ma + '">' + qdHtml(n.ten)
       + '<span class="qdSoChip" data-so-nhom="' + n.ma + '"></span></button>';
@@ -372,7 +376,7 @@ function qdVeThe(tep, khoa, tuyChon) {
   if (khoa === "*") {
     var daDung = qdKhoaDaDung(tep), le = [], html = "";
     Object.keys(ht).forEach(function (k) {
-      if (k.charAt(0) === "_" || daDung[k] || k === "phienBan") return;
+      if (k.charAt(0) === "_" || daDung[k] || k === "phienBan" || k === "hienLink") return;
       if (qdLaObj(ht[k])) html += qdTheHtml(tep, [k], qdNhan([k]), qdGhiChuThe(tep, k, ht[k]));
       else le.push(k);
     });
@@ -675,7 +679,7 @@ function qdCapNhatDem() {
       if (!QD.ht[tep]) return;
       if (t[1] === "*") {
         var daDung = qdKhoaDaDung(tep);
-        Object.keys(QD.ht[tep]).forEach(function (k) { if (k.charAt(0) !== "_" && !daDung[k] && k !== "phienBan") dem += qdKhacNhau(QD.md[tep][k], QD.ht[tep][k]).length; });
+        Object.keys(QD.ht[tep]).forEach(function (k) { if (k.charAt(0) !== "_" && !daDung[k] && k !== "phienBan" && k !== "hienLink") dem += qdKhacNhau(QD.md[tep][k], QD.ht[tep][k]).length; });
       } else {
         dem += qdKhacNhau(QD.md[tep][t[1]], QD.ht[tep][t[1]]).length;
       }
@@ -770,6 +774,58 @@ function qdSauVeAmThanh() {
   if (o && window.QKT_CAY) window.QKT_CAY.gan(o, { nhanh: "dt" });
 }
 
+// ================================================================
+// TC_D18B: BẬT / ẨN LINK ĐẤU TRƯỜNG TRÊN TRANG TRÒ CHƠI (lưu ngay vào cau_hinh.hienLink)
+// ================================================================
+function qdVeHienLink() {
+  var hop = qdEl("qdHienLinkHop");
+  if (!hop) return;
+  if (!QD.daLuu.cau_hinh) { hop.hidden = true; return; }
+  var hien = QD.daLuu.cau_hinh.hienLink !== false;
+  hop.hidden = false;
+  hop.className = "qdHienLinkHop" + (hien ? "" : " dangAn");
+  hop.innerHTML = '<div class="qdHienLinkThongTin">'
+    + '<strong>🏰 Link Đấu Trường Tri Thức ở trang Trò Chơi</strong>'
+    + '<span class="qdHienLinkNhan ' + (hien ? "dangHien" : "dangAn") + '">'
+    + (hien ? "🟢 Đang hiện với các bé" : "🟠 Đang ẩn với các bé (chỉ quản trị thấy)")
+    + '</span></div>'
+    + '<button type="button" id="qdNutHienLink" class="adminNut ' + (hien ? "adminNutPhu" : "adminNutThanhCong") + '"'
+    + (!QD.coMayChu || QD.dangLuu ? " disabled" : "") + '>'
+    + (QD.dangLuu ? "Đang lưu…" : (hien ? "🙈 Ẩn link game" : "👁️ Hiện link game")) + '</button>';
+  var nut = qdEl("qdNutHienLink");
+  if (nut) nut.addEventListener("click", qdDoiHienLink);
+}
+
+function qdDoiHienLink() {
+  if (!QD.coMayChu || QD.dangLuu || !QD.daLuu.cau_hinh || !QD.md.cau_hinh) return;
+  var moi = !(QD.daLuu.cau_hinh.hienLink !== false);
+  var banLuu = qdChep(QD.daLuu.cau_hinh);
+  banLuu.hienLink = moi;
+  var sua = KC_DT_CAU_HINH.khac(QD.md.cau_hinh, banLuu) || {};
+  var ghiChu = moi ? "Hiện link Đấu Trường trên trang Trò Chơi" : "Ẩn link Đấu Trường trên trang Trò Chơi";
+  QD.dangLuu = true;
+  qdVeHienLink();
+  qdCapNhatDem();
+  adminGoiRpc("kc_dt_admin_luu_thong_so", { p_ten: "cau_hinh", p_sua: sua, p_ghi_chu: ghiChu }).then(function (kq) {
+    QD.dangLuu = false;
+    if (!kq || !kq.thanhCong) {
+      qdVeHienLink();
+      qdCapNhatDem();
+      adminBaoTin("❌ " + ((kq && kq.thongBao) || "Không lưu được trạng thái ẩn / hiện link."), false);
+      return;
+    }
+    QD.daLuu.cau_hinh.hienLink = moi;
+    if (QD.ht.cau_hinh) QD.ht.cau_hinh.hienLink = moi;
+    qdVeHienLink();
+    qdCapNhatDem();
+    window.dispatchEvent(new CustomEvent("kcDtCauHinhDaLuu", { detail: { tu: "thongso" } }));
+    adminBaoTin(moi
+      ? "✅ Đã bật hiện link Đấu Trường Tri Thức trên trang Trò Chơi."
+      : "✅ Đã ẩn link Đấu Trường Tri Thức trên trang Trò Chơi (bé không còn thấy, quản trị vẫn thấy).", true);
+    if (qdSoChuaLuu() === 0) qdTai();
+  });
+}
+
 function qdHoanTac(id) {
   if (qdSoChuaLuu() > 0) { adminBaoTin("❌ Đang có ô chưa lưu: lưu hoặc bỏ trước khi hoàn tác.", false); return; }
   if (!confirm("Hoàn tác lần sửa #" + id + "?")) return;
@@ -786,3 +842,4 @@ function qdHoanTac(id) {
 // 07/12/2026 16:55 - BƯỚC: TC_D12C5a (nhãn + hộp chọn chế độ thắng cho thông số trận thời gian thực và Vinh quang)
 // 08/12/2026 11:47 - BƯỚC: TC_D12D (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI)
 // 09/12/2026 08:27 - BƯỚC: TC_D12C5b3 (nhãn rotMangThuaGiay: rớt mạng quá số giây xử thua ở trận Thách đấu)
+// 21/12/2026 21:52 - BƯỚC: TC_D18B (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi)
