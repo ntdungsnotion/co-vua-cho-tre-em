@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trò Chơi - Kids Challenge</title>
+  <!-- 21/12/2026 21:52 - BƯỚC: TC_D18B: ẩn/hiện thẻ Đấu Trường Tri Thức theo cấu hình quản trị (hienLink) -->
   <!-- 23/10/2026 - BƯỚC: TC_03C: thẻ Cờ Tướng nhắc chơi với bạn -->
   <!-- 22/10/2026 - BƯỚC: TC_03A: thẻ "Cờ Tướng" chơi được (game_co_tuong.html) -->
   <!-- 21/10/2026 - BƯỚC: TC_02B: thẻ Cờ Caro nhắc chơi với bạn -->
@@ -38,6 +39,9 @@
     .tcTheCoVua { grid-column: 1 / -1; border-color: var(--mau-chinh); background: var(--mau-chinh-nhat); }
     .tcChoi { display: inline-block; background: var(--mau-phu); color: #5a3d00; font-family: "Baloo 2", sans-serif; font-weight: 700;
       font-size: 1.05rem; padding: 6px 22px; border-radius: 999px; box-shadow: 0 4px 0 #c48f00; }
+    /* TC_D18B: thẻ Đấu Trường đang ẩn với bé (chỉ quản trị thấy) */
+    .tcTheAnVoiBe { border-style: dashed; border-color: #d97706; background: #fffbeb; }
+    .tcNhanAn { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 0.78rem; font-weight: 700; }
     /* KC_00E: GIAO DIỆN MÁY TÍNH (>= 1024px) - thẻ game to hơn, rê chuột nảy lên */
     @media (min-width: 1024px) {
       .tcThe { padding: 26px 22px; transition: transform 0.15s, border-color 0.15s; }
@@ -102,12 +106,13 @@
         <p>10 đường đua, mỗi đường 7 màn. Chọn đúng từ tiếng Anh để vượt chướng ngại vật, gom kim cương, cứu bé mèo!</p>
         <span class="tcChoi">▶ Chơi</span>
       </a>
-      <!-- TC_D00 21/10/2026: game nhập vai kiến thức lớp 1-12 (bản khởi tạo: sảnh chờ + thế giới game) -->
-      <a class="tcThe" href="dautruongtrithuc.html">
+      <!-- TC_D00 21/10/2026: game nhập vai kiến thức lớp 1-12 (bản khởi tạo: sảnh chờ + thế giới game); TC_D18B: mặc định ẩn tới khi kiểm tra cấu hình hienLink -->
+      <a class="tcThe" id="tcTheDauTruong" href="dautruongtrithuc.html" style="display:none;">
         <span class="tcHinh">🏰</span>
         <h3>Đấu Trường Tri Thức</h3>
         <p>Dùng kiến thức làm phép thuật: trả lời đúng để ra đòn, giải nhanh để né, xây vương quốc lớn dần từ lớp 1 đến lớp 12!</p>
         <span class="tcChoi">▶ Vào xem</span>
+        <span class="tcNhanAn" id="tcNhanAnDt" hidden>🙈 Đang ẩn với bé</span>
       </a>
       <a class="tcThe" href="game_tu_vung_thu.html#doidau">
         <span class="tcHinh">⚔️</span>
@@ -137,9 +142,60 @@
   <script src="kc_api.js"></script>
   <script src="chung/phien.js"></script> <!-- KC_00D2-B2: phiên còn dùng được không -->
   <script src="kc_auth.js"></script>
+  <script src="dt/dt_cau_hinh.js"></script> <!-- TC_D18B: đọc cấu hình hienLink từ Supabase -->
+  <script>
+    // TC_D18B (21/12/2026): ẩn/hiện thẻ Đấu Trường Tri Thức theo cài đặt quản trị (cau_hinh.hienLink).
+    // Đang ẩn: bé và phụ huynh không thấy thẻ; quản trị vẫn thấy kèm nhãn "🙈 Đang ẩn với bé".
+    (function () {
+      var suaCauHinh = null;
+      var daTaiCauHinh = false;
+      var daSanSang = false;
+
+      function capNhatTheDt() {
+        var the = document.getElementById("tcTheDauTruong");
+        var nhan = document.getElementById("tcNhanAnDt");
+        if (!the || !daTaiCauHinh || !daSanSang) return;
+        var hien = !(suaCauHinh && suaCauHinh.hienLink === false);
+        var laAdmin = !!(window.kcTaiKhoanHienTai && window.kcTaiKhoanHienTai.vaiTro === "admin");
+        if (hien) {
+          the.style.display = "";
+          the.classList.remove("tcTheAnVoiBe");
+          if (nhan) nhan.hidden = true;
+        } else if (laAdmin) {
+          the.style.display = "";
+          the.classList.add("tcTheAnVoiBe");
+          if (nhan) nhan.hidden = false;
+        } else {
+          the.style.display = "none";
+          the.classList.remove("tcTheAnVoiBe");
+          if (nhan) nhan.hidden = true;
+        }
+      }
+
+      document.addEventListener("kcSanSang", function () {
+        daSanSang = true;
+        capNhatTheDt();
+      });
+
+      if (window.KC_DT_CAU_HINH && typeof window.KC_DT_CAU_HINH.layPhanSua === "function") {
+        window.KC_DT_CAU_HINH.layPhanSua().then(function (sua) {
+          suaCauHinh = (sua && sua.cau_hinh) || null;
+          daTaiCauHinh = true;
+          capNhatTheDt();
+        }).catch(function () {
+          suaCauHinh = null;
+          daTaiCauHinh = true;
+          capNhatTheDt();
+        });
+      } else {
+        daTaiCauHinh = true;
+        capNhatTheDt();
+      }
+    })();
+  </script>
 
 <!-- KC_00F 17/10/2026: số lượt truy cập ở chân trang (GoatCounter) -->
 <script src="kc_luot_truy_cap.js"></script>
 </body>
 </html>
-<!-- 23/10/2026 - BƯỚC: TC_03C (thẻ Cờ Tướng nhắc chơi với bạn) | 22/10/2026 - BƯỚC: TC_03A (thẻ Cờ Tướng chơi được) | 16/10/2026 - BƯỚC: TC_00D2 (đổi tên thẻ thành Giải Cứu Mèo Con) | 15/10/2026 - BƯỚC: TC_00D (thẻ Săn Từ: 10 đường đua x 7 màn) | 15/10/2026 - BƯỚC: TC_00B (thẻ Săn Từ: Đường Đến Lâu Đài) | 14/10/2026 - BƯỚC: TC_00 | 15/10/2026 - BƯỚC: KC_00C-1 (thẻ Cờ Vua + tab Trang chủ) | 15/10/2026 - BƯỚC: KC_00E (giao diện máy tính) -->
+<!-- 21/12/2026 21:52 - BƯỚC: TC_D18B (ẩn/hiện thẻ Đấu Trường Tri Thức theo cấu hình quản trị) | 23/10/2026 - BƯỚC: TC_03C (thẻ Cờ Tướng nhắc chơi với bạn) | 22/10/2026 - BƯỚC: TC_03A (thẻ Cờ Tướng chơi được) | 16/10/2026 - BƯỚC: TC_00D2 (đổi tên thẻ thành Giải Cứu Mèo Con) | 15/10/2026 - BƯỚC: TC_00D (thẻ Săn Từ: 10 đường đua x 7 màn) | 15/10/2026 - BƯỚC: TC_00B (thẻ Săn Từ: Đường Đến Lâu Đài) | 14/10/2026 - BƯỚC: TC_00 | 15/10/2026 - BƯỚC: KC_00C-1 (thẻ Cờ Vua + tab Trang chủ) | 15/10/2026 - BƯỚC: KC_00E (giao diện máy tính) -->
