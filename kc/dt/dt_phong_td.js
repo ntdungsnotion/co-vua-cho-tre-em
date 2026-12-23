@@ -27,6 +27,20 @@
     return CO_BAN_DO_HOP_LE.includes(s) ? s : "nho";
   }
 
+  function chuanCapCoVan(v, md) {
+    const macDinh = typeof md === "number" && md >= 1 && md <= 4 ? Math.round(md) : 2;
+    if (typeof v === "number" && isFinite(v)) {
+      const n = Math.round(v);
+      return n >= 1 && n <= 4 ? n : macDinh;
+    }
+    const s = String(v || "").trim().toLowerCase();
+    if (s === "1" || s === "so" || s === "do_da") return 1;
+    if (s === "2" || s === "trung" || s === "do_dong") return 2;
+    if (s === "3" || s === "cao" || s === "do_sat") return 3;
+    if (s === "4" || s === "de_quoc") return 4;
+    return macDinh;
+  }
+
   function chuanTen(ten) {
     return String(ten || "").trim().toLowerCase();
   }
@@ -179,7 +193,7 @@
     const rotMangMd = Math.max(1, Math.min(600, Math.round(Number(tc.rotMangThuaGiay) || 60)));
     const cvHetNhipMd = Math.max(1, Math.min(600, Math.round(Number(tc.coVanHetNhipGiay) || 20)));
     const cvNoiLaiMd = Math.max(0, Math.min(10, Math.floor(tc.coVanSoLanNoiLai != null ? Number(tc.coVanSoLanNoiLai) : 1)));
-    const cvCapMd = ["so", "trung", "cao"].includes(tc.coVanCapMacDinh) ? tc.coVanCapMacDinh : "trung";
+    const cvCapMd = chuanCapCoVan(tc.coVanCapMacDinh, 2);
     const hoiChieuMd = Math.max(1, Math.ceil(Number(tc.hoiChieuGiay) || 3));
     const docKho = () => {
       try {
@@ -564,7 +578,7 @@
               } else if (vangS >= cvS && !daLoai && g.choPhepCoVan !== false) {
                 const stP = p.coVanTrangThai[tenP] || { lanNoiLai: 0, dangTiepQuan: false };
                 if (!stP.dangTiepQuan) {
-                  const capCv = p.congBang ? "trung" : (["so", "trung", "cao"].includes(g.capCoVan) ? g.capCoVan : cvCapMd);
+                  const capCv = p.congBang ? chuanCapCoVan(tc.coVanCongBang, 2) : chuanCapCoVan(g.capCoVan, cvCapMd);
                   const stt = list.length ? (list[list.length - 1].stt + 1) : 1;
                   const maxTick = list.length ? list[list.length - 1].tick : 0;
                   const tick = Math.max(1, tickMc + (p.tickTre || 10), maxTick);
@@ -719,4 +733,4 @@
 // 08/12/2026 21:42 - BƯỚC: TC_D12C5d
 // 09/12/2026 08:28 - BƯỚC: TC_D12C5b3 (bổ sung nhipSong & rotMangThuaGiay xử thua rớt mạng quá 60 giây trên kênh giả local)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (hỗ trợ coBanDo nho/trung_binh/lon trong phòng offline & Supabase)
-// 23/12/2026 11:16 - BƯỚC: TC_D12C5e (hỗ trợ choPhepCoVan, co_van_cai_dat, co_van_tiep_quan, co_van_tra_quyen, khóa nối lại câu sau)
+// 23/12/2026 16:22 - BƯỚC: TC_D12C5e (chuẩn hoá cấp Cố vấn số nguyên 1..4 theo 4 đời, tương thích ngược so/trung/cao)

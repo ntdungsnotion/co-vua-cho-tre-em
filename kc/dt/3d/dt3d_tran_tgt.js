@@ -1103,7 +1103,7 @@ async function moSanTran(phongTrucTuyen) {
         ma: "co_van_roi_mang",
         bieuTuong: "🧠",
         ten: "Cố vấn tiếp quản khi rời mạng",
-        phu: "Tự trả lời câu hỏi thay nếu mất mạng quá 20 giây",
+        phu: "Tự điều quân & trả lời câu hỏi thay nếu mất mạng quá " + ((chTranDau && chTranDau.coVan && chTranDau.coVan.hetNhipGiay) || 20) + " giây",
         bat: () => mcTd.choPhepCoVan(),
         datBat: b => {
           const val = CO_VAN && typeof CO_VAN.luuChoPhep === "function" ? CO_VAN.luuChoPhep(b) : (b !== false);
@@ -1337,6 +1337,19 @@ async function moSanTran(phongTrucTuyen) {
       giaLapMatMang = !!bat;
       if ($("tdTrangThaiMang")) $("tdTrangThaiMang").hidden = !giaLapMatMang;
     },
+    async epTinhHuongDieuQuan() {
+      const tt = mcTd._thachDau.tt();
+      const benDich = mcTd.dsBen().find(b => b.doi !== benMinh.doi);
+      if (!benDich) return false;
+      const tl = tt.donVi.find(d => d.chu === mcTd.tenMinh && d.loai === "thu_linh");
+      const pTl = tl ? mcTd._thachDau.viTri(tl) : { x: 20, z: 20 };
+      const uTa = { id: ++tt.soId, chu: mcTd.tenMinh, loai: "bo_binh", x: Math.floor(pTl.x) + 1.5, z: Math.floor(pTl.z) + 0.5, lenh: null };
+      const uDich = { id: ++tt.soId, chu: benDich.tenMc, loai: "ki_binh", x: Math.floor(pTl.x) + 5.5, z: Math.floor(pTl.z) + 0.5, lenh: null };
+      tt.donVi.push(uTa, uDich);
+      if (theGioi && theGioi.nhinVe) theGioi.nhinVe(uTa.x + 2, uTa.z);
+      if (theGioi && theGioi.vung && theGioi.vung.hoiLai) await theGioi.vung.hoiLai();
+      return { ok: true, idTa: uTa.id, idDich: uDich.id };
+    },
     async epGiaoChien(vai) {
       const tt = mcTd._thachDau.tt();
       const benDich = mcTd.dsBen().find(b => b.doi !== benMinh.doi);
@@ -1358,4 +1371,4 @@ async function moSanTran(phongTrucTuyen) {
 // 10/12/2026 21:12 - BƯỚC: TC_D12C5b3 (Thách đấu chạy trực tiếp trên engine Thung Lũng thật khoiDongTheGioi3D + dt_may_chu_td)
 // 16/12/2026 15:01 - BƯỚC: TC_D12D2 (tăng nhịp đồng bộ chuKyGui 1.2s và xemGiay 0.8s cho bản sao cauHinh Thách đấu)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (chọn 3 cỡ bản đồ nho/trung_binh/lon đồng bộ phòng & hiện báo phép Thủ lĩnh 100% / Hư ảnh 80%)
-// 23/12/2026 11:16 - BƯỚC: TC_D12C5e (nút tích #tdChoPhepCoVan, công tắc trong ⚙️ Cài đặt, không hiện thông báo Cố vấn, móc __tdTest)
+// 23/12/2026 16:22 - BƯỚC: TC_D12C5e (cập nhật mô tả phụ công tắc Cố vấn gồm điều quân & trả lời thay, thêm móc __tdTest.epTinhHuongDieuQuan)

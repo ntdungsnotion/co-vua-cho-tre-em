@@ -18,7 +18,7 @@
 //   TC_D12C5a 07/12/2026 (thông số trận thời gian thực tran.*, vinhQuang.*, hỏi đáp / vai trò / cố vấn / công bằng);
 //   TC_D12D 08/12/2026 11:47 (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI);
 //   TC_D18B 21/12/2026 21:52 (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi);
-//   TC_D12C5e 23/12/2026 11:16 (nhãn + danh sách chọn cho coVan.capMacDinh và congBang.coVan)
+//   TC_D12C5e 23/12/2026 16:22 (nhãn 4 cấp theo 4 đời + xử lý đúng kiểu số cho danh sách chọn coVan.capMacDinh & congBang.coVan)
 // PHỤ THUỘC: qt_dt_khung.js (QDT: mục này gắn vào khung, vỏ màn hình dựng ở QDT.dangKyMuc bên dưới), ../admin_NC.js, quantri_NC.js,
 //   dt/dt_cau_hinh.js (KC_DT_CAU_HINH: tron, khac), qt_dau_truong.css; SQL repo_rieng SQL/supabase_tc_d18a_thong_so.sql.
 // ================================================================
@@ -173,6 +173,9 @@ Object.assign(QD.NHAN, {
   giayXau: "Thời gian giảm thủ (giây)", toiDaChong: "Số tầng chồng tối đa", phanPhe: "Phản phệ khi sai",
   chon: "Chọn phép", xacSuatChinh: "Xác suất phép chính", banKinhHienDien: "Bán kính tướng hiện diện (ô)", heSoHuAnh: "Hệ số phép Hư ảnh (0..1)",
   hetNhipGiay: "Cố vấn tiếp quản sau (giây)", soLanNoiLai: "Số lần nối lại tối đa", capMacDinh: "Cấp cố vấn mặc định", trung: "Trung cấp", cao: "Cao cấp",
+  chuKyDieuQuanGiay: "Chu kỳ điều quân (giây)", banKinhTiepVien: "Bán kính tiếp viện (ô)",
+  uuTienKhacChe: "Ưu tiên khắc chế & kết liễu", rutMauThap: "Rút lính gần hết máu",
+  phoiHopThuLinh: "Phối hợp giữ Thủ lĩnh (8 ô)", chiaHuong: "Chia quân chặn nhiều hướng",
   capTuong: "Cấp tướng gốc", capQuan: "Cấp quân gốc", soToiDaCapQuanTrongTran: "Cấp quân tối đa nâng trong trận",
   // TC_D12D: bộ não Máy tự chơi (Computer AI)
   may: "Bộ não Máy tự chơi (Computer)", macDinhDoKho: "Độ khó mặc định của Máy",
@@ -193,14 +196,19 @@ Object.assign(QD.NHAN_THEO_CHO, {
   "coTheoBen.2": "2 bên", "coTheoBen.4": "3–4 bên", "coTheoBen.6": "5–6 bên", "coTheoBen.8": "7–8 bên",
   "coCheDo.nho": "Nhỏ (ô)", "coCheDo.trung_binh": "Trung bình (ô)", "coCheDo.lon": "Lớn (ô)",
   "may.bac": "Cấu hình theo bậc độ khó", "bac.de": "Bậc Dễ", "bac.vua": "Bậc Vừa", "bac.kho": "Bậc Khó",
-  "congBang.coVan": "Cấp cố vấn chế độ Công bằng"
+  "congBang.coVan": "Cấp cố vấn chế độ Công bằng",
+  "coVan.cap": "Chiến thuật điều quân theo 4 đời",
+  "coVan.xacSuatDung": "Xác suất trả lời đúng theo cấp",
+  "coVan.banKinhHienDien": "Bán kính giữ Thủ lĩnh (ô)",
+  "xacSuatDung.1": "Cấp 1 — Đồ đá", "xacSuatDung.2": "Cấp 2 — Đồ đồng", "xacSuatDung.3": "Cấp 3 — Đồ sắt", "xacSuatDung.4": "Cấp 4 — Đế quốc",
+  "cap.1": "Cấp 1 — Đồ đá", "cap.2": "Cấp 2 — Đồ đồng", "cap.3": "Cấp 3 — Đồ sắt", "cap.4": "Cấp 4 — Đế quốc"
 });
 QD.CHON = {
   "cau_hinh_tran_dau.tran.cheDoThang": [["vinh_quang", "Vinh quang"], ["chinh_phuc", "Chinh phục"]],
   "cau_hinh_tran_dau.tran.banDo.coMacDinh": [["nho", "Nhỏ (128×128)"], ["trung_binh", "Trung bình (160×160)"], ["lon", "Lớn (192×192)"]],
   "cau_hinh_tran_dau.may.macDinhDoKho": [["de", "Dễ"], ["vua", "Vừa"], ["kho", "Khó"]],
-  "cau_hinh_tran_dau.coVan.capMacDinh": [["so", "Sơ cấp"], ["trung", "Trung cấp"], ["cao", "Cao cấp"]],
-  "cau_hinh_tran_dau.congBang.coVan": [["so", "Sơ cấp"], ["trung", "Trung cấp"], ["cao", "Cao cấp"]]
+  "cau_hinh_tran_dau.coVan.capMacDinh": [[1, "Cấp 1 — Đồ đá"], [2, "Cấp 2 — Đồ đồng"], [3, "Cấp 3 — Đồ sắt"], [4, "Cấp 4 — Đế quốc"]],
+  "cau_hinh_tran_dau.congBang.coVan": [[1, "Cấp 1 — Đồ đá"], [2, "Cấp 2 — Đồ đồng"], [3, "Cấp 3 — Đồ sắt"], [4, "Cấp 4 — Đế quốc"]]
 };
 
 QD.BANG = {
@@ -445,15 +453,40 @@ function qdKieuO(v, k, tep, duong) {
   return "doc";
 }
 
+function qdChuanCapCoVanCu(v) {
+  if (typeof v === "string") {
+    var s = v.trim().toLowerCase();
+    if (s === "so" || s === "do_da") return 1;
+    if (s === "trung" || s === "do_dong") return 2;
+    if (s === "cao" || s === "do_sat") return 3;
+    if (s === "de_quoc") return 4;
+  }
+  return v;
+}
+
+function qdGiaTriChon(v, dsChon, khoa) {
+  var val = (khoa === "cau_hinh_tran_dau.coVan.capMacDinh" || khoa === "cau_hinh_tran_dau.congBang.coVan")
+    ? qdChuanCapCoVanCu(v) : v;
+  for (var i = 0; i < dsChon.length; i++) {
+    if (String(dsChon[i][0]) === String(val)) return dsChon[i][0];
+  }
+  return val;
+}
+
 function qdDongHtml(tep, duong) {
   var v = qdLay(QD.ht[tep], duong), md = qdLay(QD.md[tep], duong), k = duong[duong.length - 1];
   var kieu = qdKieuO(md === undefined ? v : md, k, tep, duong), o;
   var thuoc = ' data-tep="' + tep + '" data-duong="' + qdHtml(JSON.stringify(duong)) + '" data-kieu="' + kieu + '"';
   if (kieu === "so") o = '<input type="number" step="any" inputmode="decimal" class="qdNhap"' + thuoc + ' value="' + (v === null || v === undefined ? "" : v) + '">';
   else if (kieu === "bool") o = '<select class="qdNhap"' + thuoc + '><option value="true"' + (v ? " selected" : "") + '>Bật</option><option value="false"' + (v ? "" : " selected") + ">Tắt</option></select>";
-  else if (kieu === "chon") o = '<select class="qdNhap"' + thuoc + ">" + QD.CHON[tep + "." + duong.join(".")].map(function (c) {
-    return '<option value="' + qdHtml(c[0]) + '"' + (c[0] === v ? " selected" : "") + ">" + qdHtml(c[1]) + "</option>";
-  }).join("") + "</select>";
+  else if (kieu === "chon") {
+    var khoaChon = tep + "." + duong.join(".");
+    var dsChon = QD.CHON[khoaChon];
+    var vChon = qdGiaTriChon(v, dsChon, khoaChon);
+    o = '<select class="qdNhap"' + thuoc + ">" + dsChon.map(function (c) {
+      return '<option value="' + qdHtml(c[0]) + '"' + (String(c[0]) === String(vChon) ? " selected" : "") + ">" + qdHtml(c[1]) + "</option>";
+    }).join("") + "</select>";
+  }
   else if (kieu === "mang") o = '<input type="text" class="qdNhap qdMang" spellcheck="false"' + thuoc + ' value="' + qdHtml(JSON.stringify(v)) + '">';
   else if (kieu === "chu") o = '<input type="text" class="qdNhap"' + thuoc + ' value="' + qdHtml(v) + '">';
   else o = '<span class="qdChiDoc" title="Mã dùng trong code, không sửa ở đây">' + qdHtml(qdChuSo(v)) + "</span>";
@@ -587,6 +620,16 @@ function qdDocO(el) {
     var n = Number(s);
     return isFinite(n) ? n : undefined;
   }
+  if (kieu === "chon") {
+    var tepC = el.getAttribute("data-tep"), duongC = el.getAttribute("data-duong");
+    var dsC = tepC && duongC ? QD.CHON[tepC + "." + JSON.parse(duongC).join(".")] : null;
+    if (dsC) {
+      for (var i = 0; i < dsC.length; i++) {
+        if (String(dsC[i][0]) === String(s)) return dsC[i][0];
+      }
+    }
+    return s;
+  }
   if (kieu === "do") return s === "" ? null : s;
   return s;
 }
@@ -629,7 +672,7 @@ function qdVeMacDinh(dong) {
   var kieu = el.getAttribute("data-kieu");
   if (kieu === "bool") el.value = md ? "true" : "false";
   else if (kieu === "mang") el.value = JSON.stringify(md);
-  else el.value = md === null ? "" : md;
+  else el.value = md === null ? "" : String(md);
   dong.className = "qdO" + qdLopO(tep, duong);
   qdCapNhatDem();
 }
@@ -847,4 +890,4 @@ function qdHoanTac(id) {
 // 08/12/2026 11:47 - BƯỚC: TC_D12D (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI)
 // 09/12/2026 08:27 - BƯỚC: TC_D12C5b3 (nhãn rotMangThuaGiay: rớt mạng quá số giây xử thua ở trận Thách đấu)
 // 21/12/2026 21:52 - BƯỚC: TC_D18B (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi)
-// 23/12/2026 11:16 - BƯỚC: TC_D12C5e (nhãn & chọn coVan.capMacDinh và congBang.coVan)
+// 23/12/2026 16:22 - BƯỚC: TC_D12C5e (nhãn 4 cấp theo 4 đời, sửa kiểu số cho QD.CHON & tương thích ngược so/trung/cao)

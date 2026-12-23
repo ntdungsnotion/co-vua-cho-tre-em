@@ -291,7 +291,9 @@
         thoiKy,
         capTuong,
         capQuan,
-        coVanCap: congBang ? "trung" : (bGoc.coVanCap || "trung"),
+        coVanCap: congBang
+          ? ((td.congBang && td.congBang.coVan != null) ? td.congBang.coVan : 2)
+          : (bGoc.coVanCap != null ? bGoc.coVanCap : ((td.coVan && td.coVan.capMacDinh != null) ? td.coVan.capMacDinh : 2)),
         kho,
         nangCapBanDo: false,
         daNangCapBanDo: false,
@@ -471,3 +473,4 @@
 })(typeof window !== "undefined" ? window : globalThis);
 // 07/12/2026 16:58 - BƯỚC: TC_D12C5a
 // 08/12/2026 11:47 - BƯỚC: TC_D12D (doKhoMay + heSoTaiNguyenDau cho ghế Computer)
+// 23/12/2026 16:22 - BƯỚC: TC_D12C5e (coVanCap số nguyên 1..4 đọc từ cau_hinh_tran_dau, mặc định 2)

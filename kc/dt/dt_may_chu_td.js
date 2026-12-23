@@ -11,7 +11,7 @@
 //            - Phát & chấm câu hỏi lọc 100% theo môn đã chọn ở sảnh phòng qua RPC thật
 //              kc_dt_td_phat_cau / kc_dt_td_cham_cau (hoặc kho giả theo môn khi ?thu=1).
 //            - Xét thắng/thua/hoà theo KC_DT_VINH_QUANG + KC_DT_LUAT_THANG + #tdMini + 🏳️ Đầu hàng.
-// BƯỚC: TC_D12C5b3 - NGÀY: 09/12/2026 08:36 · TC_D12C5e - NGÀY: 23/12/2026 11:16
+// BƯỚC: TC_D12C5b3 - NGÀY: 09/12/2026 08:36 · TC_D12C5e - NGÀY: 23/12/2026 16:22
 // ================================================================
 (function (goc) {
   "use strict";
@@ -407,6 +407,374 @@
       })
       : null;
 
+    const goiCv = (kieuSk, taoDl, fn) => async function (ten) {
+      const kq = await fn.apply(mc, arguments);
+      if (kq && kq.ok && o.ketNoi && phong.id && soNguoiThat > 1) {
+        const dl = taoDl.apply(null, arguments);
+        if (dl) guiMang(ten, kieuSk, dl);
+      }
+      return kq;
+    };
+    const tacVuCv = {
+      guiLenh: goiCv("gui_lenh", (t, idDonVi, lenh) => ({ idDonVi, lenh }), mc.guiLenh),
+      lenhQuan: goiCv("lenh_quan", (t, ds) => ({ ds }), mc.lenhQuan),
+      tqDanh: goiCv("tq_danh", (t, ds, dich) => ({ ds, dich }), mc.tqDanh),
+      tqVao: goiCv("tq_vao", (t, tran, ds) => ({ tran, ds }), mc.tqVao),
+      tqRut: goiCv("tq_rut", (t, tran, ds) => ({ tran, ds }), mc.tqRut),
+      tqDanhCt: goiCv("tq_danh_ct", (t, ds, ct) => ({ ds, ct }), mc.tqDanhCt)
+    };
+    const lanhDia = mc._lanhDia || null;
+
+    function kcToiCt(ct, px, pz) {
+      if (!ct) return Infinity;
+      const dx = Math.max(ct.x - px, 0, px - (ct.x + (ct.rong || 2)));
+      const dz = Math.max(ct.y - pz, 0, pz - (ct.y + (ct.sau || 2)));
+      return Math.hypot(dx, dz);
+    }
+
+    function laQuanChienDauCv(loai) {
+      if (!laQuanLoai(loai)) return false;
+      const m = CH.quan && CH.quan.loai && CH.quan.loai[loai];
+      return !m || so(m.nhipDanh, 0) > 0;
+    }
+
+    function layChiSoDv(d, benObj) {
+      const toc = (benObj && benObj.toc) || "nhan";
+      const thoiKy = (benObj && benObj.thoiKy) || "do_da";
+      if (d.loai === "thu_linh") {
+        const tl = (CTD.thuLinh && CTD.thuLinh[toc]) || { hp: 100 };
+        return { hp: so(tl.hp, 100), tam: 1.5, tamToiThieu: 0, tocDo: (CH.lang && CH.lang.tocDo && CH.lang.tocDo.di) || 3 };
+      }
+      if (d.loai === "nong_dan") {
+        const nd = (CTD.nongDan && CTD.nongDan.chiSo && CTD.nongDan.chiSo[toc]) || { hp: 60 };
+        return { hp: so(nd.hp, 60), tam: 1.2, tamToiThieu: 0, tocDo: (CH.lang && CH.lang.tocDo && CH.lang.tocDo.di) || 3 };
+      }
+      if (QUAN) return QUAN.chiSoLinh(d.loai, { bienThe: d.bienThe || undefined, toc, cap: 1, thoiKy });
+      const m = (CH.quan && CH.quan.loai && CH.quan.loai[d.loai]) || {};
+      return { hp: so(m.hp, 60), tam: so(m.tam, 1.2), tamToiThieu: so(m.tamToiThieu, 0), tocDo: so(m.tocDo, 1.4) };
+    }
+
+    function nguoiDieuHanhCoVan() {
+      if (soNguoiThat <= 1) return true;
+      const stMinh = coVan ? coVan.trangThai(tenMinh) : null;
+      if (stMinh && stMinh.dangTiepQuan) return false;
+      if (laChuPhong) return true;
+      const online = dsBen
+        .filter(x => !x.laMay && !x.daLoai && !(coVan && coVan.trangThai(x.tenMc)?.dangTiepQuan))
+        .sort((a, z) => a.id - z.id);
+      return online.length > 0 && online[0].tenMc === tenMinh;
+    }
+
+    function taoChienTruongCoVan(b, bay, tt) {
+      const tenMc = b.tenMc;
+      const lang = mc._thachDau.lang();
+      const suongRaw = mc._thachDau.suongCua(tenMc);
+      const suong = suongRaw && suongRaw.suong ? suongRaw.suong : suongRaw;
+      const tranMap = new Map();
+      const ctBiDanhSet = new Set();
+      const dvBiDanhSet = new Set();
+      for (const tr of tt.tranQuan || []) {
+        if (tr.ket) continue;
+        const lienQuanTa = cungDoi(tr.benA, tenMc) || cungDoi(tr.benB, tenMc);
+        for (const e of tr.tv || []) {
+          if (e.roi != null) continue;
+          if (!tranMap.has(e.id)) tranMap.set(e.id, { tr, e, lienQuanTa });
+          if (lienQuanTa && cungDoi(e.chu, tenMc)) {
+            if (e.ct) ctBiDanhSet.add(-e.id);
+            else dvBiDanhSet.add(e.id);
+          }
+        }
+      }
+
+      const cuaMinh = mc._thachDau.cuaBe(tenMc);
+      const donViTa = [];
+      for (const d of cuaMinh) {
+        if (d.mau === 0) continue;
+        if (d.loai === "thu_linh" && tt.be[tenMc] && tt.be[tenMc].nghiDen > bay) continue;
+        const p = mc._thachDau.viTri(d);
+        const cs = layChiSoDv(d, b);
+        const tvInfo = tranMap.get(d.id);
+        const hpToiDa = (tvInfo && tvInfo.e.toiDa) || cs.hp || 60;
+        const hp = tvInfo ? tvInfo.e.hp : (typeof d.mau === "number" ? d.mau : hpToiDa);
+        if (hp <= 0) continue;
+        const dangDanh = !!(tvInfo && tvInfo.lienQuanTa);
+        let mucTieuId = null;
+        if (dangDanh) {
+          const dichTrongTran = (tvInfo.tr.tv || []).find(x => x.roi == null && x.hp > 0 && !cungDoi(x.chu, tenMc));
+          if (dichTrongTran) mucTieuId = dichTrongTran.id;
+        }
+        const ranh = !dangDanh && (!d.lenh || !d.lenh.den || p.xong !== false);
+        const mLoai = CH.quan && CH.quan.loai && CH.quan.loai[d.loai];
+        donViTa.push({
+          id: d.id,
+          loai: d.loai,
+          laThuLinh: d.loai === "thu_linh",
+          chiDanhCongTrinh: !!(mLoai && mLoai.chiDanhCongTrinh),
+          x: p.x,
+          z: p.z,
+          hp,
+          hpToiDa,
+          tamDanh: cs.tam >= 2.5 ? cs.tam + 0.5 : 2.1,
+          dangDanh,
+          mucTieuId,
+          ranh
+        });
+      }
+
+      // Tôn trọng sương mù thật: chỉ đưa địch ở ô SÁNG (công trình không ở ô ĐEN)
+      const dichThay = [];
+      for (const d of tt.donVi) {
+        if (cungDoi(d.chu, tenMc) || d.mau === 0) continue;
+        if (d.loai === "thu_linh" && tt.be[d.chu] && tt.be[d.chu].nghiDen > bay) continue;
+        const p = mc._thachDau.viTri(d);
+        if (suong && suong.muc(Math.floor(p.x), Math.floor(p.z)) !== BD.SANG) continue;
+        const bDich = benTheoTen[chuanTen(d.chu)];
+        const cs = layChiSoDv(d, bDich);
+        const tvInfo = tranMap.get(d.id);
+        const hpToiDa = (tvInfo && tvInfo.e.toiDa) || cs.hp || 60;
+        const hp = tvInfo ? tvInfo.e.hp : (typeof d.mau === "number" ? d.mau : hpToiDa);
+        if (hp <= 0) continue;
+        const dangTanCong = !!(tvInfo && tvInfo.lienQuanTa);
+        let mucTieuId = null;
+        if (dangTanCong) {
+          const taTrongTran = (tvInfo.tr.tv || []).find(x => x.roi == null && x.hp > 0 && cungDoi(x.chu, tenMc));
+          if (taTrongTran) mucTieuId = taTrongTran.id;
+        }
+        dichThay.push({
+          id: d.id,
+          loai: d.loai,
+          laCongTrinh: false,
+          laThuLinh: d.loai === "thu_linh",
+          x: p.x,
+          z: p.z,
+          hp,
+          hpToiDa,
+          mucTieuId,
+          dangTanCong
+        });
+      }
+      for (const c of tt.congTrinh) {
+        if (c.hongLuc || cungDoi(c.chu, tenMc)) continue;
+        let thay = false;
+        const r = c.rong || 2, s = c.sau || 2;
+        for (let oy = c.y; oy < c.y + s && !thay; oy++) {
+          for (let ox = c.x; ox < c.x + r; ox++) {
+            if (!suong || suong.muc(ox, oy) !== BD.DEN) { thay = true; break; }
+          }
+        }
+        if (!thay) continue;
+        const tvInfo = tranMap.get(-c.id);
+        const hpToiDa = (tvInfo && tvInfo.e.toiDa) || c.mauToiDa || 500;
+        const hp = tvInfo ? tvInfo.e.hp : (typeof c.mau === "number" ? c.mau : hpToiDa);
+        if (hp <= 0) continue;
+        dichThay.push({
+          id: -c.id,
+          loai: c.loai,
+          laCongTrinh: true,
+          laThuLinh: false,
+          x: c.x + r / 2,
+          z: c.y + s / 2,
+          hp,
+          hpToiDa,
+          mucTieuId: null,
+          dangTanCong: false
+        });
+      }
+
+      const diemBaoVe = [];
+      let leu = null, tramXa = null;
+      for (const c of tt.congTrinh) {
+        if (c.chu !== tenMc || c.hongLuc || !c.xongLuc) continue;
+        const loaiBv = c.loai === "leu" ? "nha_chinh"
+          : c.loai === "tram_xa" ? "tram_xa"
+            : (c.loai === "tru_ten" || c.loai === "thap_canh") ? "tru" : "khac";
+        if (c.loai === "leu" && !leu) leu = c;
+        if (c.loai === "tram_xa" && !ctBiDanhSet.has(c.id) && !tramXa) tramXa = c;
+        diemBaoVe.push({
+          id: -c.id,
+          loai: loaiBv,
+          x: c.x + (c.rong || 2) / 2,
+          z: c.y + (c.sau || 2) / 2,
+          uuTien: loaiBv === "nha_chinh" ? 10 : loaiBv === "tram_xa" ? 6 : 0,
+          biDanh: ctBiDanhSet.has(c.id)
+        });
+      }
+      const tlTa = donViTa.find(u => u.laThuLinh);
+      if (tlTa) {
+        diemBaoVe.push({
+          id: tlTa.id,
+          loai: "thu_linh",
+          x: tlTa.x,
+          z: tlTa.z,
+          uuTien: 20,
+          biDanh: dvBiDanhSet.has(tlTa.id)
+        });
+      }
+
+      const ctRut = tramXa || leu;
+      const diemRut = ctRut ? { x: ctRut.x + (ctRut.rong || 2) / 2, z: ctRut.y + (ctRut.sau || 2) / 2 } : null;
+
+      return {
+        donViTa,
+        dichThay,
+        diemBaoVe,
+        vongGioiHan: null,
+        diemRut,
+        heSoKhac: QUAN ? ((a, z) => QUAN.heSoKhac(a, z)) : undefined,
+        _lang: lang
+      };
+    }
+
+    async function thucThiLenhCoVan(b, dsLenh, bay, tt) {
+      if (!Array.isArray(dsLenh) || !dsLenh.length) return 0;
+      const tenMc = b.tenMc;
+      const lang = mc._thachDau.lang();
+      const LUOI = goc.KC_DT_LUOI;
+      const cuaMinh = mc._thachDau.cuaBe(tenMc);
+      const mapDv = new Map(cuaMinh.map(d => [d.id, d]));
+      const tranTheoDv = new Map();
+      const tranTheoDich = new Map();
+      for (const tr of tt.tranQuan || []) {
+        if (tr.ket) continue;
+        const lienQuanTa = cungDoi(tr.benA, tenMc) || cungDoi(tr.benB, tenMc);
+        for (const e of tr.tv || []) {
+          if (e.roi != null || e.hp <= 0) continue;
+          if (cungDoi(e.chu, tenMc)) tranTheoDv.set(e.id, tr);
+          else if (lienQuanTa && !tranTheoDich.has(e.id)) tranTheoDich.set(e.id, tr);
+        }
+      }
+      const timODich = (tx, tz) => {
+        const ox = Math.max(0, Math.min(lang.W - 1, Math.floor(tx)));
+        const oz = Math.max(0, Math.min(lang.H - 1, Math.floor(tz)));
+        if (LUOI && LUOI.diDuoc(lang.luoi, ox, oz) && !(lanhDia && lanhDia.chuO(ox, oz, tenMc))) return [ox, oz];
+        if (LUOI && typeof LUOI.oTrongGan === "function") {
+          const g = LUOI.oTrongGan(lang.luoi, ox, oz, null, 6);
+          if (g && !(lanhDia && lanhDia.chuO(g.x, g.y, tenMc))) return [g.x, g.y];
+        }
+        return null;
+      };
+
+      let soDaAp = 0;
+      for (const lenh of dsLenh) {
+        if (!lenh || !Array.isArray(lenh.ids) || !lenh.ids.length) continue;
+        const dsDv = lenh.ids.map(id => mapDv.get(id)).filter(d => d && d.mau !== 0);
+        if (!dsDv.length) continue;
+
+        if (lenh.kieu === "rut" || lenh.kieu === "di" || lenh.kieu === "ho_tro_thu_linh") {
+          if (lenh.kieu === "rut") {
+            const gomTran = new Map();
+            for (const d of dsDv) {
+              const tr = tranTheoDv.get(d.id);
+              if (tr) {
+                if (!gomTran.has(tr.id)) gomTran.set(tr.id, []);
+                gomTran.get(tr.id).push(d.id);
+              }
+            }
+            for (const [tid, idsRut] of gomTran.entries()) {
+              await tacVuCv.tqRut(tenMc, tid, idsRut);
+            }
+          }
+          const oDich = timODich(lenh.x, lenh.z);
+          if (!oDich) continue;
+          const payloadLinh = [];
+          for (const d of dsDv) {
+            const p = mc._thachDau.viTri(d);
+            if (d.loai === "thu_linh") {
+              const kq = await tacVuCv.guiLenh(tenMc, d.id, { tu: [p.x, p.z], den: oDich });
+              if (kq && kq.ok) soDaAp++;
+            } else {
+              const cs = layChiSoDv(d, b);
+              payloadLinh.push({
+                id: d.id,
+                tu: [p.x, p.z],
+                den: oDich,
+                toc: cs.tocDo,
+                kieu: lenh.kieu === "rut" ? "ve" : "di",
+                bia: null
+              });
+            }
+          }
+          if (payloadLinh.length) {
+            const kq = await tacVuCv.lenhQuan(tenMc, payloadLinh);
+            if (kq && kq.ok) soDaAp++;
+          }
+          continue;
+        }
+
+        if (lenh.kieu === "danh" && lenh.mucTieuId != null) {
+          const danhCt = lenh.mucTieuId < 0;
+          const ctMuc = danhCt ? tt.congTrinh.find(c => c.id === -lenh.mucTieuId && !c.hongLuc) : null;
+          const dvMuc = !danhCt ? tt.donVi.find(d => d.id === lenh.mucTieuId && d.mau !== 0) : null;
+          if (!ctMuc && !dvMuc) continue;
+          const tamDich = danhCt
+            ? { x: ctMuc.x + (ctMuc.rong || 2) / 2, z: ctMuc.y + (ctMuc.sau || 2) / 2 }
+            : mc._thachDau.viTri(dvMuc);
+          const idsTrongTam = [];
+          const payloadDi = [];
+          const diTl = [];
+
+          for (const d of dsDv) {
+            const p = mc._thachDau.viTri(d);
+            const cs = layChiSoDv(d, b);
+            const tamDanh = cs.tam >= 2.5 ? cs.tam + 0.5 : (danhCt ? 2.0 : 2.1);
+            const kc = danhCt ? kcToiCt(ctMuc, p.x, p.z) : Math.hypot(p.x - tamDich.x, p.z - tamDich.z);
+            if (kc <= tamDanh) {
+              idsTrongTam.push(d.id);
+              continue;
+            }
+            let oDich = null;
+            if (BD && typeof BD.timDuongDanh === "function") {
+              const kqD = BD.timDuongDanh(lang, { x: p.x, z: p.z }, danhCt ? { ct: ctMuc } : tamDich, Math.max(1.5, tamDanh - 0.15), {
+                chu: tenMc,
+                choPhep: (ox, oy) => !(lanhDia && lanhDia.chuO(ox, oy, tenMc)),
+                tamToiThieu: cs.tamToiThieu || 0,
+                buocToiDa: Math.min(lang.W * lang.H, Math.max(2048, lang.W * 48)),
+                batBuocDi: true
+              });
+              if (kqD && kqD.dich) oDich = [kqD.dich.x, kqD.dich.y];
+            }
+            if (!oDich) oDich = timODich(tamDich.x, tamDich.z);
+            if (!oDich) continue;
+            if (d.loai === "thu_linh") diTl.push({ id: d.id, tu: [p.x, p.z], den: oDich });
+            else payloadDi.push({ id: d.id, tu: [p.x, p.z], den: oDich, toc: cs.tocDo, kieu: "tien_danh", bia: danhCt ? null : dvMuc.id });
+          }
+
+          if (idsTrongTam.length) {
+            const tranHien = tranTheoDich.get(lenh.mucTieuId) || null;
+            let kq = null;
+            if (tranHien) kq = await tacVuCv.tqVao(tenMc, tranHien.id, idsTrongTam);
+            else if (danhCt) kq = await tacVuCv.tqDanhCt(tenMc, idsTrongTam, ctMuc.id);
+            else kq = await tacVuCv.tqDanh(tenMc, idsTrongTam, dvMuc.id);
+            if (kq && kq.ok) soDaAp++;
+            else if (kq && kq.ma === "xa_qua") {
+              const oDich = timODich(tamDich.x, tamDich.z);
+              if (oDich) {
+                for (const uid of idsTrongTam) {
+                  const d = mapDv.get(uid);
+                  if (!d) continue;
+                  const p = mc._thachDau.viTri(d);
+                  if (d.loai === "thu_linh") diTl.push({ id: d.id, tu: [p.x, p.z], den: oDich });
+                  else {
+                    const cs = layChiSoDv(d, b);
+                    payloadDi.push({ id: d.id, tu: [p.x, p.z], den: oDich, toc: cs.tocDo, kieu: "tien_danh", bia: danhCt ? null : dvMuc.id });
+                  }
+                }
+              }
+            }
+          }
+          for (const l of diTl) {
+            const kq = await tacVuCv.guiLenh(tenMc, l.id, { tu: l.tu, den: l.den });
+            if (kq && kq.ok) soDaAp++;
+          }
+          if (payloadDi.length) {
+            const kq = await tacVuCv.lenhQuan(tenMc, payloadDi);
+            if (kq && kq.ok) soDaAp++;
+          }
+        }
+      }
+      return soDaAp;
+    }
+
     async function chayChuKy() {
       if (daHuy || ketQuaTran) return;
       const bay = gio();
@@ -420,11 +788,24 @@
         await boNaoAi.buocChuKy(bay);
       }
       capNhatVaiTroVaVq(bay);
-      if (coVan && (soNguoiThat <= 1 || laChuPhong)) {
+      if (coVan && nguoiDieuHanhCoVan()) {
         const tick = tickHienTai();
         const dsGc = [];
         for (const b of dsBen) {
           if (b.laMay || b.daLoai) continue;
+          const stCv = coVan.trangThai(b.tenMc);
+          if (!stCv || !stCv.dangTiepQuan) continue;
+
+          // Nhánh B: điều quân chiến đấu theo cấp Cố vấn (tôn trọng sương mù thật, không hiện thông báo)
+          if (typeof coVan.dieuQuan === "function") {
+            const ctCv = taoChienTruongCoVan(b, bay, tt);
+            const lenhCv = coVan.dieuQuan(b.tenMc, tick, ctCv);
+            if (lenhCv && lenhCv.length) {
+              await thucThiLenhCoVan(b, lenhCv, bay, tt);
+            }
+          }
+
+          // Nhánh A: trả lời câu hỏi thay khi quân đang giao chiến
           const tr = (tt.tranQuan || []).find(t => !t.ket && (cungDoi(t.benA, b.tenMc) || cungDoi(t.benB, b.tenMc)));
           if (!tr) continue;
           const ttVt = vaiTro ? vaiTro.xet(b.id, b.doi, tick) : null;
@@ -988,4 +1369,4 @@
 // 09/12/2026 08:36 - BƯỚC: TC_D12C5b3
 // 16/12/2026 15:01 - BƯỚC: TC_D12D2 (nối bộ não KC_DT_MAY_CHOI_TD, đồng bộ mạng lệnh AI và sửa lỗi giam_thu áp đúng sang địch)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (apHieuUngVaoTran chia Thủ lĩnh 100% / Hư ảnh 80% theo banKinhHienDien, tỷ lệ soQuai theo diện tích bản đồ)
-// 23/12/2026 11:16 - BƯỚC: TC_D12C5e (tích hợp dt_co_van.js: tiếp quản trả lời thay khi rời mạng, khóa nối lại câu sau, không hiện thông báo)
+// 23/12/2026 16:22 - BƯỚC: TC_D12C5e (nối cả Nhánh A hỏi đáp & Nhánh B điều quân chiến đấu của dt_co_van.js 4 cấp theo 4 đời vào Thách đấu, tôn trọng sương mù thật, không hiện thông báo)
