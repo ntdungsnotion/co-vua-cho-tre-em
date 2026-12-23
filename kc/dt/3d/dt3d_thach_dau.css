@@ -48,6 +48,11 @@ body.tdCheDoPhong { margin: 0; height: auto; min-height: 100dvh; overflow-x: hid
 .tdChipCongBang[aria-pressed="true"] { border-color: #7fe3a0; background: rgba(31, 138, 76, .35); box-shadow: 0 0 12px rgba(127, 227, 160, .35); }
 .tdChip:disabled { opacity: .45; cursor: default; }
 .tdCongBangChu { font-size: .8rem; color: #b9c3ec; line-height: 1.35; }
+.tdHangCoVan { margin-top: 10px; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid rgba(185, 195, 236, .35);
+  background: rgba(255, 255, 255, .05); display: flex; align-items: center; gap: 10px; cursor: pointer;
+  font-size: .9rem; font-weight: 700; color: #fff6dc; box-sizing: border-box; user-select: none; }
+.tdHangCoVan:hover { border-color: #ffc24b; }
+.tdHangCoVan input[type="checkbox"] { width: 20px; height: 20px; accent-color: #ffc24b; flex: none; margin: 0; cursor: pointer; }
 
 .tdLuoiPhong { display: grid; gap: 14px; }
 .tdThe { background: rgba(19, 30, 74, .9); border: 2px solid rgba(255, 194, 75, .4); border-radius: 18px; padding: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
@@ -176,3 +181,4 @@ body.d3DangHoi .tdMini, body.d3DangHoi #tdNutHoi, body.d3DangHoi #tdThongBao { d
 }
 /* 08/12/2026 22:41 - BƯỚC: TC_D12C5b2 */
 /* 10/12/2026 21:12 - BƯỚC: TC_D12C5b3 (tương thích HUD Thung Lũng thật #d3Tren / .d3Duoi + #tdMini + d3DangHoi) */
+/* 23/12/2026 11:16 - BƯỚC: TC_D12C5e (ô tích .tdHangCoVan mặc định bật cho bé) */

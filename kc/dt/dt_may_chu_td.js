@@ -11,7 +11,7 @@
 //            - Phát & chấm câu hỏi lọc 100% theo môn đã chọn ở sảnh phòng qua RPC thật
 //              kc_dt_td_phat_cau / kc_dt_td_cham_cau (hoặc kho giả theo môn khi ?thu=1).
 //            - Xét thắng/thua/hoà theo KC_DT_VINH_QUANG + KC_DT_LUAT_THANG + #tdMini + 🏳️ Đầu hàng.
-// BƯỚC: TC_D12C5b3 - NGÀY: 09/12/2026 08:36
+// BƯỚC: TC_D12C5b3 - NGÀY: 09/12/2026 08:36 · TC_D12C5e - NGÀY: 23/12/2026 11:16
 // ================================================================
 (function (goc) {
   "use strict";
@@ -351,10 +351,23 @@
       return ketQuaTran;
     }
 
-    // ---------------- AI MÁY CHƠI (de / vua / kho -> KC_DT_MAY_CHOI_TD) ----------------
+    // ---------------- AI MÁY CHƠI (de / vua / kho -> KC_DT_MAY_CHOI_TD) & CỐ VẤN (TC_D12C5e) ----------------
     if (!goc.KC_DT_MAY_CHOI_TD && typeof require === "function") {
       try { goc.KC_DT_MAY_CHOI_TD = require("./dt_may_choi_td.js"); } catch (e) {}
     }
+    if (!goc.KC_DT_CO_VAN && typeof require === "function") {
+      try { goc.KC_DT_CO_VAN = require("./dt_co_van.js"); } catch (e) {}
+    }
+    const coVan = goc.KC_DT_CO_VAN && typeof goc.KC_DT_CO_VAN.tao === "function"
+      ? goc.KC_DT_CO_VAN.tao({
+        hatGiong: phong.hatGiong || 123456,
+        cauHinhTranDau: CTD,
+        congBang: !!phong.congBang,
+        nhipMs,
+        dsBen,
+        hieuUngMod: HU
+      })
+      : null;
     const phatMangCan = () => !!(o.ketNoi && phong.id && soNguoiThat > 1 && laChuPhong);
     const goiAi = (kieuSk, taoDl, fn) => async function (ten) {
       const kq = await fn.apply(mc, arguments);
@@ -407,6 +420,29 @@
         await boNaoAi.buocChuKy(bay);
       }
       capNhatVaiTroVaVq(bay);
+      if (coVan && (soNguoiThat <= 1 || laChuPhong)) {
+        const tick = tickHienTai();
+        const dsGc = [];
+        for (const b of dsBen) {
+          if (b.laMay || b.daLoai) continue;
+          const tr = (tt.tranQuan || []).find(t => !t.ket && (cungDoi(t.benA, b.tenMc) || cungDoi(t.benB, b.tenMc)));
+          if (!tr) continue;
+          const ttVt = vaiTro ? vaiTro.xet(b.id, b.doi, tick) : null;
+          const vai = (ttVt && ttVt.vaiTro) || (cungDoi(tr.benA, b.tenMc) ? "cong" : "thu");
+          dsGc.push({
+            ben: b.id,
+            tenMc: b.tenMc,
+            vaiTro: vai,
+            trongCuaSo: ttVt && ttVt.vaiTro ? ttVt.trongCuaSo : true
+          });
+        }
+        if (dsGc.length) {
+          const dsKqCv = coVan.buoc(tick, dsGc);
+          for (const kqCv of dsKqCv) {
+            await apHieuUngChoBen(kqCv.tenMc, kqCv);
+          }
+        }
+      }
       xetThangThua(bay);
     }
 
@@ -435,6 +471,21 @@
           mc._thachDau.loaiBen(bThua.tenMc);
           suKienThongBao.push(bThua.ten + " mất kết nối quá " + (phong.rotMangThuaGiay || 60) + "s — xử thua.");
         }
+        return;
+      }
+      if (dl.kieu === "co_van_cai_dat") {
+        const tenCv = chuanTen(dl.ten || dl.tenMc || (bGui && bGui.tenMc));
+        if (coVan && tenCv) coVan.datChoPhep(tenCv, dl.choPhep !== false);
+        return;
+      }
+      if (dl.kieu === "co_van_tiep_quan") {
+        const tenCv = chuanTen(dl.ten || dl.tenMc || (bGui && bGui.tenMc));
+        if (coVan && tenCv) coVan.tiepQuan(tenCv, sk.tick != null ? sk.tick : tickHienTai(), { cap: dl.cap, ep: true });
+        return;
+      }
+      if (dl.kieu === "co_van_tra_quyen") {
+        const tenCv = chuanTen(dl.ten || dl.tenMc || (bGui && bGui.tenMc));
+        if (coVan && tenCv) coVan.traQuyen(tenCv, sk.tick != null ? sk.tick : tickHienTai());
         return;
       }
       if (dl.kieu === "dau_hang") {
@@ -573,11 +624,13 @@
       return khoMonGia;
     }
 
-    async function apHieuUngVaoTran(kqCham) {
+    async function apHieuUngChoBen(tenBenMucTieu, kqCham) {
       if (!kqCham || !HU || !Array.isArray(kqCham.hieuUng) || !kqCham.hieuUng.length) return [];
+      const bAp = benTheoTen[chuanTen(tenBenMucTieu)] || benMinhObj;
+      const tenAp = bAp.tenMc;
       const tt = mc._thachDau.tt();
-      const maLuot = "td_" + Date.now().toString(36) + "_" + Math.floor(rng() * 1e6).toString(36);
-      const suKien = HU.taoSuKienTran(benMinhObj.id, kqCham.hieuUng, {});
+      const maLuot = "td_" + Date.now().toString(36) + "_" + Math.floor(rng() * 1e6).toString(36) + (kqCham.tuCoVan ? "_cv" : "");
+      const suKien = HU.taoSuKienTran(bAp.id, kqCham.hieuUng, {});
       if (!suKien.length) return [];
       const hu = suKien[0];
       const phepGoc = hu.loaiPhep === "tang_cong"
@@ -590,23 +643,23 @@
       if (!phepGoc) return suKien;
 
       const bay = gio();
-      const beMinh = tt.be && tt.be[tenMinh];
-      const tlMinh = tt.donVi.find(d => d.chu === tenMinh && d.loai === "thu_linh");
-      const pTl = tlMinh && tlMinh.mau !== 0 && (!beMinh || (beMinh.nghiDen || 0) <= bay)
-        ? mc._thachDau.viTri(tlMinh)
+      const beAp = tt.be && tt.be[tenAp];
+      const tlAp = tt.donVi.find(d => d.chu === tenAp && d.loai === "thu_linh");
+      const pTl = tlAp && tlAp.mau !== 0 && (!beAp || (beAp.nghiDen || 0) <= bay)
+        ? mc._thachDau.viTri(tlAp)
         : null;
       const bk = ((CTD.phep || {}).banKinhHienDien) || ((CH.quan && CH.quan.hoTro && CH.quan.hoTro.banKinhHienDien) || 8);
       const heSoHuAnh = Math.max(0.1, Math.min(1, so(((CTD.phep || {}).heSoHuAnh), so((CH.quan && CH.quan.hoTro && CH.quan.hoTro.heSoHuAnh), 0.8))));
 
-      const dsTran = (tt.tranQuan || []).filter(t => !t.ket && (cungDoi(t.benA, tenMinh) || cungDoi(t.benB, tenMinh)));
+      const dsTran = (tt.tranQuan || []).filter(t => !t.ket && (cungDoi(t.benA, tenAp) || cungDoi(t.benB, tenAp)));
       maLuotHopLe.add(maLuot);
       for (let i = 0; i < dsTran.length; i++) {
         const tr = dsTran[i];
         const ml = maLuot + "_" + i;
         maLuotHopLe.add(ml);
-        const tenDich = cungDoi(tr.benA, tenMinh) ? tr.benB : tr.benA;
-        if (hu.loaiPhep === "giam_thu" && (!tenDich || cungDoi(tenDich, tenMinh))) continue;
-        const tenNhan = hu.loaiPhep === "giam_thu" ? tenDich : tenMinh;
+        const tenDich = cungDoi(tr.benA, tenAp) ? tr.benB : tr.benA;
+        if (hu.loaiPhep === "giam_thu" && (!tenDich || cungDoi(tenDich, tenAp))) continue;
+        const tenNhan = hu.loaiPhep === "giam_thu" ? tenDich : tenAp;
         const coMat = !!(pTl && Math.hypot(pTl.x - tr.x, pTl.z - tr.z) <= bk);
         const hs = coMat ? 1 : heSoHuAnh;
         const phepT = { kieu: phepGoc.kieu, giay: phepGoc.giay, nguoi: coMat ? "thu_linh" : "hu_anh", heSoNguoi: hs };
@@ -625,6 +678,10 @@
       return suKien;
     }
 
+    function apHieuUngVaoTran(kqCham) {
+      return apHieuUngChoBen(tenMinh, kqCham);
+    }
+
     async function tdPhatCau(ts) {
       const p = ts || {};
       const tick = tickHienTai();
@@ -632,6 +689,10 @@
       const vt = p.vaiTro || ttVt.vaiTro || "cong";
       const trongCuaSo = p.trongCuaSo != null ? !!p.trongCuaSo : ttVt.trongCuaSo;
       const goiRpc = o.goiRpc || (goc && goc.kcGoiRpc);
+      const ktCv = coVan ? coVan.duocTraLoiThuCong(tenMinh, tick) : { choPhep: true, lyDo: "", choGiay: 0 };
+      if (!ktCv.choPhep && ktCv.lyDo === "co_van_dang_giu") {
+        throw new Error("co_van_dang_giu");
+      }
 
       if (!o.laGia && goiRpc && o.maPhien && tenTaiKhoan) {
         const kq = await goiRpc("kc_dt_td_phat_cau", {
@@ -658,6 +719,9 @@
       const hoiChieuGiay = hd.hoiChieuGiay || 3;
       if (cauGia && !cauGia.daCham && now < cauGia.hanMs) {
         return { cau: cauGia.cau, conGiay: Math.max(0.2, (cauGia.hanMs - now) / 1000), hanGiay, hoiChieuGiay, vaiTro: vt };
+      }
+      if (!ktCv.choPhep && ktCv.lyDo === "cho_cau_sau") {
+        return { hoiChieu: Math.max(0.1, ktCv.choGiay || hoiChieuGiay), hoiChieuGiay, vaiTro: vt };
       }
       if (cauGia && !cauGia.daCham && now >= cauGia.hanMs) {
         cauGia.daCham = true;
@@ -892,6 +956,17 @@
       },
       tdPhatCau,
       tdChamCau,
+      choPhepCoVan: () => (coVan ? coVan.choPhep(tenMinh) : true),
+      datChoPhepCoVan: bat => {
+        const val = bat !== false;
+        if (coVan) coVan.datChoPhep(tenMinh, val);
+        if (o.ketNoi && phong.id && typeof o.ketNoi.capNhatPhong === "function") {
+          Promise.resolve(o.ketNoi.capNhatPhong(phong.id, "cho_phep_co_van", { choPhep: val })).catch(() => null);
+        }
+        return val;
+      },
+      trangThaiCoVan: ten => (coVan ? coVan.trangThai(ten) : null),
+      _coVan: coVan,
       thongKeAi: () => (boNaoAi ? boNaoAi.thongKe() : null),
       _buocChuKy: chayChuKy,
       _dongBoMang: dongBoMang,
@@ -913,3 +988,4 @@
 // 09/12/2026 08:36 - BƯỚC: TC_D12C5b3
 // 16/12/2026 15:01 - BƯỚC: TC_D12D2 (nối bộ não KC_DT_MAY_CHOI_TD, đồng bộ mạng lệnh AI và sửa lỗi giam_thu áp đúng sang địch)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (apHieuUngVaoTran chia Thủ lĩnh 100% / Hư ảnh 80% theo banKinhHienDien, tỷ lệ soQuai theo diện tích bản đồ)
+// 23/12/2026 11:16 - BƯỚC: TC_D12C5e (tích hợp dt_co_van.js: tiếp quản trả lời thay khi rời mạng, khóa nối lại câu sau, không hiện thông báo)

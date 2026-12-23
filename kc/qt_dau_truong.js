@@ -17,7 +17,8 @@
 //   TC_D12C1 01/12/2026 (nhóm 🪖 Quân số thô; báo / nghe sự kiện kcDtCauHinhDaLuu với mục 🪖 Quân);
 //   TC_D12C5a 07/12/2026 (thông số trận thời gian thực tran.*, vinhQuang.*, hỏi đáp / vai trò / cố vấn / công bằng);
 //   TC_D12D 08/12/2026 11:47 (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI);
-//   TC_D18B 21/12/2026 21:52 (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi)
+//   TC_D18B 21/12/2026 21:52 (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi);
+//   TC_D12C5e 23/12/2026 11:16 (nhãn + danh sách chọn cho coVan.capMacDinh và congBang.coVan)
 // PHỤ THUỘC: qt_dt_khung.js (QDT: mục này gắn vào khung, vỏ màn hình dựng ở QDT.dangKyMuc bên dưới), ../admin_NC.js, quantri_NC.js,
 //   dt/dt_cau_hinh.js (KC_DT_CAU_HINH: tron, khac), qt_dau_truong.css; SQL repo_rieng SQL/supabase_tc_d18a_thong_so.sql.
 // ================================================================
@@ -171,7 +172,7 @@ Object.assign(QD.NHAN, {
   xacSuatTang: "Xác suất tăng thủ", tang: "Mức tăng thủ", xacSuatXau: "Xác suất giảm thủ", giam: "Mức giảm thủ",
   giayXau: "Thời gian giảm thủ (giây)", toiDaChong: "Số tầng chồng tối đa", phanPhe: "Phản phệ khi sai",
   chon: "Chọn phép", xacSuatChinh: "Xác suất phép chính", banKinhHienDien: "Bán kính tướng hiện diện (ô)", heSoHuAnh: "Hệ số phép Hư ảnh (0..1)",
-  hetNhipGiay: "Cố vấn tiếp quản sau (giây)", soLanNoiLai: "Số lần nối lại tối đa", trung: "Trung cấp", cao: "Cao cấp",
+  hetNhipGiay: "Cố vấn tiếp quản sau (giây)", soLanNoiLai: "Số lần nối lại tối đa", capMacDinh: "Cấp cố vấn mặc định", trung: "Trung cấp", cao: "Cao cấp",
   capTuong: "Cấp tướng gốc", capQuan: "Cấp quân gốc", soToiDaCapQuanTrongTran: "Cấp quân tối đa nâng trong trận",
   // TC_D12D: bộ não Máy tự chơi (Computer AI)
   may: "Bộ não Máy tự chơi (Computer)", macDinhDoKho: "Độ khó mặc định của Máy",
@@ -191,12 +192,15 @@ Object.assign(QD.NHAN_THEO_CHO, {
   "vinhQuang.chuKyGiay": "Chu kỳ Đền thờ / Thánh vật (giây)",
   "coTheoBen.2": "2 bên", "coTheoBen.4": "3–4 bên", "coTheoBen.6": "5–6 bên", "coTheoBen.8": "7–8 bên",
   "coCheDo.nho": "Nhỏ (ô)", "coCheDo.trung_binh": "Trung bình (ô)", "coCheDo.lon": "Lớn (ô)",
-  "may.bac": "Cấu hình theo bậc độ khó", "bac.de": "Bậc Dễ", "bac.vua": "Bậc Vừa", "bac.kho": "Bậc Khó"
+  "may.bac": "Cấu hình theo bậc độ khó", "bac.de": "Bậc Dễ", "bac.vua": "Bậc Vừa", "bac.kho": "Bậc Khó",
+  "congBang.coVan": "Cấp cố vấn chế độ Công bằng"
 });
 QD.CHON = {
   "cau_hinh_tran_dau.tran.cheDoThang": [["vinh_quang", "Vinh quang"], ["chinh_phuc", "Chinh phục"]],
   "cau_hinh_tran_dau.tran.banDo.coMacDinh": [["nho", "Nhỏ (128×128)"], ["trung_binh", "Trung bình (160×160)"], ["lon", "Lớn (192×192)"]],
-  "cau_hinh_tran_dau.may.macDinhDoKho": [["de", "Dễ"], ["vua", "Vừa"], ["kho", "Khó"]]
+  "cau_hinh_tran_dau.may.macDinhDoKho": [["de", "Dễ"], ["vua", "Vừa"], ["kho", "Khó"]],
+  "cau_hinh_tran_dau.coVan.capMacDinh": [["so", "Sơ cấp"], ["trung", "Trung cấp"], ["cao", "Cao cấp"]],
+  "cau_hinh_tran_dau.congBang.coVan": [["so", "Sơ cấp"], ["trung", "Trung cấp"], ["cao", "Cao cấp"]]
 };
 
 QD.BANG = {
@@ -843,3 +847,4 @@ function qdHoanTac(id) {
 // 08/12/2026 11:47 - BƯỚC: TC_D12D (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI)
 // 09/12/2026 08:27 - BƯỚC: TC_D12C5b3 (nhãn rotMangThuaGiay: rớt mạng quá số giây xử thua ở trận Thách đấu)
 // 21/12/2026 21:52 - BƯỚC: TC_D18B (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi)
+// 23/12/2026 11:16 - BƯỚC: TC_D12C5e (nhãn & chọn coVan.capMacDinh và congBang.coVan)
