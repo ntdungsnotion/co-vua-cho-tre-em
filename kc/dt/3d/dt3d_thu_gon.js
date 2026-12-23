@@ -21,12 +21,13 @@ const CHAM_MS = 2000; // chọn trong bấy nhiêu ms sau cú chạm thì tính 
 export function taoThuGon() {
   const tren = document.querySelector(".d3Tren"), kho = tren && tren.querySelector(".d3Kho");
   const duoi = document.querySelector(".d3Duoi"), thanh = duoi && duoi.querySelector(".d3Thanh");
-  if (!tren || !kho || !duoi || !thanh) return { moTam() {}, dongTam() {}, moc: { trang: () => null } };
+  if (!tren || !kho || !duoi || !thanh) return { moTam() {}, dongTam() {}, huy() {}, moc: { trang: () => null } };
   let luu = { tren: false, duoi: false };
   try { const d = JSON.parse(localStorage.getItem(KHOA) || "null"); if (d) luu = { tren: !!d.tren, duoi: !!d.duoi }; } catch (e) { /* không có bộ nhớ: mở hết */ }
   let tamMo = false, chamLuc = 0;
   // chỉ mở tạm khi việc chọn đến từ CÚ CHẠM của bé (trang tự chọn Thủ lĩnh lúc vào thì không mở)
-  addEventListener("pointerdown", () => { chamLuc = Date.now(); }, true);
+  const onDown = () => { chamLuc = Date.now(); };
+  addEventListener("pointerdown", onDown, true);
   const ghi = () => { try { localStorage.setItem(KHOA, JSON.stringify(luu)); } catch (e) { /* bỏ qua */ } };
   const taoNut = (id, lop, chu, nhan, cha, truoc) => {
     const b = document.createElement("button");
@@ -52,6 +53,7 @@ export function taoThuGon() {
   return {
     moTam() { if (luu.duoi && !tamMo && Date.now() - chamLuc < CHAM_MS) { tamMo = true; ve(); } },
     dongTam() { if (tamMo) { tamMo = false; ve(); } },
+    huy() { removeEventListener("pointerdown", onDown, true); },
     moc: { // kịch bản thử Chrome
       trang: () => ({ tren: luu.tren, duoi: luu.duoi, tamMo, gonTren: document.body.classList.contains("d3TrenGon"), gonDuoi: document.body.classList.contains("d3DuoiGon") }),
       thuTren: co => (co ? thuTren : moTren).click(), thuDuoi: co => (co ? thuDuoi : moDuoi).click()
@@ -59,3 +61,4 @@ export function taoThuGon() {
   };
 }
 // 26/11/2026 - BƯỚC: TC_D06D6c
+// 23/12/2026 17:20 - BƯỚC: TC_D12C5e (thêm huy() gỡ lắng nghe pointerdown)

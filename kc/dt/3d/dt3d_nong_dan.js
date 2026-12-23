@@ -65,7 +65,7 @@ export function taoNongDan(the) {
     const co = !!(dk.dangChon && dk.dangChon()) || !!(dk.coQuan && dk.coQuan()) || !!(lenh && lenh.classList.contains("d3XemKhac")); // TC_D12C4a: + đang chọn quân
     if (nutX.hidden !== !co) nutX.hidden = !co;
   }
-  setInterval(veX, 250);
+  const henVeX = setInterval(veX, 250);
 
   // ---- nút đỏ ⚠️ nông dân bị tấn công ----
   // TC_D06D4 (người dùng 25/11/2026: "nên có 1 vị trí cho nút cài đặt và thông báo bị tấn công"): nút nằm trong Ô CHUNG
@@ -145,6 +145,7 @@ export function taoNongDan(the) {
   capNhat();
 
   return {
+    huy() { clearInterval(henVeX); },
     moc: { // kịch bản thử Chrome
       soRanh: () => danMinh().filter(ranh).length, nut: () => !nut.hidden && nut.textContent,
       bao: () => !bao.hidden && bao.textContent, dangBao: () => !bao.hidden /* TC_D06D6b */, bamRanh: () => nut.click(), bamBao: () => bao.click(), capNhat,
@@ -158,3 +159,4 @@ export function taoNongDan(the) {
 // 25/11/2026 - BƯỚC: TC_D06D4 (nút ⚠️ vào ô chung #d3OChung thay chỗ ⚙️; điện thoại chỉ ⚠️ + số người; móc thử thuBiDanh)
 // 26/11/2026 - BƯỚC: TC_D06D6b (chạm ⚠️ mở bảng trận của quaiBd; báo doiBao để ẩn ⚔️)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (hiện ⚠️ cho trận của lính qua tranKhac)
+// 23/12/2026 17:35 - BƯỚC: TC_D12C5e (thêm huy() xoá setInterval(veX, 250))

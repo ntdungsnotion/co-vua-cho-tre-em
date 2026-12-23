@@ -98,6 +98,7 @@ function taoMayChuThat(banDo, cauHinh) {
 
 export async function khoiDongTheGioi3D(tuyChon = null) {
 const TD = !!(tuyChon && tuyChon.cheDo === "thach_dau");
+const biHuy = () => !!(tuyChon && typeof tuyChon.daHuy === "function" && tuyChon.daHuy());
 const t0 = performance.now();
 const GAME = !TD && document.body.dataset.cheDo === "game";
 const VUNG = TD || GAME || new URLSearchParams(location.search).has("vung");
@@ -137,6 +138,7 @@ const [banDo, cauHinh, glbLang, glbNv, soTuong, glbDongTacTuong] = await Promise
   window.KC_DT_TUONG.tai({ napTep: napCh }).catch(() => null),
   taiGlb(duongDan("../mo_hinh/dong_tac_tuong.glb"), baoTai).catch(() => null)
 ]).catch(e => { if (chuTai) chuTai.textContent = "Chưa tải được làng. Kiểm tra mạng rồi tải lại trang nhé!"; throw e; });
+if (biHuy()) return { huy() {} };
 
 // ---------------- Lõi + các phần vẽ ----------------
 const doHoa = docDoHoa(), NHE = doHoa === "nhe";
@@ -159,6 +161,7 @@ const linhSan = NHE ? Promise.resolve(null) : Promise.all([
   .catch(e => { console.warn("Chưa tải được lính người thật, dùng chibi", e); return null; });
 const linhBan = NHE ? null : (loai, thoiKy) => linhThat ? linhThat.cua(loai, thoiKy) : linhSan.then(l => (l ? l.cua(loai, thoiKy) : null));
 const tuongBe = tuongBd ? await tuongBd.choBe(hoSoTuong(be.hoSo, be.thoiKy)) : null; // { glb, mau } | null (KayKit)
+if (biHuy()) { if (ctx && ctx.huy) ctx.huy(); return { huy() {} }; }
 let soByte = 0; for (const k in tienTai) soByte += tienTai[k][1];
 ctx.moiKhung(dt => lang.capNhat(dt)); // lõi chạy trước, các phần vẽ theo sau
 const moHinh = taoBoMoHinh(ctx, glbLang);
@@ -226,6 +229,7 @@ if (VUNG) {
       tuongBe: tuongBe || undefined, tuongBan: tuongBd ? hoSo => tuongBd.cua(hoSo, false) : null, // TC_D05C0b2: Thủ lĩnh bé + bạn là tướng thật
       linhBan }); // TC_D12C2: lính người thật
   } catch (e) { if (chuTai) chuTai.textContent = e.lyDo || "Chưa vào được làng. Tải lại trang nhé!"; throw e; }
+  if (biHuy()) { if (vung && vung.huy) vung.huy(); if (ctx && ctx.huy) ctx.huy(); return { huy() {} }; }
   dvTl = vung.dvTl; hTl = vung.hTl;
   congTrinhVe.datNguoiQuaCong(vung.dsDvBan); // TC_D06C7a: người của bạn đi qua cổng thì cổng mở
   // TC_D06A: quái lang thang; chạm quái khi đang chọn Thủ lĩnh -> màn chiến đấu
@@ -242,6 +246,7 @@ if (VUNG) {
       toiDan: dv => { cam.nhinVe(dv.x, dv.z); const h = boNv.dsHinh.find(k => k.dv === dv); if (h) dk.chon(h); } }); // TC_D06D6b: 👀 Tới chỗ
     uiDk.trungQuai = quaiBd.trung; uiDk.chamQuai = quaiBd.cham;
   } catch (e) { console.warn("Chưa dựng được quái trên bản đồ", e); } // thiếu quái vẫn chơi làng được
+  if (biHuy()) { if (quaiBd && quaiBd.huy) quaiBd.huy(); if (vung && vung.huy) vung.huy(); if (ctx && ctx.huy) ctx.huy(); return { huy() {} }; }
   // TC_D06C2g: trụ phòng thủ (trụ của bạn khai chiến Thủ lĩnh trong tầm; trụ của mình tự chọn câu)
   try {
     if (window.KC_DT_TRU_TRAN && vung.mayChu.truKhai) truBd = taoTruBanDo({ ctx, lang, cauHinh, mayChu: vung.mayChu, dvTl, vung, quaiBd, be: { ...be, ten: be.ten || "khach" }, baoGoiY,
@@ -614,6 +619,7 @@ ctx.khiDo(so => {
 });
 
 capNhatKho();
+if (biHuy()) { huy(); return { huy }; }
 const ndThem = VUNG ? 0 : Number(new URLSearchParams(location.search).get("nd")) || 0; // thử nhiều nông dân: ?nd=20
 for (let i = 0; i < Math.min(ndThem, 39); i++) $("d3ThemNd").click();
 if (vung) vung.veSuong.quet(); // áp sương mù cho mọi vật liệu trước khung đầu (khỏi dịch shader hai lần)
@@ -633,7 +639,11 @@ function huy() {
   clearTimeout(timerTaiSan);
   window.removeEventListener("message", onKhoHoi);
   if (quaiBd && quaiBd.huy) quaiBd.huy();
+  if (chonQuan && chonQuan.huy) chonQuan.huy();
+  if (nongDanBd && nongDanBd.huy) nongDanBd.huy();
   if (vung && vung.huy) vung.huy();
+  if (thanh && thanh.huy) thanh.huy();
+  if (thuGon && thuGon.huy) thuGon.huy();
   if (caiDat && caiDat.huy) caiDat.huy();
   if (ctx && ctx.huy) ctx.huy();
   if ($("d3ChuNoi")) $("d3ChuNoi").innerHTML = "";
@@ -694,3 +704,4 @@ if (typeof document !== "undefined" && document.body && document.body.dataset.ch
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bọc khoiDongTheGioi3D cho Thách đấu dùng chung 100% engine Thung Lũng; giữ nguyên dt_thung_lung.html)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (nối dvTl, hTl, laThachDau, chamBan(chonH) & chamCtBanTl vào taoQuanDanhQuan)
 // 23/12/2026 11:16 - BƯỚC: TC_D12C5e (nối tuyChon.congTacCaiDat vào mảng congTac của taoCaiDat)
+// 23/12/2026 17:35 - BƯỚC: TC_D12C5e (thêm biHuy() sau mỗi await; gọi thanh.huy(), thuGon.huy(), chonQuan.huy(), nongDanBd.huy() khi huỷ sân)
