@@ -126,13 +126,66 @@
     "thanhVat": { "banKinhGiu": 3.5, "moiChuKy": 2 },
     "khamPha": { "diemMoiVung": 5 }
   },
-  "_ghiChuHoiDapTgt": "TC_D12C5a/b (07/12/2026; dac_ta_chien_dau_tgt.md mục 3-5, 8): THÔNG SỐ HỎI ĐÁP, CÔNG/THỦ (Q1 chủ dự án chốt: lính của ai đánh trước mở giao chiến là bên Công, bên kia là bên Thủ; cửa sổ ngắt sau ngatGiaoChienGiay giây không còn đòn), HIỆU ỨNG PHÒNG THỦ, CỐ VẤN và CHẾ ĐỘ CÔNG BẰNG.",
+  "_ghiChuHoiDapTgt": "TC_D12C5a/b/e (07/12/2026; cập nhật TC_D12C5e 23/12/2026; dac_ta_chien_dau_tgt.md mục 2.3, 3-5, 8; dac_ta_co_van.md bản 1.0): THÔNG SỐ HỎI ĐÁP, CÔNG/THỦ (Q1 chủ dự án chốt: lính của ai đánh trước mở giao chiến là bên Công, bên kia là bên Thủ; cửa sổ ngắt sau ngatGiaoChienGiay giây không còn đòn), HIỆU ỨNG PHÒNG THỦ, CỐ VẤN 4 CẤP THEO 4 ĐỜI (1 Đồ đá -> 2 Đồ đồng -> 3 Đồ sắt -> 4 Đế quốc; rời mạng quá hetNhipGiay = 20s và bé có bật cho phép -> Cố vấn tiếp quản điều quân chiến đấu + trả lời câu hỏi thay; nối lại < rotMangThuaGiay = 60s tối đa soLanNoiLai = 1 lần và chỉ hiệu lực từ câu sau; quá rotMangThuaGiay vẫn xử thua) và CHẾ ĐỘ CÔNG BẰNG.",
   "hoiDap": { "hanGiay": 15, "hoiChieuGiay": 3, "pMucTieu": 0.7 },
   "vaiTro": { "danhTruocLaCong": true, "banKinhNha": 12, "ngatGiaoChienGiay": 8 },
   "phongThu": { "xacSuatTang": 0.6, "tang": 0.25, "giay": 8, "xacSuatXau": 0.3, "giam": 0.15, "giayXau": 8, "toiDaChong": 2 },
   "phep": { "phanPhe": { "xacSuat": 0 }, "chon": { "xacSuatChinh": 0.4 }, "banKinhHienDien": 8, "heSoHuAnh": 0.8 },
-  "coVan": { "hetNhipGiay": 20, "soLanNoiLai": 1, "xacSuatDung": { "so": 0.4, "trung": 0.55, "cao": 0.7 } },
-  "congBang": { "capTuong": 1, "capQuan": 1, "soToiDaCapQuanTrongTran": 3 },
+  "coVan": {
+    "hetNhipGiay": 20,
+    "soLanNoiLai": 1,
+    "capMacDinh": 2,
+    "nghiCauGiay": [5, 8],
+    "banKinhHienDien": 8,
+    "xacSuatDung": { "1": 0.4, "2": 0.55, "3": 0.7, "4": 0.82 },
+    "cap": {
+      "1": {
+        "tenDoi": "Đồ đá",
+        "chuKyDieuQuanGiay": 4.0,
+        "banKinhTiepVien": 10,
+        "lenhMoiChuKy": 1,
+        "uuTienKhacChe": false,
+        "rutMauThap": false,
+        "nguongRutMau": 0.25,
+        "phoiHopThuLinh": false,
+        "chiaHuong": false
+      },
+      "2": {
+        "tenDoi": "Đồ đồng",
+        "chuKyDieuQuanGiay": 3.0,
+        "banKinhTiepVien": 14,
+        "lenhMoiChuKy": 2,
+        "uuTienKhacChe": true,
+        "rutMauThap": false,
+        "nguongRutMau": 0.25,
+        "phoiHopThuLinh": false,
+        "chiaHuong": false
+      },
+      "3": {
+        "tenDoi": "Đồ sắt",
+        "chuKyDieuQuanGiay": 2.2,
+        "banKinhTiepVien": 18,
+        "lenhMoiChuKy": 3,
+        "uuTienKhacChe": true,
+        "rutMauThap": true,
+        "nguongRutMau": 0.25,
+        "phoiHopThuLinh": false,
+        "chiaHuong": false
+      },
+      "4": {
+        "tenDoi": "Đế quốc",
+        "chuKyDieuQuanGiay": 1.5,
+        "banKinhTiepVien": 24,
+        "lenhMoiChuKy": 4,
+        "uuTienKhacChe": true,
+        "rutMauThap": true,
+        "nguongRutMau": 0.25,
+        "phoiHopThuLinh": true,
+        "chiaHuong": true
+      }
+    }
+  },
+  "congBang": { "capTuong": 1, "capQuan": 1, "soToiDaCapQuanTrongTran": 3, "coVan": 2 },
   "_ghiChuMayChoi": "TC_D12D (08/12/2026; đặc tả repo_rieng dau_truong_tri_thuc/dac_ta_may_choi.md): BỘ NÃO MÁY TỰ CHƠI (Computer AI) trong trận thời gian thực kiểu AOE (Thách đấu / Thử thách). Máy dùng đúng chỉ số quân dt_quan.js, trả đủ tài nguyên, chờ đúng hàng đợi, chịu trần 30 dân + lính và tôn trọng sương mù tamNhin (không nhìn xuyên sương đen). 3 bậc độ khó de (Dễ) | vua (Vừa, mặc định) | kho (Khó).",
   "may": {
     "macDinhDoKho": "vua",

@@ -27,6 +27,20 @@
     return CO_BAN_DO_HOP_LE.includes(s) ? s : "nho";
   }
 
+  function chuanCapCoVan(v, md) {
+    const macDinh = typeof md === "number" && md >= 1 && md <= 4 ? Math.round(md) : 2;
+    if (typeof v === "number" && isFinite(v)) {
+      const n = Math.round(v);
+      return n >= 1 && n <= 4 ? n : macDinh;
+    }
+    const s = String(v || "").trim().toLowerCase();
+    if (s === "1" || s === "so" || s === "do_da") return 1;
+    if (s === "2" || s === "trung" || s === "do_dong") return 2;
+    if (s === "3" || s === "cao" || s === "do_sat") return 3;
+    if (s === "4" || s === "de_quoc") return 4;
+    return macDinh;
+  }
+
   function chuanTen(ten) {
     return String(ten || "").trim().toLowerCase();
   }
@@ -94,6 +108,8 @@
           laMay: false,
           thoiKy: cb ? "do_da" : (g.thoiKy || "do_da"),
           capTuong: cb ? 1 : Math.max(1, Number(g.capTuong) || 1),
+          choPhepCoVan: g.choPhepCoVan !== false,
+          capCoVan: g.capCoVan || null,
           _mauHex
         };
       }
@@ -173,7 +189,12 @@
 
   // ---------------- KÊNH GIẢ LẬP LOCALSTORAGE (2 TAB CHROME TEST) ----------------
   function taoKenhLocal(be, tuyChon) {
-    const rotMangMd = Math.max(1, Math.min(600, Math.round(Number(tuyChon && tuyChon.rotMangThuaGiay) || 60)));
+    const tc = tuyChon || {};
+    const rotMangMd = Math.max(1, Math.min(600, Math.round(Number(tc.rotMangThuaGiay) || 60)));
+    const cvHetNhipMd = Math.max(1, Math.min(600, Math.round(Number(tc.coVanHetNhipGiay) || 20)));
+    const cvNoiLaiMd = Math.max(0, Math.min(10, Math.floor(tc.coVanSoLanNoiLai != null ? Number(tc.coVanSoLanNoiLai) : 1)));
+    const cvCapMd = chuanCapCoVan(tc.coVanCapMacDinh, 2);
+    const hoiChieuMd = Math.max(1, Math.ceil(Number(tc.hoiChieuGiay) || 3));
     const docKho = () => {
       try {
         const raw = goc.localStorage ? goc.localStorage.getItem(KHOA_GIA) : null;
@@ -257,7 +278,7 @@
           if (i === 1) {
             dsGhe.push({
               ghe: 1, kieu: "chu_phong", ten: tenMinh, tenHienThi: be.tenThuLinh || be.ten,
-              toc, thoiKy: be.thoiKy || "do_da", doi: "1", mauIdx: 0, sanSang: true, congBang: false
+              toc, thoiKy: be.thoiKy || "do_da", doi: "1", mauIdx: 0, sanSang: true, congBang: false, choPhepCoVan: true
             });
           } else if (i === 2) {
             dsGhe.push({
@@ -283,6 +304,9 @@
           tickTre: 10,
           nhipMs: 100,
           rotMangThuaGiay: rotMangMd,
+          coVanHetNhipGiay: cvHetNhipMd,
+          coVanSoLanNoiLai: cvNoiLaiMd,
+          coVanTrangThai: {},
           nhipSong: {},
           batDauLucMs: null,
           ketQua: null,
@@ -312,7 +336,7 @@
         p.dsGhe[idxTrong] = {
           ghe: idxTrong + 1, kieu: "nguoi", ten: tenMinh, tenHienThi: be.tenThuLinh || be.ten,
           toc: ["nhan", "quy", "tien"].includes(be.chungLoai) ? be.chungLoai : "nhan",
-          thoiKy: be.thoiKy || "do_da", doi: doiChon, mauIdx: mauChon, sanSang: false, congBang: false
+          thoiKy: be.thoiKy || "do_da", doi: doiChon, mauIdx: mauChon, sanSang: false, congBang: false, choPhepCoVan: true
         };
         p.congBang = tinhCongBangHieuLuc(p.dsGhe);
         p.capNhatLuc = Date.now();
@@ -353,6 +377,26 @@
           }
           p.congBang = tinhCongBangHieuLuc(p.dsGhe);
           p.capNhatLuc = Date.now();
+          luuKho(kho);
+          return { thanhCong: true, phong: cloneJson(p) };
+        }
+        if (hanhDong === "cho_phep_co_van") {
+          if (p.trangThai !== "cho" && p.trangThai !== "dang_dau") return { thanhCong: false, ma: "da_ket_thuc" };
+          const bat = ts.choPhep !== false;
+          p.dsGhe[gheMinh].choPhepCoVan = bat;
+          p.capNhatLuc = Date.now();
+          if (p.trangThai === "dang_dau") {
+            const list = kho.suKien[phongId] || (kho.suKien[phongId] = []);
+            const benMinh = timBenCuaTaiKhoan(p.dsGhe, tenMinh);
+            const tickHien = Math.max(0, Math.floor((p.capNhatLuc - (p.batDauLucMs || p.capNhatLuc)) / Math.max(20, p.nhipMs || 100)));
+            const maxTick = list.length ? list[list.length - 1].tick : 0;
+            const stt = list.length ? (list[list.length - 1].stt + 1) : 1;
+            const tick = Math.max(1, tickHien + (p.tickTre || 10), maxTick);
+            list.push({
+              stt, tick, ben: benMinh,
+              duLieu: { kieu: "co_van_cai_dat", ben: benMinh, ten: tenMinh, choPhep: bat }
+            });
+          }
           luuKho(kho);
           return { thanhCong: true, phong: cloneJson(p) };
         }
@@ -422,6 +466,9 @@
         p.tickTre = (tuyChon && Number.isInteger(tuyChon.tickTre)) ? tuyChon.tickTre : 10;
         p.nhipMs = (tuyChon && Number.isInteger(tuyChon.nhipMs)) ? tuyChon.nhipMs : 100;
         p.rotMangThuaGiay = Math.max(1, Math.min(600, Math.round(Number(tuyChon && tuyChon.rotMangThuaGiay) || p.rotMangThuaGiay || rotMangMd)));
+        p.coVanHetNhipGiay = Math.max(1, Math.min(600, Math.round(Number(tuyChon && tuyChon.coVanHetNhipGiay) || p.coVanHetNhipGiay || cvHetNhipMd)));
+        p.coVanSoLanNoiLai = Math.max(0, Math.min(10, Math.floor((tuyChon && tuyChon.coVanSoLanNoiLai != null) ? Number(tuyChon.coVanSoLanNoiLai) : (p.coVanSoLanNoiLai != null ? Number(p.coVanSoLanNoiLai) : cvNoiLaiMd))));
+        p.coVanTrangThai = {};
         p.hatGiong = (tuyChon && tuyChon.hatGiong) || (Math.floor(Math.random() * 2147483000) + 1);
         p.congBang = tinhCongBangHieuLuc(p.dsGhe);
         p.batDauLucMs = Date.now();
@@ -466,10 +513,41 @@
         const nowS = Math.floor(luc / 1000);
         const tickMc = p.batDauLucMs ? Math.max(0, Math.floor((luc - p.batDauLucMs) / Math.max(20, p.nhipMs || 100))) : 0;
         const rotS = Math.max(1, Number(p.rotMangThuaGiay) || rotMangMd);
+        const cvS = Math.max(1, Number(p.coVanHetNhipGiay) || cvHetNhipMd);
+        const cvNoiLai = Math.max(0, Number(p.coVanSoLanNoiLai != null ? p.coVanSoLanNoiLai : cvNoiLaiMd));
+        p.coVanTrangThai = p.coVanTrangThai || {};
         if (p.trangThai === "dang_dau") {
           p.nhipSong = p.nhipSong || {};
           p.nhipSong[tenMinh] = nowS;
           p.capNhatLuc = luc;
+
+          // Xử lý nối lại của chính mình nếu cố vấn đang tiếp quản
+          const stMinh = p.coVanTrangThai[tenMinh];
+          const benMinh = timBenCuaTaiKhoan(p.dsGhe, tenMinh);
+          if (stMinh && stMinh.dangTiepQuan) {
+            const daLoaiMinh = list.some(s => s.ben === benMinh && s.duLieu && (s.duLieu.kieu === "mat_ket_noi_thua" || s.duLieu.kieu === "dau_hang"));
+            if (!daLoaiMinh) {
+              const lan = Number(stMinh.lanNoiLai) || 0;
+              if (lan < cvNoiLai) {
+                const lanMoi = lan + 1;
+                const stt = list.length ? (list[list.length - 1].stt + 1) : 1;
+                const maxTick = list.length ? list[list.length - 1].tick : 0;
+                const tick = Math.max(1, tickMc + (p.tickTre || 10), maxTick);
+                stMinh.dangTiepQuan = false;
+                stMinh.lanNoiLai = lanMoi;
+                stMinh.tickTraQuyen = tick;
+                stMinh.hetLuotNoiLai = lanMoi >= cvNoiLai;
+                stMinh.khoaCauDen = nowS + hoiChieuMd;
+                list.push({
+                  stt, tick, ben: benMinh,
+                  duLieu: { kieu: "co_van_tra_quyen", ben: benMinh, ten: tenMinh, lanNoiLai: lanMoi, tuCauSau: true }
+                });
+              } else {
+                stMinh.hetLuotNoiLai = true;
+              }
+            }
+          }
+
           const soNguoi = p.dsGhe.filter(g => g.kieu === "chu_phong" || g.kieu === "nguoi").length;
           if (soNguoi >= 2) {
             const startS = Math.floor((p.batDauLucMs || luc) / 1000);
@@ -483,9 +561,9 @@
               if (!tenP || tenP === tenMinh) continue;
               const lastS = Number(p.nhipSong[tenP]) || startS;
               const vangS = nowS - lastS;
+              const daLoai = list.some(s => s.ben === benDem && s.duLieu && (s.duLieu.kieu === "mat_ket_noi_thua" || s.duLieu.kieu === "dau_hang"));
               if (vangS >= rotS) {
-                const daCo = list.some(s => s.ben === benDem && s.duLieu && (s.duLieu.kieu === "mat_ket_noi_thua" || s.duLieu.kieu === "dau_hang"));
-                if (!daCo) {
+                if (!daLoai) {
                   const stt = list.length ? (list[list.length - 1].stt + 1) : 1;
                   const maxTick = list.length ? list[list.length - 1].tick : 0;
                   const tick = Math.max(1, tickMc + (p.tickTre || 10), maxTick);
@@ -494,6 +572,26 @@
                     tick,
                     ben: benDem,
                     duLieu: { kieu: "mat_ket_noi_thua", ben: benDem, ten: tenP, vangGiay: vangS, lyDo: "rot_mang" }
+                  });
+                }
+                if (p.coVanTrangThai[tenP]) p.coVanTrangThai[tenP].dangTiepQuan = false;
+              } else if (vangS >= cvS && !daLoai && g.choPhepCoVan !== false) {
+                const stP = p.coVanTrangThai[tenP] || { lanNoiLai: 0, dangTiepQuan: false };
+                if (!stP.dangTiepQuan) {
+                  const capCv = p.congBang ? chuanCapCoVan(tc.coVanCongBang, 2) : chuanCapCoVan(g.capCoVan, cvCapMd);
+                  const stt = list.length ? (list[list.length - 1].stt + 1) : 1;
+                  const maxTick = list.length ? list[list.length - 1].tick : 0;
+                  const tick = Math.max(1, tickMc + (p.tickTre || 10), maxTick);
+                  stP.dangTiepQuan = true;
+                  stP.tickTiepQuan = tick;
+                  stP.cap = capCv;
+                  stP.lanNoiLai = Number(stP.lanNoiLai) || 0;
+                  p.coVanTrangThai[tenP] = stP;
+                  list.push({
+                    stt,
+                    tick,
+                    ben: benDem,
+                    duLieu: { kieu: "co_van_tiep_quan", ben: benDem, ten: tenP, cap: capCv, vangGiay: vangS }
                   });
                 }
               }
@@ -508,6 +606,9 @@
           tickAnToan: tickMc,
           tickTre: p.tickTre || 10,
           rotMangThuaGiay: rotS,
+          coVanHetNhipGiay: cvS,
+          coVanSoLanNoiLai: cvNoiLai,
+          coVanTrangThai: cloneJson(p.coVanTrangThai || {}),
           nhipSong: cloneJson(p.nhipSong || {}),
           gioMayChu: nowS,
           dsSuKien: cloneJson(list.filter(s => s.stt > sau)),
@@ -533,6 +634,7 @@
         }
         p.trangThai = "ket_thuc";
         p.nhipSong = {};
+        p.coVanTrangThai = {};
         p.ketQua = {
           trangThai: (kq && kq.trangThai) || kqCu.trangThai || "ket_thuc",
           doiThang: (kq && kq.doiThang != null) ? kq.doiThang : kqCu.doiThang,
@@ -631,3 +733,4 @@
 // 08/12/2026 21:42 - BƯỚC: TC_D12C5d
 // 09/12/2026 08:28 - BƯỚC: TC_D12C5b3 (bổ sung nhipSong & rotMangThuaGiay xử thua rớt mạng quá 60 giây trên kênh giả local)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (hỗ trợ coBanDo nho/trung_binh/lon trong phòng offline & Supabase)
+// 23/12/2026 16:22 - BƯỚC: TC_D12C5e (chuẩn hoá cấp Cố vấn số nguyên 1..4 theo 4 đời, tương thích ngược so/trung/cao)

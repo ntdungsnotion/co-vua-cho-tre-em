@@ -485,9 +485,14 @@ const caiDat = $("d3CaiDat") ? taoCaiDat({ nut: $("d3CaiDat"), am: amChon, doHoa
     chon: so => vung.mauPhe.chon(so)
   } : null,
   nutThem: TD ? (tuyChon.nutCaiDat || null) : null,
-  // TC_D12C4a (người dùng 02/12/2026): bật / tắt 2 thanh ❤️ máu + 🤝 trung thành trên đầu lính đang chọn
-  congTac: chonQuan ? [{ ma: "thanh_linh", bieuTuong: "🪖", ten: "Thanh trên đầu lính", phu: "Máu ❤️ và trung thành 🤝 của lính đang chọn",
-    bat: () => chonQuan.thanhBat(), datBat: b => chonQuan.datThanh(b) }] : null }) : null;
+  // TC_D12C4a (người dùng 02/12/2026): bật / tắt 2 thanh ❤️ máu + 🤝 trung thành trên đầu lính đang chọn; TC_D12C5e: + congTacCaiDat
+  congTac: (() => {
+    const ds = [];
+    if (chonQuan) ds.push({ ma: "thanh_linh", bieuTuong: "🪖", ten: "Thanh trên đầu lính", phu: "Máu ❤️ và trung thành 🤝 của lính đang chọn",
+      bat: () => chonQuan.thanhBat(), datBat: b => chonQuan.datThanh(b) });
+    if (TD && tuyChon && Array.isArray(tuyChon.congTacCaiDat)) ds.push(...tuyChon.congTacCaiDat);
+    return ds.length ? ds : null;
+  })() }) : null;
 if (GAME || TD) {
   for (const id of ["d3DoiHinh", "d3ThuTran", "d3Tua", "d3ThemNd", "d3LamLai"]) if ($(id)) $(id).hidden = true; // nút thử: chỉ trang thử
 } else if (VUNG) {
@@ -688,3 +693,4 @@ if (typeof document !== "undefined" && document.body && document.body.dataset.ch
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (bảng màu phe trong ⚙️ Cài đặt, capNhatMauPhe đổi màu sống, __dt3d.mauPhe)
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bọc khoiDongTheGioi3D cho Thách đấu dùng chung 100% engine Thung Lũng; giữ nguyên dt_thung_lung.html)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (nối dvTl, hTl, laThachDau, chamBan(chonH) & chamCtBanTl vào taoQuanDanhQuan)
+// 23/12/2026 11:16 - BƯỚC: TC_D12C5e (nối tuyChon.congTacCaiDat vào mảng congTac của taoCaiDat)
