@@ -124,7 +124,13 @@ function docTaiKhoan() {
     };
   }
   let phien = null;
-  try { phien = JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || "null"); } catch (e) { phien = null; }
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function") phien = window.KC_PHIEN.doc();
+  else {
+    try {
+      const ss = sessionStorage.getItem("coVuaTaiKhoanDangNhap");
+      phien = JSON.parse(ss || localStorage.getItem("coVuaTaiKhoanDangNhap") || "null");
+    } catch (e) { phien = null; }
+  }
   const gia = LA_THU || (function () { try { return sessionStorage.getItem("kc_dt_may_chu_gia") === "1"; } catch (e) { return false; } })();
   if (phien && phien.tenDangNhap) {
     const td = window.KC_DT_TIEN_DO ? window.KC_DT_TIEN_DO.doc(phien.tenDangNhap) : null;
@@ -1377,3 +1383,4 @@ async function moSanTran(phongTrucTuyen) {
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (chọn 3 cỡ bản đồ nho/trung_binh/lon đồng bộ phòng & hiện báo phép Thủ lĩnh 100% / Hư ảnh 80%)
 // 23/12/2026 16:22 - BƯỚC: TC_D12C5e (cập nhật mô tả phụ công tắc Cố vấn gồm điều quân & trả lời thay, thêm móc __tdTest.epTinhHuongDieuQuan)
 // 24/12/2026 21:37 - BƯỚC: TC_D18B (khóa truy cập dt_thach_dau.html khi game đang ẩn)
+// 24/12/2026 21:55 - BƯỚC: KC_00D2-B3 (đọc phiên đăng nhập chung qua KC_PHIEN / localStorage)

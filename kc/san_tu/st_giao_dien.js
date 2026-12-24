@@ -62,11 +62,18 @@
   let g = null;              // lượt chơi hiện tại
   let maDoKho = "de";
   // Sổ ghi nhớ từ: tách riêng theo tên đăng nhập của bé (máy dùng chung)
-  let tenBe = "";
-  try { tenBe = (JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || "null") || {}).tenDangNhap || ""; } catch (e) { tenBe = ""; }
+  // KC_00D2-B3 (24/12/2026 21:55): đọc/ghi phiên chung qua KC_PHIEN (localStorage, mở tab mới không mất phiên)
+  const layPhien = () => {
+    if (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function") return window.KC_PHIEN.doc();
+    try {
+      const ss = sessionStorage.getItem("coVuaTaiKhoanDangNhap");
+      if (ss) return JSON.parse(ss);
+      return JSON.parse(localStorage.getItem("coVuaTaiKhoanDangNhap") || "null");
+    } catch (e) { return null; }
+  };
+  let tenBe = (layPhien() || {}).tenDangNhap || "";
   // Xem thử cho bố mẹ (#xem-keo): mở mọi màn của một đường đua trong lần mở trang này, không lưu
   const xemThu = (location.hash.match(/^#xem-(\w+)$/) || [])[1];
-  const layPhien = () => { try { return JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || "null"); } catch (e) { return null; } };
   const coMayChu = typeof kcGoiRpc === "function" && typeof kcSupabaseClient !== "undefined";
   const dangXemThu = !!(xemThu && ST.DUONG_DUA.some(d => d.ma === xemThu && d.daCo));
   // KC_03A: bé đã đăng nhập (không phải xem thử) thì sổ ghi nhớ từ nằm ở Sổ Ghi Nhớ chung trên máy chủ
@@ -319,7 +326,11 @@
     if (typeof diemSo !== "number") return;
     try {
       const p = layPhien();
-      if (p && p.tenDangNhap === tenBe) { p.diemSo = diemSo; sessionStorage.setItem("coVuaTaiKhoanDangNhap", JSON.stringify(p)); }
+      if (p && p.tenDangNhap === tenBe) {
+        p.diemSo = diemSo;
+        if (window.KC_PHIEN && typeof window.KC_PHIEN.luu === "function") window.KC_PHIEN.luu(p);
+        else localStorage.setItem("coVuaTaiKhoanDangNhap", JSON.stringify(p));
+      }
     } catch (e) { /* bỏ qua */ }
   }
   function catKimCuong() {

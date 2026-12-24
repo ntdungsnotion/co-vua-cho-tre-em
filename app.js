@@ -62,34 +62,38 @@ var APP_TRANG_CHU = "index.html";
 var appThongTinHienThi = null;
 
 /**
- * Hàm lưu toàn bộ thông tin tài khoản đang đăng nhập vào sessionStorage.
+ * KC_00D2-B3 (24/12/2026 21:55): lưu phiên chung qua KC_PHIEN (localStorage, mở tab mới không mất phiên).
  * Gọi sau khi đăng nhập/đăng ký thành công và sau mỗi lần điểm/level/trang bị đổi.
  */
 function appLuuPhienDangNhap() {
   if (!appTaiKhoanDangNhap) return;
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.luu === "function") { window.KC_PHIEN.luu(appTaiKhoanDangNhap); return; }
   try {
-    sessionStorage.setItem(APP_KHOA_LUU_PHIEN, JSON.stringify(appTaiKhoanDangNhap));
+    localStorage.setItem(APP_KHOA_LUU_PHIEN, JSON.stringify(appTaiKhoanDangNhap));
+    sessionStorage.removeItem(APP_KHOA_LUU_PHIEN);
   } catch (loi) {
-    // Một số trình duyệt/chế độ ẩn danh chặn sessionStorage -> bỏ qua, F5 sẽ phải
-    // đăng nhập lại như trước, không ảnh hưởng các chức năng khác
+    try { sessionStorage.setItem(APP_KHOA_LUU_PHIEN, JSON.stringify(appTaiKhoanDangNhap)); } catch (e2) { /* bỏ qua */ }
   }
 }
 
 /** Hàm xóa phiên đăng nhập đã lưu, gọi khi Đăng Xuất */
 function appXoaPhienDangNhap() {
-  try {
-    sessionStorage.removeItem(APP_KHOA_LUU_PHIEN);
-  } catch (loi) {
-    // Bỏ qua nếu trình duyệt chặn sessionStorage
-  }
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.xoa === "function") { window.KC_PHIEN.xoa(); return; }
+  try { localStorage.removeItem(APP_KHOA_LUU_PHIEN); } catch (loi) { /* bỏ qua */ }
+  try { sessionStorage.removeItem(APP_KHOA_LUU_PHIEN); } catch (loi) { /* bỏ qua */ }
 }
 
 /** Hàm đọc lại phiên đăng nhập đã lưu (trả về null nếu chưa có hoặc lỗi) */
 function appKhoiPhucPhienDangNhap() {
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function") return window.KC_PHIEN.doc();
   try {
-    var chuoi = sessionStorage.getItem(APP_KHOA_LUU_PHIEN);
-    if (!chuoi) return null;
-    return JSON.parse(chuoi);
+    var chuoiSs = sessionStorage.getItem(APP_KHOA_LUU_PHIEN);
+    if (chuoiSs) {
+      try { localStorage.setItem(APP_KHOA_LUU_PHIEN, chuoiSs); sessionStorage.removeItem(APP_KHOA_LUU_PHIEN); } catch (e) { /* bỏ qua */ }
+      return JSON.parse(chuoiSs);
+    }
+    var chuoi = localStorage.getItem(APP_KHOA_LUU_PHIEN);
+    return chuoi ? JSON.parse(chuoi) : null;
   } catch (loi) {
     return null;
   }
@@ -229,14 +233,21 @@ document.addEventListener("kcMatPhien", function () {
   appCapNhatMenuTheoVaiTro(null);
 });
 
-/** KC_00C-1: trình duyệt có cho dùng sessionStorage không (chế độ riêng tư có thể chặn) */
+/** KC_00C-1 / KC_00D2-B3: trình duyệt có cho dùng localStorage (hoặc dự phòng sessionStorage) không */
 function appCoTheLuuPhien() {
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.coKho === "function") return window.KC_PHIEN.coKho();
   try {
-    sessionStorage.setItem("__thu", "1");
-    sessionStorage.removeItem("__thu");
+    localStorage.setItem("__thu", "1");
+    localStorage.removeItem("__thu");
     return true;
   } catch (loi) {
-    return false;
+    try {
+      sessionStorage.setItem("__thu", "1");
+      sessionStorage.removeItem("__thu");
+      return true;
+    } catch (e2) {
+      return false;
+    }
   }
 }
 

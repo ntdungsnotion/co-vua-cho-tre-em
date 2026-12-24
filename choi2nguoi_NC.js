@@ -106,10 +106,11 @@ function c2nGanClick(id, ham) {
   if (nut) nut.addEventListener("click", ham);
 }
 
-/** Đọc phiên đăng nhập do app.js lưu (KHÔNG bao giờ chứa mật khẩu) */
+/** Đọc phiên đăng nhập chung (KC_00D2-B3 24/12/2026 21:55: KC_PHIEN localStorage; KHÔNG bao giờ chứa mật khẩu) */
 function c2nDocPhienDangNhap() {
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function") return window.KC_PHIEN.doc();
   try {
-    var chuoi = sessionStorage.getItem(C2N_KHOA_PHIEN);
+    var chuoi = sessionStorage.getItem(C2N_KHOA_PHIEN) || localStorage.getItem(C2N_KHOA_PHIEN);
     if (!chuoi) return null;
     return JSON.parse(chuoi);
   } catch (loi) {
@@ -119,10 +120,12 @@ function c2nDocPhienDangNhap() {
 
 /** Ghi lại phiên sau khi kim cương/EXP thay đổi để trang chính hiển thị đúng */
 function c2nLuuPhienDangNhap() {
+  if (!c2nDocPhienDangNhap()) return; // KC_00D2-B2: da mat phien thi khong ghi lai
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.luu === "function") { window.KC_PHIEN.luu(c2nTaiKhoan); return; }
   try {
-    if (!sessionStorage.getItem(C2N_KHOA_PHIEN)) return; // KC_00D2-B2: da mat phien thi khong ghi lai
-    sessionStorage.setItem(C2N_KHOA_PHIEN, JSON.stringify(c2nTaiKhoan));
-  } catch (loi) { /* trình duyệt chặn sessionStorage -> bỏ qua */ }
+    localStorage.setItem(C2N_KHOA_PHIEN, JSON.stringify(c2nTaiKhoan));
+    sessionStorage.removeItem(C2N_KHOA_PHIEN);
+  } catch (loi) { /* trình duyệt chặn storage -> bỏ qua */ }
 }
 
 /** Nhớ / quên phòng đang chơi để làm mới trang (F5) không mất ván */
