@@ -152,6 +152,10 @@ function docTaiKhoan() {
   return null;
 }
 
+if (window.KC_DT_CAU_HINH && typeof window.KC_DT_CAU_HINH.chanNeuKhoa === "function") {
+  if (await window.KC_DT_CAU_HINH.chanNeuKhoa()) await new Promise(() => {});
+}
+
 const be = docTaiKhoan();
 if (!be) {
   location.replace("dautruongtrithuc.html");
@@ -1372,3 +1376,4 @@ async function moSanTran(phongTrucTuyen) {
 // 16/12/2026 15:01 - BƯỚC: TC_D12D2 (tăng nhịp đồng bộ chuKyGui 1.2s và xemGiay 0.8s cho bản sao cauHinh Thách đấu)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (chọn 3 cỡ bản đồ nho/trung_binh/lon đồng bộ phòng & hiện báo phép Thủ lĩnh 100% / Hư ảnh 80%)
 // 23/12/2026 16:22 - BƯỚC: TC_D12C5e (cập nhật mô tả phụ công tắc Cố vấn gồm điều quân & trả lời thay, thêm móc __tdTest.epTinhHuongDieuQuan)
+// 24/12/2026 21:37 - BƯỚC: TC_D18B (khóa truy cập dt_thach_dau.html khi game đang ẩn)

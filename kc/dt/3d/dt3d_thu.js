@@ -100,6 +100,9 @@ export async function khoiDongTheGioi3D(tuyChon = null) {
 const TD = !!(tuyChon && tuyChon.cheDo === "thach_dau");
 const t0 = performance.now();
 const GAME = !TD && document.body.dataset.cheDo === "game";
+if (GAME && window.KC_DT_CAU_HINH && typeof window.KC_DT_CAU_HINH.chanNeuKhoa === "function") {
+  if (await window.KC_DT_CAU_HINH.chanNeuKhoa()) await new Promise(() => {});
+}
 const VUNG = TD || GAME || new URLSearchParams(location.search).has("vung");
 const chuTai = $("d3TaiChu");
 if ($("d3Tai")) $("d3Tai").hidden = false;
@@ -694,3 +697,4 @@ if (typeof document !== "undefined" && document.body && document.body.dataset.ch
 // 09/12/2026 08:40 - BƯỚC: TC_D12C5b3 (bọc khoiDongTheGioi3D cho Thách đấu dùng chung 100% engine Thung Lũng; giữ nguyên dt_thung_lung.html)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (nối dvTl, hTl, laThachDau, chamBan(chonH) & chamCtBanTl vào taoQuanDanhQuan)
 // 23/12/2026 11:16 - BƯỚC: TC_D12C5e (nối tuyChon.congTacCaiDat vào mảng congTac của taoCaiDat)
+// 24/12/2026 21:37 - BƯỚC: TC_D18B (khóa truy cập dt_thung_lung.html khi game đang ẩn)

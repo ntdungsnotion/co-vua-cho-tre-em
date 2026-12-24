@@ -17,7 +17,7 @@
 //   TC_D12C1 01/12/2026 (nhóm 🪖 Quân số thô; báo / nghe sự kiện kcDtCauHinhDaLuu với mục 🪖 Quân);
 //   TC_D12C5a 07/12/2026 (thông số trận thời gian thực tran.*, vinhQuang.*, hỏi đáp / vai trò / cố vấn / công bằng);
 //   TC_D12D 08/12/2026 11:47 (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI);
-//   TC_D18B 21/12/2026 21:52 (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi);
+//   TC_D18B 24/12/2026 21:37 (thanh bật / ẩn & khóa link truy cập Đấu Trường Tri Thức cho mọi tài khoản);
 //   TC_D12C5e 23/12/2026 16:22 (nhãn 4 cấp theo 4 đời + xử lý đúng kiểu số cho danh sách chọn coVan.capMacDinh & congBang.coVan)
 // PHỤ THUỘC: qt_dt_khung.js (QDT: mục này gắn vào khung, vỏ màn hình dựng ở QDT.dangKyMuc bên dưới), ../admin_NC.js, quantri_NC.js,
 //   dt/dt_cau_hinh.js (KC_DT_CAU_HINH: tron, khac), qt_dau_truong.css; SQL repo_rieng SQL/supabase_tc_d18a_thong_so.sql.
@@ -822,7 +822,7 @@ function qdSauVeAmThanh() {
 }
 
 // ================================================================
-// TC_D18B: BẬT / ẨN LINK ĐẤU TRƯỜNG TRÊN TRANG TRÒ CHƠI (lưu ngay vào cau_hinh.hienLink)
+// TC_D18B: BẬT / ẨN & KHÓA LINK ĐẤU TRƯỜNG CHO MỌI TÀI KHOẢN (lưu ngay vào cau_hinh.hienLink)
 // ================================================================
 function qdVeHienLink() {
   var hop = qdEl("qdHienLinkHop");
@@ -834,11 +834,11 @@ function qdVeHienLink() {
   hop.innerHTML = '<div class="qdHienLinkThongTin">'
     + '<strong>🏰 Link Đấu Trường Tri Thức ở trang Trò Chơi</strong>'
     + '<span class="qdHienLinkNhan ' + (hien ? "dangHien" : "dangAn") + '">'
-    + (hien ? "🟢 Đang hiện với các bé" : "🟠 Đang ẩn với các bé (chỉ quản trị thấy)")
+    + (hien ? "🟢 Đang mở (mọi tài khoản truy cập được)" : "🔒 Đang ẩn & khóa truy cập (mọi tài khoản)")
     + '</span></div>'
     + '<button type="button" id="qdNutHienLink" class="adminNut ' + (hien ? "adminNutPhu" : "adminNutThanhCong") + '"'
     + (!QD.coMayChu || QD.dangLuu ? " disabled" : "") + '>'
-    + (QD.dangLuu ? "Đang lưu…" : (hien ? "🙈 Ẩn link game" : "👁️ Hiện link game")) + '</button>';
+    + (QD.dangLuu ? "Đang lưu…" : (hien ? "🔒 Ẩn & khóa game" : "👁️ Mở lại game")) + '</button>';
   var nut = qdEl("qdNutHienLink");
   if (nut) nut.addEventListener("click", qdDoiHienLink);
 }
@@ -849,7 +849,7 @@ function qdDoiHienLink() {
   var banLuu = qdChep(QD.daLuu.cau_hinh);
   banLuu.hienLink = moi;
   var sua = KC_DT_CAU_HINH.khac(QD.md.cau_hinh, banLuu) || {};
-  var ghiChu = moi ? "Hiện link Đấu Trường trên trang Trò Chơi" : "Ẩn link Đấu Trường trên trang Trò Chơi";
+  var ghiChu = moi ? "Mở lại link Đấu Trường Tri Thức" : "Ẩn và khóa link Đấu Trường Tri Thức";
   QD.dangLuu = true;
   qdVeHienLink();
   qdCapNhatDem();
@@ -867,8 +867,8 @@ function qdDoiHienLink() {
     qdCapNhatDem();
     window.dispatchEvent(new CustomEvent("kcDtCauHinhDaLuu", { detail: { tu: "thongso" } }));
     adminBaoTin(moi
-      ? "✅ Đã bật hiện link Đấu Trường Tri Thức trên trang Trò Chơi."
-      : "✅ Đã ẩn link Đấu Trường Tri Thức trên trang Trò Chơi (bé không còn thấy, quản trị vẫn thấy).", true);
+      ? "✅ Đã mở lại link truy cập Đấu Trường Tri Thức."
+      : "✅ Đã ẩn và khóa link truy cập Đấu Trường Tri Thức cho mọi tài khoản.", true);
     if (qdSoChuaLuu() === 0) qdTai();
   });
 }
@@ -889,5 +889,5 @@ function qdHoanTac(id) {
 // 07/12/2026 16:55 - BƯỚC: TC_D12C5a (nhãn + hộp chọn chế độ thắng cho thông số trận thời gian thực và Vinh quang)
 // 08/12/2026 11:47 - BƯỚC: TC_D12D (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI)
 // 09/12/2026 08:27 - BƯỚC: TC_D12C5b3 (nhãn rotMangThuaGiay: rớt mạng quá số giây xử thua ở trận Thách đấu)
-// 21/12/2026 21:52 - BƯỚC: TC_D18B (thanh bật / ẩn nhanh link Đấu Trường Tri Thức trên trang Trò Chơi)
+// 24/12/2026 21:37 - BƯỚC: TC_D18B (đổi nhãn thành ẩn & khóa link truy cập Đấu Trường cho mọi tài khoản)
 // 23/12/2026 16:22 - BƯỚC: TC_D12C5e (nhãn 4 cấp theo 4 đời, sửa kiểu số cho QD.CHON & tương thích ngược so/trung/cao)
