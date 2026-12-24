@@ -65,15 +65,17 @@ function apiGoiRpc(tenHam, thamSo) {
 }
 
 /**
- * KC_00D2-R: ma phien cua tai khoan dang dang nhap tren the nay (sessionStorage chung
- * "coVuaTaiKhoanDangNhap", app.js / kc_auth.js ghi). Chi tra ma khi DUNG ten dang goi;
+ * KC_00D2-R / KC_00D2-B3 (24/12/2026 21:55): ma phien cua tai khoan dang dang nhap (localStorage chung
+ * "coVuaTaiKhoanDangNhap" qua KC_PHIEN). Chi tra ma khi DUNG ten dang goi;
  * khong co thi tra "" (may chu tu choi, trang hien thong bao nhu loi thuong).
  */
 function apiMaPhien(tenDangNhap) {
   try {
-    var p = JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || "null");
+    var p = (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function")
+      ? window.KC_PHIEN.doc()
+      : JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || localStorage.getItem("coVuaTaiKhoanDangNhap") || "null");
     if (p && p.maPhien && p.tenDangNhap === tenDangNhap) return p.maPhien;
-  } catch (e) { /* che do an danh chan sessionStorage */ }
+  } catch (e) { /* che do an danh chan storage */ }
   // Du phong: trang chinh Co Vua giu tai khoan trong bien appTaiKhoanDangNhap (app.js)
   if (typeof appTaiKhoanDangNhap !== "undefined" && appTaiKhoanDangNhap &&
       appTaiKhoanDangNhap.tenDangNhap === tenDangNhap && appTaiKhoanDangNhap.maPhien) {
