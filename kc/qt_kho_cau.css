@@ -53,6 +53,7 @@ label.qkcHop { display: inline-flex; flex-direction: row; align-items: center; g
 .qkcNhan.nguonBe { background: #e3f1ff; color: #1d5fa0; }
 .qkcNhan.dangDung { background: #efe3d1; color: #7a4a12; }
 .qkcNhan.nhayCam { background: #ffe4cc; color: #9a4b00; }
+.qkcNhan.gioiHanTuoi { background: #fde8ef; color: #9c1f4b; font-weight: 800; border: 1px solid #f5bfd0; }
 .qkcNoiDung { margin: 8px 0 6px; font-size: 1.02rem; line-height: 1.4; overflow-wrap: anywhere; }
 .qkcHinhChu { font-size: 1.4rem; }
 .qkcDapAn { margin: 0 0 6px; padding-left: 26px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; }
@@ -141,6 +142,7 @@ textarea.loi, input.loi { border: 2px solid var(--mau-that-bai) !important; }
 /* ---- cấu hình ---- */
 .qkcLuoiCh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .qkcCh { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px dashed #eee8fb; font-size: 0.88rem; }
+.qkcCh.qkcChRong { grid-template-columns: minmax(0, 1fr); }
 .qkcCh small { color: var(--mau-chu-nhat); }
 .qkcCh input[type="number"], .qkcCh input[type="text"] { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--mau-vien); border-radius: 8px; font-family: inherit; }
 .qkcCh input[type="checkbox"] { width: 22px; height: 22px; justify-self: start; }
@@ -149,6 +151,7 @@ textarea.loi, input.loi { border: 2px solid var(--mau-that-bai) !important; }
   .qkcDapAn { grid-template-columns: minmax(0, 1fr); }
   .qkcFormLuoi { grid-template-columns: minmax(0, 1fr); }
   .qkcCh { grid-template-columns: minmax(0, 1fr) 90px; }
+  .qkcCh.qkcChRong { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 900px) {
   .qkcLocLuoi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -210,3 +213,4 @@ textarea.loi, input.loi { border: 2px solid var(--mau-that-bai) !important; }
 }
 /* 12/11/2026 - BƯỚC: KC_06C */
 /* 18/11/2026 - BƯỚC: KC_06C2 (tri thức của câu) */
+/* 27/12/2026 23:09 - BƯỚC: KC_10D1 (nhãn giới hạn tuổi + ô cấu hình chuỗi dài) */
