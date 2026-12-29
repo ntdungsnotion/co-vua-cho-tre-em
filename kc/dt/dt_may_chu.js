@@ -28,6 +28,7 @@
 //     lenhQuan(ten, [{ id, tu, den, toc, kieu, bia }]) -> { ok, gio, ds[{ id, batDau, tu, toc }] } (TC_D12C4a: lệnh cả nhóm lính)
 //     mauQuan(ten, [{ dv, mau }], giu) -> { ok, mat: [id] } (TC_D12C4b: máu lính sau trận đánh quái; quaiGiu / quaiDanh / quaiKet nhận cả lính; lenhQuan kiểu tien_danh)
 //     gio()                        -> giờ máy chủ (ms)
+// Cập nhật: 29/12/2026 10:50 (TC_D12C5e: sửa bước thời gian buocMs tránh lỗi làm tròn float8 trong tinhXay)
 //   kho: giống localStorage (getItem / setItem); không có thì giữ trong bộ nhớ.
 //   TC_D02C: trừ giá khi đặt móng + giới hạn số mỗi bé; lãnh địa (tường + cổng đã xong khép kín):
 //   bé khác không xây trong đó, lệnh đi không vào đó; tháp canh / tường / cổng soi sương theo tầm nhìn riêng.
@@ -294,16 +295,27 @@
         const so = new Map(); let toiSau = Infinity;
         for (const t of tho) if (t.dich != null) { if (t.toi <= t0) so.set(t.dich, (so.get(t.dich) || 0) + 1); else toiSau = Math.min(toiSau, t.toi); }
         if (!so.size && toiSau === Infinity) break;
-        let t1 = Math.min(bay, toiSau);
-        for (const [id, n] of so) { const c = ct.get(id), v = tocDoLam(c, n); t1 = Math.min(t1, t0 + (1 - tienLam(c)) / v * 1000); }
+        let buocMs = Math.max(0, Math.min(bay - t0, toiSau === Infinity ? Infinity : toiSau - t0));
+        const toc = new Map();
         for (const [id, n] of so) {
-          const c = ct.get(id), v = tocDoLam(c, n), p = Math.min(1, tienLam(c) + v * (t1 - t0) / 1000);
-          if (c.sua) { c.sua.tienDo = p; if (p >= 1 - 1e-9) suaXong(c); continue; } // TC_D06C7e: sửa xong không tính là "xây xong"
+          const c = ct.get(id), v = tocDoLam(c, n);
+          toc.set(id, v);
+          const canMs = Math.max(0, (1 - tienLam(c)) / v * 1000);
+          if (canMs < buocMs) buocMs = canMs;
+        }
+        const t1 = Math.min(bay, t0 + buocMs);
+        let coXong = false;
+        for (const [id] of so) {
+          const c = ct.get(id), v = toc.get(id), canMs = Math.max(0, (1 - tienLam(c)) / v * 1000);
+          const xongNgay = canMs <= buocMs + 1e-6 || tienLam(c) + v * buocMs / 1000 >= 1 - 1e-6;
+          const p = xongNgay ? 1 : Math.min(1, tienLam(c) + v * buocMs / 1000);
+          if (c.sua) { c.sua.tienDo = p; if (xongNgay) { suaXong(c); coXong = true; } continue; } // TC_D06C7e: sửa xong không tính là "xây xong"
           c.tienDo = p;
-          if (c.tienDo >= 1 - 1e-9) { hoanThanh(c, Math.round(t1)); xong.push(c); }
+          if (xongNgay) { hoanThanh(c, Math.round(t1)); xong.push(c); coXong = true; }
         }
         for (const t of tho) if (t.dich != null && !dangLam(ct.get(t.dich))) sangTiep(t, t1);
-        t0 = t1;
+        if (!coXong && buocMs <= 0) break;
+        t0 = t1 > t0 ? t1 : (buocMs > 0 ? Math.min(bay, t0 + Math.max(buocMs, 0.001)) : t0);
       }
       // người đã sang móng khác / thôi xây: chỉ đổi phần xây của lệnh, GIỮ chỗ đứng (lệnh kế của máy bé so tốc độ
       // với chỗ thật; móng kế liền bên nên coi như đã tới)
@@ -2069,3 +2081,4 @@
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (tq.them chốt vị trí & xoá lệnh đi cũ của đơn vị khi vào trận Thách đấu)
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (mở suongCua/sucChua/toiLuc/laQuan, cache nhoDuong, apSatTranTd & lọc keoO theo đường đi ở Thách đấu)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (tq.danh / TD tq.danhCt nhận Thủ lĩnh, Thủ lĩnh thua về Lều nghỉ, phepHuAnh mặc định 0.8)
+// 29/12/2026 10:50 - BƯỚC: TC_D12C5e (vá lỗi làm tròn float8 ULP trong tinhXay bằng bước thời gian buocMs, đồng bộ SQL kc_dt_tinh_xay)
