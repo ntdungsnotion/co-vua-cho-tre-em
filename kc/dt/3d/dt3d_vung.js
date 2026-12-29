@@ -136,7 +136,15 @@ export async function vaoThungLung(the) {
     if (kq && Array.isArray(kq.ds) && the.capNhatMauPhe) the.capNhatMauPhe(kq.ds);
     return kq;
   }
-  const [quanh] = await Promise.all([mayChu.layQuanh(ten), hoiMauPhe()]);
+  let [quanh] = await Promise.all([mayChu.layQuanh(ten), hoiMauPhe()]);
+  if (!quanh || !quanh.ok) {
+    await new Promise(r => setTimeout(r, 600));
+    quanh = await mayChu.layQuanh(ten).catch(() => null);
+  }
+  if (!quanh || !quanh.ok) {
+    const lyDo = (quanh && quanh.lyDo) || "Chưa tải được dữ liệu thung lũng. Con kiểm tra mạng rồi tải lại trang nhé!";
+    throw Object.assign(new Error(lyDo), { lyDo });
+  }
   for (const n of quanh.nguon || []) lang.capNhatNguon(n.ma, n.con);
   for (const k in vao.kho) if (k in lang.kho) lang.kho[k] = vao.kho[k];
 
@@ -742,12 +750,13 @@ export async function vaoThungLung(the) {
     cv.addEventListener("pointermove", e => { if (giu && Math.hypot(e.clientX - giu.x, e.clientY - giu.y) > 12) thoiGiu(); });
     cv.addEventListener("pointerup", thoiGiu);
     cv.addEventListener("pointercancel", thoiGiu);
-    addEventListener("keydown", e => {
-      if (!cheDo || e.target.closest && e.target.closest("input, textarea")) return;
-      if (e.key === "Escape") luiMotBuoc();
-      else if ((e.key === "r" || e.key === "R") && cheDo === "cong") xoayCong();
-    });
   }
+  const onKeyDown = e => {
+    if (!cheDo || (e.target.closest && e.target.closest("input, textarea"))) return;
+    if (e.key === "Escape") luiMotBuoc();
+    else if ((e.key === "r" || e.key === "R") && cheDo === "cong") xoayCong();
+  };
+  addEventListener("keydown", onKeyDown);
   // TC_D03A - Ai xây: nông dân đang chọn; không thì nông dân rảnh gần móng nhất; không ai rảnh thì nông dân gần
   // nhất (bỏ việc đang làm). Thủ lĩnh không xây (trừ Lều trại). Đang xây dở thì xếp thêm vào hàng.
   function chonTho(ct) {
@@ -1270,6 +1279,7 @@ export async function vaoThungLung(the) {
     huy() {
       removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVis);
+      removeEventListener("keydown", onKeyDown);
       ngheQuanh.length = 0;
     },
     mauPhe: { tai: hoiMauPhe, chon: chonMauPhe }, // TC_D12C4e2
@@ -1403,3 +1413,4 @@ export async function vaoThungLung(the) {
 // 14/12/2026 23:05 - BƯỚC: TC_D12C5b3 (chiSoLinh kiểm tra laQuan(loai) tránh ném lỗi với Thủ lĩnh / nông dân)
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (veBan ưu tiên trạng thái đánh & xoá dv.duong khi lính địch vào trận Thách đấu)
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (veBan hiện động tác xây/gặt ruộng ngoại và cho đơn vị địch áp sát tầm đánh rồi chuyển sang đánh thật)
+// 23/12/2026 17:20 - BƯỚC: TC_D12C5e (kiểm quanh.ok + thử lại 1 lần khi vào vùng, tránh dựng làng trống giả khi layQuanh lỗi; gỡ keydown trong huy())

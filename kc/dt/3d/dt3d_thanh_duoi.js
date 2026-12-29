@@ -68,13 +68,16 @@ export function taoThanhDuoi($, macDinh) {
     lenh.classList.toggle("d3XemKhac", !!nguon && !giuLenh);
     lenh.classList.toggle("d3Trong", ![...lenh.querySelectorAll(".d3Nut:not([hidden])")].some(b => !(nguon && !giuLenh && b.matches(NUT_NGUOI))));
   }
-  setInterval(ve, 250);
+  const henVe = setInterval(ve, 250);
   return {
     xem(fn) { nguon = fn || null; giuLenh = false; ve(); },
     xemTruoc(fn) { nguon = fn || null; giuLenh = !!fn; ve(); },
-    dangXemTruoc: () => !!nguon && giuLenh, ve
+    dangXemTruoc: () => !!nguon && giuLenh,
+    ve,
+    huy() { clearInterval(henVe); }
   };
 }
 // 04/11/2026 - BƯỚC: TC_D06D
 // 26/11/2026 - BƯỚC: TC_D06D6 (xemTruoc: xem trước công trình định xây, giữ nút menu Xây)
 // 01/12/2026 - BƯỚC: TC_D12C3 (cùng dãy nút chỉ đổi chữ thì sửa tại chỗ, không thay nút: % hàng sinh lính đổi liên tục)
+// 23/12/2026 17:20 - BƯỚC: TC_D12C5e (thêm huy() xoá setInterval(ve, 250) tránh tranh thanh dưới)

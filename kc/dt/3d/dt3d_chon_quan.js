@@ -284,7 +284,7 @@ export function taoChonQuan(o) {
     return true;
   }
   let phimTruoc = { i: -1, t: 0 };
-  addEventListener("keydown", e => {
+  const onKeyDown = e => {
     if (e.target && (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable)) return;
     if (document.body.classList.contains("d3DangHoi") || document.querySelector(".d3Tran")) return;
     if ((e.key === "a" || e.key === "A") && !e.ctrlKey && !e.metaKey && !e.altKey && dsChon().length) { datTienDanh(true); baoGoiY("⚔️➜ · bật."); return; }
@@ -309,7 +309,8 @@ export function taoChonQuan(o) {
         }
       }
     }
-  });
+  };
+  addEventListener("keydown", onKeyDown);
   function giu() {
     const ds = dsChon(); if (!ds.length) return false;
     for (const h of ds) { const dv = h.dv; dv.lenhKieu = "giu"; dv.lenhBia = null; dv.cho = false; dv.lenhLuc = performance.now(); dv.lenhDen = null; lang.lenhDi(dv, { x: Math.floor(dv.x), y: Math.floor(dv.z) }); }
@@ -387,13 +388,20 @@ export function taoChonQuan(o) {
   }
 
   ctx.moiKhung(dt => { veVong(); veThanh(dsChon()); theoTiep(dt); if (DH) DH.tranhChen(lang.donVi.filter(d => d.laLinh), dt, DC); });
-  setInterval(veO, 300); veO();
+  const henVeO = setInterval(veO, 300); veO();
   return {
     co: () => dsChon().length > 0, ds: dsChon, chamLinh, chamDat, chamThuLinh, chamCt, bo, tt, chonNhom, taoNhom, datNhom, chonDs, giu, ve,
     tienDanh: () => tienDanh, datTienDanh, // TC_D12C4b
     thanhBat: () => thanhBat,
     datThanh(b) { thanhBat = !!b; try { localStorage.setItem(KHOA_THANH, thanhBat ? "1" : "0"); } catch (e) { /* chỉ nhớ trong lượt */ } },
     datThanhTran(fn) { thanhTran = typeof fn === "function" ? fn : null; }, // TC_D12C4e
+    huy() {
+      clearInterval(henVeO);
+      removeEventListener("keydown", onKeyDown);
+      khung.remove();
+      for (const el of thanh.values()) el.remove();
+      thanh.clear();
+    },
     moc: {
       thanh: () => [...thanh.values()].filter(el => el.isConnected).length, // số thanh đang vẽ trên đầu lính
       thanhDich: () => [...thanh.values()].filter(el => el.isConnected && el.dataset.dich === "1").length, // TC_D12C4e: số thanh đỏ (địch)
@@ -404,3 +412,4 @@ export function taoChonQuan(o) {
 // 02/12/2026 - BƯỚC: TC_D12C4b (nút ⚔️➜ Tiến đánh + phím A, dv.lenhLuc / lenhDen cho trận đánh quái)
 // 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thanh máu người trong trận quân đánh quân: datThanhTran, địch đỏ data-dich)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (phím tắt Ctrl + 1..3 gán nhóm / 1..3 chọn nhóm, chonDs)
+// 23/12/2026 17:35 - BƯỚC: TC_D12C5e (thêm huy() xoá setInterval(veO, 300), gỡ keydown & dọn khung/thanh)

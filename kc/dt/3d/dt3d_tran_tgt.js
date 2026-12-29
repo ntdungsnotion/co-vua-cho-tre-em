@@ -263,6 +263,7 @@ let sanhPollTimer = null;
 let phongPollTimer = null;
 let chuKyPhongCu = "";
 let tranHien = null;
+let phienSan = 0, dangMoSan = false, dangBatDau = false, phongMoId = null;
 
 function dungTatCaPollPhong() {
   clearInterval(sanhPollTimer); sanhPollTimer = null;
@@ -677,9 +678,10 @@ function veDanhSachPhongMo(ds) {
 }
 
 async function taiDsPhong() {
-  if (!coMang) return;
+  if (!coMang || dangBatDau || dangMoSan || tranHien) return;
   try {
     const kq = await ketNoiPhong.dsPhong();
+    if (dangBatDau || dangMoSan || tranHien || $("tdSanhPhong").hidden) return;
     if (!kq || !kq.thanhCong) {
       $("tdLoiSanh").textContent = dichLoiPhong(kq && kq.ma);
       $("tdLoiSanh").hidden = false;
@@ -689,6 +691,7 @@ async function taiDsPhong() {
     if (kq.phongDangO) {
       napPhongVaoState(kq.phongDangO);
       if (kq.phongDangO.trangThai === "dang_dau") {
+        if (dangBatDau || dangMoSan || tranHien || $("tdSanhPhong").hidden) return;
         dungTatCaPollPhong();
         moSanTran(kq.phongDangO);
         return;
@@ -731,9 +734,10 @@ function moPhongVaoGiaoDien(p) {
 
   if (coMang && phong.id) {
     phongPollTimer = setInterval(async () => {
-      if ($("tdPhong").hidden || !phong.id) return;
+      if ($("tdPhong").hidden || !phong.id || dangBatDau || dangMoSan || tranHien) return;
       try {
         const kq = await ketNoiPhong.layPhong(phong.id);
+        if ($("tdPhong").hidden || !phong.id || dangBatDau || dangMoSan || tranHien) return;
         if (!kq || !kq.thanhCong || !kq.phong) {
           hienSanhPhong();
           return;
@@ -858,25 +862,32 @@ function ganSuKienPhong() {
   $("tdSanSang").addEventListener("click", async () => {
     if (coMang) {
       if (phong.laChuPhong) {
+        if (dangBatDau || dangMoSan || tranHien) return;
         const kt = PHONG_TD ? PHONG_TD.kiemBatDau(phong.dsGhe) : { ok: true };
         if (!kt.ok) {
           $("tdLoiPhong").textContent = kt.thongBao;
           $("tdLoiPhong").hidden = false;
           return;
         }
+        dangBatDau = true;
+        dungTatCaPollPhong();
         try {
           const kq = await ketNoiPhong.batDau(phong.id);
           if (!kq || !kq.thanhCong || !kq.phong) {
+            dangBatDau = false;
             $("tdLoiPhong").textContent = dichLoiPhong(kq && kq.ma);
             $("tdLoiPhong").hidden = false;
+            moPhongVaoGiaoDien();
             return;
           }
+          dangBatDau = false;
           napPhongVaoState(kq.phong);
-          dungTatCaPollPhong();
           moSanTran(kq.phong);
         } catch (e) {
+          dangBatDau = false;
           $("tdLoiPhong").textContent = "Không bắt đầu được trận, thử lại nhé.";
           $("tdLoiPhong").hidden = false;
+          moPhongVaoGiaoDien();
         }
       } else {
         capNhatLenMayChu("san_sang", { sanSang: !phong.daSanSang });
@@ -933,6 +944,8 @@ $("d3Tai").hidden = true;
 // ================================================================
 
 async function moSanTran(phongTrucTuyen) {
+  const idMuc = (phongTrucTuyen && phongTrucTuyen.id) || (coMang ? phong.id : null);
+  if (dangMoSan && ((idMuc && phongMoId === idMuc) || (!idMuc && !phongMoId))) return;
   if (phongTrucTuyen) napPhongVaoState(phongTrucTuyen);
   dungTatCaPollPhong();
 
@@ -949,6 +962,10 @@ async function moSanTran(phongTrucTuyen) {
     return;
   }
   $("tdLoiPhong").hidden = true;
+
+  const maPhien = ++phienSan;
+  dangMoSan = true;
+  phongMoId = idMuc;
 
   if (tranHien) {
     tranHien.huy();
@@ -1047,6 +1064,7 @@ async function moSanTran(phongTrucTuyen) {
     try { mcTd.huy(); } catch (e) { /* bỏ qua */ }
     try { if (theGioi && typeof theGioi.huy === "function") theGioi.huy(); } catch (e) { /* bỏ qua */ }
     theGioi = null;
+    if (maPhien === phienSan) { dangMoSan = false; phongMoId = null; }
     document.body.classList.remove("d3DangHoi", "d3TrenGon", "d3DuoiGon");
     if ($("tdSan") && MAU_SAN_HTML) $("tdSan").innerHTML = MAU_SAN_HTML;
     window.__tdTest = { monChon: () => phong.mon, nutHoiHien: () => false, bangHoi: () => ({ mo: false }) };
@@ -1105,6 +1123,7 @@ async function moSanTran(phongTrucTuyen) {
       cauHinh: chTd3d,
       cauHinhTranDau: chTranDau,
       mayChu: mcTd,
+      daHuy: () => daHuy || maPhien !== phienSan,
       be: Object.assign({}, be, {
         tenVuongQuoc: phong.mon === "tat_ca" ? "⚔️ Thách đấu" : ("⚔️ " + (monChonObj ? monChonObj.ten : phong.mon))
       }),
@@ -1123,6 +1142,7 @@ async function moSanTran(phongTrucTuyen) {
       }]
     });
   } catch (e) {
+    if (daHuy || maPhien !== phienSan) return;
     if ($("d3Tai")) $("d3Tai").hidden = true;
     vePhong();
     if ($("tdLoiPhong")) {
@@ -1130,9 +1150,11 @@ async function moSanTran(phongTrucTuyen) {
       $("tdLoiPhong").hidden = false;
     }
     return;
+  } finally {
+    if (maPhien === phienSan) dangMoSan = false;
   }
 
-  if (daHuy) {
+  if (daHuy || maPhien !== phienSan) {
     if (theGioi && theGioi.huy) theGioi.huy();
     return;
   }
@@ -1382,5 +1404,6 @@ async function moSanTran(phongTrucTuyen) {
 // 16/12/2026 15:01 - BƯỚC: TC_D12D2 (tăng nhịp đồng bộ chuKyGui 1.2s và xemGiay 0.8s cho bản sao cauHinh Thách đấu)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (chọn 3 cỡ bản đồ nho/trung_binh/lon đồng bộ phòng & hiện báo phép Thủ lĩnh 100% / Hư ảnh 80%)
 // 23/12/2026 16:22 - BƯỚC: TC_D12C5e (cập nhật mô tả phụ công tắc Cố vấn gồm điều quân & trả lời thay, thêm móc __tdTest.epTinhHuongDieuQuan)
+// 23/12/2026 17:20 - BƯỚC: TC_D12C5e (chặn moSanTran chạy chồng khi bấm Bắt đầu trùng poll phong, truyền daHuy cho khoiDongTheGioi3D)
 // 24/12/2026 21:37 - BƯỚC: TC_D18B (khóa truy cập dt_thach_dau.html khi game đang ẩn)
 // 24/12/2026 21:55 - BƯỚC: KC_00D2-B3 (đọc phiên đăng nhập chung qua KC_PHIEN / localStorage)
