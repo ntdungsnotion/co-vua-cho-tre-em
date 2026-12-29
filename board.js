@@ -24,6 +24,9 @@
 //   Nay GIỮ VÁN ĐANG DỞ (PHẦN 5): lưu nước đi vào localStorage sau mỗi nước, mở
 //   trang thấy ván dở của đúng bé thì tự mở lại Tab Chơi Cờ + ván đó; chặn vuốt
 //   xuống làm mới khi đang có ván.
+// SỬA: 26/12/2026 10:13 - BƯỚC: NC_11 (Cờ Vua - chọn quân phong cấp): thay mặc
+//   định tự phong Hậu ("q") bằng hộp thoại cho bé chọn Hậu / Xe / Tượng / Mã
+//   (hoặc Hủy để chọn nước khác) khi Tốt đi tới hàng cuối.
 // QUY ƯỚC TÊN HÀM/BIẾN: tất cả bắt đầu bằng "board" để tránh xung đột
 // PHỤ THUỘC:
 //   - chess.js 0.12.0 (nạp trong index.html, biến toàn cục "Chess")
@@ -236,6 +239,9 @@ var BOARD_QUAN_MAC_DINH = { k: "\u265A", q: "\u265B", r: "\u265C", b: "\u265D", 
 //        (bảng vat_pham, moc_level 10), du_lieu do quản trị thiết lập từng quân.
 // ----- Tên quân cờ tiếng Việt (dùng để đọc thành lời) -----
 var BOARD_TEN_QUAN_TIENG_VIET = { k: "Vua", q: "Hậu", r: "Xe", b: "Tượng", n: "Mã", p: "Tốt" };
+// NC_11: thứ tự 4 quân được phép phong cấp + trạng thái hộp thoại đang mở
+var BOARD_CAC_QUAN_PHONG_CAP = ["q", "r", "b", "n"];
+var boardChoChonPhongCap = null; // { tu, den } khi đang chờ bé chọn quân phong cấp
 // NC_09: map MÃ ĐỊNH DANH bộ quân -> du_lieu (nạp 1 lần từ lay_bo_co lúc khởi động).
 //        Dùng để phân giải trang_bi.bo_quan_co (chuỗi mã) ra du_lieu thật khi vẽ.
 var boardMapBoCo = {};
@@ -529,6 +535,7 @@ function boardBatDauVanMoi() {
     if (oChonLevel) oChonLevel.value = boardLevelMay;
   }
 
+  boardDongHopChonPhongCap();   // NC_11: đóng hộp chọn quân phong cấp cũ (nếu có)
   boardGame = new Chess();      // Ván cờ mới tinh
   boardODangChon = null;
   boardCacNuocHopLe = [];
@@ -815,7 +822,7 @@ function boardTaoPhanTuQuan(quan, boQuanTrangBi) {
  * Hàm xử lý khi người chơi bấm vào 1 ô trên bàn cờ
  */
 function boardXuLyBamO(tenO) {
-  if (boardKetThuc || boardDangChoAI || !boardGame) return;
+  if (boardKetThuc || boardDangChoAI || boardChoChonPhongCap || !boardGame) return;
   if (boardGame.turn() !== BOARD_MAU_NGUOI) return;
 
   // NC_03B (việc C): bé vừa CHẠM vào bàn cờ để chọn quân -> cắt ngay lời an ủi
@@ -826,6 +833,11 @@ function boardXuLyBamO(tenO) {
   boardTatNhapNhayNutGoiY();
 
   if (boardODangChon && boardCacNuocHopLe.indexOf(tenO) !== -1) {
+    // NC_11: nếu nước đi là Tốt phong cấp -> mở hộp cho bé chọn Hậu/Xe/Tượng/Mã
+    if (boardLaNuocPhongCap(boardODangChon, tenO)) {
+      boardMoHopChonPhongCap(boardODangChon, tenO);
+      return;
+    }
     boardThucHienNuocNguoi(boardODangChon, tenO);
     return;
   }
@@ -834,7 +846,13 @@ function boardXuLyBamO(tenO) {
   if (quanTaiO && quanTaiO.color === BOARD_MAU_NGUOI) {
     boardODangChon = tenO;
     var cacNuoc = boardGame.moves({ square: tenO, verbose: true });
-    boardCacNuocHopLe = cacNuoc.map(function (nuoc) { return nuoc.to; });
+    boardCacNuocHopLe = [];
+    for (var i = 0; i < cacNuoc.length; i++) {
+      // Tốt phong cấp sinh 4 nước trùng ô đích -> lọc trùng để không vẽ đè 4 chấm
+      if (boardCacNuocHopLe.indexOf(cacNuoc[i].to) === -1) {
+        boardCacNuocHopLe.push(cacNuoc[i].to);
+      }
+    }
   } else {
     boardODangChon = null;
     boardCacNuocHopLe = [];
@@ -843,8 +861,133 @@ function boardXuLyBamO(tenO) {
 }
 
 /**
+ * NC_11: Kiểm tra nước đi từ ô oTu đến ô oDen có phải nước phong cấp hay không.
+ */
+function boardLaNuocPhongCap(oTu, oDen) {
+  if (!boardGame || !oTu || !oDen) return false;
+  var cacNuoc = boardGame.moves({ square: oTu, verbose: true });
+  for (var i = 0; i < cacNuoc.length; i++) {
+    var nuoc = cacNuoc[i];
+    if (nuoc.to === oDen && nuoc.flags && nuoc.flags.indexOf("p") !== -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** NC_11: Cho phép nhấn phím Escape để hủy hộp chọn quân phong cấp */
+function boardXuLyPhimPhongCap(e) {
+  if (e && e.key === "Escape") {
+    boardHuyChonPhongCap();
+  }
+}
+
+/** NC_11: Đóng hộp chọn quân phong cấp và gỡ sự kiện phím */
+function boardDongHopChonPhongCap() {
+  boardChoChonPhongCap = null;
+  var hopCu = document.getElementById("boardHopPhongCap");
+  if (hopCu && hopCu.parentNode) {
+    hopCu.parentNode.removeChild(hopCu);
+  }
+  document.removeEventListener("keydown", boardXuLyPhimPhongCap);
+}
+
+/** NC_11: Bé hủy phong cấp để quay lại chọn nước đi khác */
+function boardHuyChonPhongCap() {
+  boardDongHopChonPhongCap();
+  boardODangChon = null;
+  boardCacNuocHopLe = [];
+  boardVeBanCo();
+  if (!boardKetThuc && !boardDangChoAI && boardGame && boardGame.turn() === BOARD_MAU_NGUOI) {
+    boardBatDauChoGoiY();
+  }
+}
+
+/**
+ * NC_11: Mở hộp thoại cho bé chọn quân phong cấp (Hậu / Xe / Tượng / Mã).
+ * Vẽ 4 quân bằng đúng bộ quân đang trang bị (boardTaoPhanTuQuan).
+ */
+function boardMoHopChonPhongCap(oTu, oDen) {
+  boardDongHopChonPhongCap();
+  boardChoChonPhongCap = { tu: oTu, den: oDen };
+  boardHuyChoGoiY();
+  boardCapNhatNutGoiY();
+
+  var taiKhoan = (typeof appLayTaiKhoanDangNhap === "function") ? appLayTaiKhoanDangNhap() : null;
+  var trangBi = (taiKhoan && taiKhoan.trangBi) || {};
+  var boQuanTrangBi = boardPhanGiaiBoQuan(trangBi.bo_quan_co);
+
+  var lop = document.createElement("div");
+  lop.id = "boardHopPhongCap";
+  lop.className = "boardLopPhongCap";
+  lop.setAttribute("role", "dialog");
+  lop.setAttribute("aria-modal", "true");
+  lop.setAttribute("aria-label", "Chọn quân phong cấp");
+  lop.addEventListener("click", function (e) {
+    if (e.target === lop) boardHuyChonPhongCap();
+  });
+
+  var khung = document.createElement("div");
+  khung.className = "boardKhungPhongCap";
+
+  var tieuDe = document.createElement("h3");
+  tieuDe.className = "boardTieuDePhongCap";
+  tieuDe.textContent = "👑 Tốt đã tới hàng cuối!";
+  khung.appendChild(tieuDe);
+
+  var moTa = document.createElement("p");
+  moTa.className = "boardMoTaPhongCap";
+  moTa.textContent = "Con muốn phong Tốt thành quân nào?";
+  khung.appendChild(moTa);
+
+  var luoi = document.createElement("div");
+  luoi.className = "boardLuoiPhongCap";
+
+  for (var i = 0; i < BOARD_CAC_QUAN_PHONG_CAP.length; i++) {
+    (function (loai) {
+      var nut = document.createElement("button");
+      nut.type = "button";
+      nut.className = "boardNutPhongCap";
+      nut.setAttribute("data-quan", loai);
+
+      var oQuan = document.createElement("div");
+      oQuan.className = "boardOQuanPhongCap";
+      oQuan.appendChild(boardTaoPhanTuQuan({ type: loai, color: BOARD_MAU_NGUOI }, boQuanTrangBi));
+      nut.appendChild(oQuan);
+
+      var tenQuan = document.createElement("span");
+      tenQuan.className = "boardTenQuanPhongCap";
+      tenQuan.textContent = BOARD_TEN_QUAN_TIENG_VIET[loai] || loai;
+      nut.appendChild(tenQuan);
+
+      nut.addEventListener("click", function () {
+        var cho = boardChoChonPhongCap;
+        boardDongHopChonPhongCap();
+        if (cho && !boardKetThuc && !boardDangChoAI && boardGame) {
+          boardThucHienNuocNguoi(cho.tu, cho.den, loai);
+        }
+      });
+
+      luoi.appendChild(nut);
+    })(BOARD_CAC_QUAN_PHONG_CAP[i]);
+  }
+  khung.appendChild(luoi);
+
+  var nutHuy = document.createElement("button");
+  nutHuy.type = "button";
+  nutHuy.className = "boardNutHuyPhongCap";
+  nutHuy.textContent = "↩️ Hủy, chọn nước khác";
+  nutHuy.addEventListener("click", boardHuyChonPhongCap);
+  khung.appendChild(nutHuy);
+
+  lop.appendChild(khung);
+  document.body.appendChild(lop);
+  document.addEventListener("keydown", boardXuLyPhimPhongCap);
+}
+
+/**
  * Hàm thực hiện nước đi của người chơi từ ô "từ" đến ô "đến"
- * Tự động phong cấp Hậu ("q") để đơn giản cho trẻ em.
+ * NC_11: nhận thêm quanPhongCap ("q" | "r" | "b" | "n") từ hộp thoại chọn quân phong cấp.
  *
  * NC_03B (việc A) - THỨ TỰ MỚI, rất quan trọng:
  *   1. Đi quân, ghi nhớ ô để tô sáng.
@@ -856,8 +999,11 @@ function boardXuLyBamO(tenO) {
  *   5. Nói LỜI KHEN. Chỉ khi câu khen ĐỌC XONG mới gọi boardTiepTucChoMayDi().
  *      Không có câu khen -> cho máy đi luôn.
  */
-function boardThucHienNuocNguoi(oTu, oDen) {
-  var nuoc = boardGame.move({ from: oTu, to: oDen, promotion: "q" });
+function boardThucHienNuocNguoi(oTu, oDen, quanPhongCap) {
+  var loaiPhong = (quanPhongCap === "q" || quanPhongCap === "r" || quanPhongCap === "b" || quanPhongCap === "n")
+    ? quanPhongCap
+    : "q";
+  var nuoc = boardGame.move({ from: oTu, to: oDen, promotion: loaiPhong });
 
   boardODangChon = null;
   boardCacNuocHopLe = [];
@@ -1387,7 +1533,7 @@ function boardCapNhatNutGoiY() {
     return;
   }
 
-  var dangDenLuotNguoi = !boardKetThuc && boardGame && !boardDangChoAI && boardGame.turn() === BOARD_MAU_NGUOI;
+  var dangDenLuotNguoi = !boardKetThuc && boardGame && !boardDangChoAI && !boardChoChonPhongCap && boardGame.turn() === BOARD_MAU_NGUOI;
   var cfg = boardLayCauHinhCap(boardLayLevelNguoiChoi());
   var conLuot = !(cfg.goiYGioiHan > 0 && boardSoLanDaGoiYVan >= cfg.goiYGioiHan);
 
@@ -2320,7 +2466,20 @@ function boardTiemCssHieuUng() {
     "@keyframes boardNutGoiYNhay { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); } 50% { transform: scale(1.07); box-shadow: 0 0 0 12px rgba(46, 204, 113, 0); } }" +
     "#btnGoiY.boardNutGoiYNhapNhay:not(:disabled) { animation: boardNutGoiYNhay 0.9s ease-in-out infinite; }" +
     // NC_10: đang có ván -> vuốt xuống ở đầu trang không làm mới (tải lại) trang
-    "html.boardCoVanDangDo, html.boardCoVanDangDo body { overscroll-behavior-y: contain; }";
+    "html.boardCoVanDangDo, html.boardCoVanDangDo body { overscroll-behavior-y: contain; }" +
+    // NC_11: hộp thoại chọn quân phong cấp (gắn document.body, nổi trên cả chế độ tập trung)
+    ".boardLopPhongCap { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10000; }" +
+    ".boardKhungPhongCap { background: #fff; border-radius: 18px; padding: 20px 18px 16px; width: 100%; max-width: 440px; box-shadow: 0 18px 40px rgba(0,0,0,0.32); text-align: center; border: 3px solid var(--mau-chinh, #4a90e2); animation: boardNayNhe 0.2s ease-out; }" +
+    ".boardTieuDePhongCap { margin: 0 0 6px; font-size: 1.18rem; color: #1f2d3d; }" +
+    ".boardMoTaPhongCap { margin: 0 0 14px; font-size: 0.94rem; color: #4b5563; }" +
+    ".boardLuoiPhongCap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 14px; }" +
+    ".boardNutPhongCap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 2px solid #d5dfec; background: #f8fbff; cursor: pointer; transition: transform 0.12s, border-color 0.12s, background 0.12s; }" +
+    ".boardNutPhongCap:hover, .boardNutPhongCap:focus-visible { border-color: #ffb703; background: #fff9e6; transform: translateY(-2px); outline: none; }" +
+    ".boardOQuanPhongCap { width: 62px; height: 62px; border-radius: 10px; background: #d4b483; border: 2px solid #b58863; display: flex; align-items: center; justify-content: center; font-size: 40px; line-height: 1; box-shadow: inset 0 1px 2px rgba(255,255,255,0.4); }" +
+    ".boardTenQuanPhongCap { font-weight: bold; font-size: 0.96rem; color: #1f2d3d; }" +
+    ".boardNutHuyPhongCap { padding: 9px 18px; border-radius: 999px; border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #334155; font-weight: bold; font-size: 0.92rem; cursor: pointer; }" +
+    ".boardNutHuyPhongCap:hover { background: #e2e8f0; }" +
+    "@media (max-width: 480px) { .boardKhungPhongCap { max-width: 340px; padding: 16px 14px 14px; } .boardLuoiPhongCap { grid-template-columns: repeat(2, 1fr); gap: 12px; } .boardOQuanPhongCap { width: 68px; height: 68px; font-size: 42px; } }";
   document.head.appendChild(the);
 }
 
@@ -2457,6 +2616,7 @@ function boardKhoiPhucVanDangDo() {
   }
   if (game.game_over()) { boardXoaVanDangDo(); return; }
 
+  boardDongHopChonPhongCap(); // NC_11
   boardGame = game;
   boardLevelMay = Math.min(Math.max(parseInt(van.levelMay, 10) || 1, 1), 20);
   boardSoLanDaGoiYVan = parseInt(van.goiY, 10) || 0;
@@ -2503,3 +2663,4 @@ function boardKhoiPhucVanDangDo() {
 
 // Chạy hàm khởi tạo ngay khi toàn bộ HTML đã được dựng xong
 document.addEventListener("DOMContentLoaded", boardKhoiTao);
+// 26/12/2026 10:13 - BƯỚC: NC_11 (chọn quân phong cấp: Hậu / Xe / Tượng / Mã)

@@ -13,6 +13,8 @@
 //   KC_00D2-C2 (29/11/2026): câu báo riêng khi quản trị đặt lại mật khẩu (lyDo 'doi_mk').
 //   KC_00D2-D1 (29/11/2026): tài khoản bị khóa (lyDo 'khoa') + KC_PHIEN.loiKhoa: đổi lỗi đăng nhập của máy chủ
 //     'KC_TAI_KHOAN_KHOA:<vai>' thành câu báo cho người dùng.
+//   KC_00D2-B3 (24/12/2026 21:55): chuyển lưu phiên chung sang localStorage (giữ mở tab mới không phải đăng nhập lại),
+//     tự chuyển phiên cũ từ sessionStorage nếu có, cung cấp doc/luu/xoa/coKho, đồng bộ đăng xuất giữa các tab.
 // PHỤ THUỘC: hàm gọi RPC của trang: kcGoiRpc (kc/kc_api.js) hoặc apiGoiRpc (api.js Cờ Vua). Chỉ dùng lúc
 //   chạy nên thứ tự thẻ <script> không quan trọng.
 // ================================================================
@@ -21,7 +23,7 @@
   var KHOA = "coVuaTaiKhoanDangNhap";   // trùng APP_KHOA_LUU_PHIEN (app.js) và KC_KHOA_PHIEN (kc_auth.js)
   var NHIP_MS = 3000;                   // nhịp xem đã tới lượt hỏi chưa (không phải nhịp gọi máy chủ)
   var CHO_DANG_XUAT_MS = 2000;          // Đăng xuất chờ máy chủ tối đa chừng này rồi đi tiếp
-  var giay = 60, lanCuoi = 0, maCuoi = null, dangHoi = false;
+  var giay = 60, lanCuoi = 0, maCuoi = null, vaiCuoi = null, dangHoi = false;
 
   var TRANG_CHU = (function () {
     try {
@@ -31,12 +33,75 @@
     return "index.html";
   })();
 
-  function docPhien() {
+  function thuLay(kho, ten) {
+    try { return kho ? kho.getItem(ten) : null; } catch (e) { return null; }
+  }
+  function thuGhi(kho, ten, gt) {
+    try { if (!kho) return false; kho.setItem(ten, gt); return true; } catch (e) { return false; }
+  }
+  function thuXoa(kho, ten) {
+    try { if (kho) kho.removeItem(ten); } catch (e) { /* bỏ qua */ }
+  }
+
+  /** Đọc phiên chung (localStorage; tương thích ngược: tự chuyển từ sessionStorage nếu còn). */
+  function doc() {
+    var chuoiSs = thuLay(goc.sessionStorage, KHOA);
+    if (chuoiSs) {
+      try {
+        var pSs = JSON.parse(chuoiSs);
+        if (pSs && pSs.tenDangNhap) {
+          if (thuGhi(goc.localStorage, KHOA, chuoiSs)) thuXoa(goc.sessionStorage, KHOA);
+          return pSs;
+        }
+      } catch (e) { /* JSON lỗi */ }
+      thuXoa(goc.sessionStorage, KHOA);
+    }
+    var chuoiLs = thuLay(goc.localStorage, KHOA);
+    if (!chuoiLs) return null;
     try {
-      var p = JSON.parse(goc.sessionStorage.getItem(KHOA) || "null");
-      return p && p.tenDangNhap ? p : null;
+      var pLs = JSON.parse(chuoiLs);
+      return pLs && pLs.tenDangNhap ? pLs : null;
     } catch (e) { return null; }
   }
+
+  /** Lưu phiên chung vào localStorage (dự phòng sessionStorage nếu bị chặn) và dọn bản cũ ở sessionStorage. */
+  function luu(duLieu) {
+    if (!duLieu) return;
+    var chuoi;
+    try { chuoi = JSON.stringify(duLieu); } catch (e) { return; }
+    if (thuGhi(goc.localStorage, KHOA, chuoi)) {
+      thuXoa(goc.sessionStorage, KHOA);
+      maCuoi = duLieu.maPhien || "";
+      vaiCuoi = duLieu.vaiTro || null;
+      return;
+    }
+    if (thuGhi(goc.sessionStorage, KHOA, chuoi)) {
+      maCuoi = duLieu.maPhien || "";
+      vaiCuoi = duLieu.vaiTro || null;
+    }
+  }
+
+  /** Xóa phiên chung ở cả localStorage lẫn sessionStorage. */
+  function xoa() {
+    thuXoa(goc.localStorage, KHOA);
+    thuXoa(goc.sessionStorage, KHOA);
+    maCuoi = null;
+  }
+
+  /** Trình duyệt có cho lưu phiên không (thử localStorage trước, dự phòng sessionStorage). */
+  function coKho() {
+    if (thuGhi(goc.localStorage, "__thu_phien", "1")) {
+      thuXoa(goc.localStorage, "__thu_phien");
+      return true;
+    }
+    if (thuGhi(goc.sessionStorage, "__thu_phien", "1")) {
+      thuXoa(goc.sessionStorage, "__thu_phien");
+      return true;
+    }
+    return false;
+  }
+
+  function docPhien() { return doc(); }
 
   function hamGoi() {
     return typeof goc.kcGoiRpc === "function" ? goc.kcGoiRpc : typeof goc.apiGoiRpc === "function" ? goc.apiGoiRpc : null;
@@ -55,7 +120,7 @@
     var ma = p.maPhien || "", maMoi = ma !== maCuoi;
     if (maMoi) dongHop();                                   // vừa đăng nhập lại ngay trên trang này
     if (!ngay && !maMoi && Date.now() - lanCuoi < giay * 1000) return;
-    maCuoi = ma; lanCuoi = Date.now(); dangHoi = true;
+    maCuoi = ma; vaiCuoi = p.vaiTro || null; lanCuoi = Date.now(); dangHoi = true;
     goiRpc("kc_phien_xem", { p_ten: p.tenDangNhap, p_ma_phien: ma }).then(function (kq) {
       dangHoi = false;
       var nay = docPhien();
@@ -108,7 +173,7 @@
       else if (lyDo === "dang_xuat") loi = laBe ? "Tài khoản đã đăng xuất, con đăng nhập lại để chơi tiếp nhé." : "Tài khoản đã đăng xuất.";
       else loi = laBe ? "Lâu rồi con chưa vào, con đăng nhập lại để chơi tiếp nhé." : "Phiên đăng nhập đã hết hạn.";
     }
-    try { goc.sessionStorage.removeItem(KHOA); } catch (e) { /* bỏ qua */ }
+    xoa();
     try { document.dispatchEvent(new CustomEvent("kcMatPhien", { detail: { lyDo: lyDo, vaiTro: vaiTro } })); } catch (e) { /* bỏ qua */ }
 
     dongHop();
@@ -145,7 +210,22 @@
     try { nut.focus(); } catch (e) { /* bỏ qua */ }
   }
 
-  goc.KC_PHIEN = { kiemNgay: kiemNgay, ketThuc: ketThuc, baoMat: baoMat, loiKhoa: loiKhoa };
+  goc.KC_PHIEN = { doc: doc, luu: luu, xoa: xoa, coKho: coKho, kiemNgay: kiemNgay, ketThuc: ketThuc, baoMat: baoMat, loiKhoa: loiKhoa };
+
+  goc.addEventListener("storage", function (su) {
+    if (!su || su.key !== KHOA) return;
+    if (!su.newValue) {
+      if (maCuoi !== null && !document.getElementById("kcHopMatPhien")) {
+        var vai = vaiCuoi;
+        maCuoi = null;
+        baoMat("dang_xuat", vai);
+      }
+      return;
+    }
+    dongHop();
+    var p = doc();
+    if (p) { maCuoi = p.maPhien || ""; vaiCuoi = p.vaiTro || null; }
+  });
 
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && Date.now() - lanCuoi > 5000) xem(true);
@@ -154,3 +234,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", batDau);
   else batDau();
 })(window);
+// 24/12/2026 21:55 - BƯỚC: KC_00D2-B3 (localStorage cho phiên chung, doc/luu/xoa/coKho, đồng bộ đăng xuất giữa các tab)

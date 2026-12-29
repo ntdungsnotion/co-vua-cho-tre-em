@@ -274,13 +274,17 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function adminKhoiTao() {
-  // --- Doc phien dang nhap ---
+  // --- Doc phien dang nhap (KC_00D2-B3 24/12/2026 21:55: KC_PHIEN localStorage) ---
   var phien = null;
-  try {
-    var chuoi = sessionStorage.getItem(ADMIN_KHOA_PHIEN);
-    if (chuoi) phien = JSON.parse(chuoi);
-  } catch (loi) {
-    phien = null;
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function") {
+    phien = window.KC_PHIEN.doc();
+  } else {
+    try {
+      var chuoi = sessionStorage.getItem(ADMIN_KHOA_PHIEN) || localStorage.getItem(ADMIN_KHOA_PHIEN);
+      if (chuoi) phien = JSON.parse(chuoi);
+    } catch (loi) {
+      phien = null;
+    }
   }
 
   if (!phien || !phien.tenDangNhap) {

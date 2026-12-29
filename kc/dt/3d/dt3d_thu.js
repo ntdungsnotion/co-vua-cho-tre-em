@@ -59,10 +59,17 @@ const $ = id => document.getElementById(id);
 const duongDan = p => new URL(p, import.meta.url).href;
 
 // ---------------- Bé là ai ----------------
-// Trang game: bé đang đăng nhập (phiên của kc_auth.js) + Thủ lĩnh đã tạo ở sảnh (TC_D01)
+function docPhienChung() {
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function") return window.KC_PHIEN.doc();
+  try {
+    const ss = sessionStorage.getItem("coVuaTaiKhoanDangNhap");
+    if (ss) return JSON.parse(ss);
+    return JSON.parse(localStorage.getItem("coVuaTaiKhoanDangNhap") || "null");
+  } catch (e) { return null; }
+}
+// Trang game: bé đang đăng nhập (phiên của kc_auth.js / KC_PHIEN localStorage) + Thủ lĩnh đã tạo ở sảnh (TC_D01)
 function docBeDangNhap() {
-  let ten = null;
-  try { ten = (JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || "null") || {}).tenDangNhap || null; } catch (e) { /* bị chặn */ }
+  const ten = (docPhienChung() || {}).tenDangNhap || null;
   const td = ten && window.KC_DT_TIEN_DO.doc(ten);
   if (!td) return null;
   const hoSo = window.KC_NV_HO_SO.doc(ten) || NV.chuanHoa({ chungLoai: td.chungLoai });
@@ -85,8 +92,9 @@ function docHoSoBe() {
 // Trang game: máy chủ THẬT (Supabase, TC_D02B3a) gọi bằng tên + mã phiên đăng nhập chung.
 // Kịch bản thử Chrome đặt sessionStorage kc_dt_may_chu_gia = "1" để dùng máy chủ giả (trả null).
 function taoMayChuThat(banDo, cauHinh) {
-  let phien = null, gia = false;
-  try { phien = JSON.parse(sessionStorage.getItem("coVuaTaiKhoanDangNhap") || "null"); gia = sessionStorage.getItem("kc_dt_may_chu_gia") === "1"; } catch (e) { /* bị chặn */ }
+  const phien = docPhienChung();
+  let gia = false;
+  try { gia = sessionStorage.getItem("kc_dt_may_chu_gia") === "1"; } catch (e) { /* bị chặn */ }
   if (gia) return null;
   // Lúc rời trang: fetch keepalive thẳng tới RPC (supabase-js không gửi được khi trang đang đóng)
   const goiRpcGiu = (ham, thamSo) => fetch(window.KC_CONFIG_SUPABASE_URL + "/rest/v1/rpc/" + ham, {
@@ -101,6 +109,9 @@ const TD = !!(tuyChon && tuyChon.cheDo === "thach_dau");
 const biHuy = () => !!(tuyChon && typeof tuyChon.daHuy === "function" && tuyChon.daHuy());
 const t0 = performance.now();
 const GAME = !TD && document.body.dataset.cheDo === "game";
+if (GAME && window.KC_DT_CAU_HINH && typeof window.KC_DT_CAU_HINH.chanNeuKhoa === "function") {
+  if (await window.KC_DT_CAU_HINH.chanNeuKhoa()) await new Promise(() => {});
+}
 const VUNG = TD || GAME || new URLSearchParams(location.search).has("vung");
 const chuTai = $("d3TaiChu");
 if ($("d3Tai")) $("d3Tai").hidden = false;
@@ -705,3 +716,5 @@ if (typeof document !== "undefined" && document.body && document.body.dataset.ch
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (nối dvTl, hTl, laThachDau, chamBan(chonH) & chamCtBanTl vào taoQuanDanhQuan)
 // 23/12/2026 11:16 - BƯỚC: TC_D12C5e (nối tuyChon.congTacCaiDat vào mảng congTac của taoCaiDat)
 // 23/12/2026 17:35 - BƯỚC: TC_D12C5e (thêm biHuy() sau mỗi await; gọi thanh.huy(), thuGon.huy(), chonQuan.huy(), nongDanBd.huy() khi huỷ sân)
+// 24/12/2026 21:37 - BƯỚC: TC_D18B (khóa truy cập dt_thung_lung.html khi game đang ẩn)
+// 24/12/2026 21:55 - BƯỚC: KC_00D2-B3 (đọc phiên đăng nhập chung qua KC_PHIEN / localStorage)

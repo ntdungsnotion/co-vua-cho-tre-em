@@ -52,14 +52,20 @@
     "ai.giay_cho_be": ["AI chấm câu của bé", "Bé bấm 🔍 Kiểm tra chờ Cô Cú tối đa bao nhiêu giây (5-60), quá thì bé gửi luôn, Cô Cú chấm ngầm báo ở 💡 (KC_06F2)"],
     "kho.cau_moi_o": ["Kho", "Số câu mục tiêu mỗi ô (môn × lớp × mức × dạng)"],
     "nhat_ky.giu_ngay": ["Nhật ký", "Giữ nhật ký chặn bao nhiêu ngày"],
-    "nhat_ky.giu_luot_ngay": ["Nhật ký", "Giữ lượt trả lời chi tiết bao nhiêu ngày"]
+    "nhat_ky.giu_luot_ngay": ["Nhật ký", "Giữ lượt trả lời chi tiết bao nhiêu ngày"],
+    "tuoi.bat": ["Giới hạn tuổi", "Bật lọc câu theo tuổi toàn app (tắt = tạm ngưng chặn tuổi; bật = mọi trận, thư viện, Thử Thách chặn câu vượt min(lớp khai, trình độ thật))"],
+    "tuoi.lop_mac_dinh": ["Giới hạn tuổi", "Lớp tối thiểu mặc định cho chủ đề nhạy cảm (áp khi chủ đề bên dưới không ghi kèm :lớp)"],
+    "tuoi.chu_de": ["Giới hạn tuổi", "Chủ đề / thẻ nhớ giới hạn tuổi (cách nhau dấu phẩy, vd: sinh_san_nguoi:8, day_thi:6, an_toan_tre)"]
   };
   var CO = 30;
 
   var mon = [];             // [{ma, ten, bieuTuong, chuDe:[{ma, ten}]}]
-  var LOC_GOC = { nguon: "", trangThai: "", mon: "", chuDe: "", lop: "", muc: "", tim: "", dangDung: false, sap: "moi", gan: "", theNho: "", manh: "", tu: "" };
+  var LOC_GOC = { nguon: "", trangThai: "", mon: "", chuDe: "", lop: "", muc: "", tim: "", dangDung: false, sap: "moi", gan: "", theNho: "", manh: "", tu: "", tuoi: "" };
   var loc = Object.assign({}, LOC_GOC);
   var GAN = { co: "🔗 Đã gắn tri thức", chua: "Chưa gắn tri thức", the: "🃏 Gắn thẻ nhớ", tu: "🔤 Gắn từ vựng", loi: "⚠️ Gắn mảnh không còn trong thẻ" };
+  var TUOI_LOC = { co: "🔞 Có giới hạn tuổi", rieng: "🔞 Đặt riêng trên câu", khong: "Không giới hạn tuổi",
+    "1": "🔞 Từ Lớp 1", "2": "🔞 Từ Lớp 2", "3": "🔞 Từ Lớp 3", "4": "🔞 Từ Lớp 4", "5": "🔞 Từ Lớp 5", "6": "🔞 Từ Lớp 6",
+    "7": "🔞 Từ Lớp 7", "8": "🔞 Từ Lớp 8", "9": "🔞 Từ Lớp 9", "10": "🔞 Từ Lớp 10", "11": "🔞 Từ Lớp 11", "12": "🔞 Từ Lớp 12" };
   var trang = 0, tong = 0, dsCau = [], chon = {}, daMo = false, phanHienTai = "cau", lanTai = 0;
   var locCho = null;     // KC_06C2: lọc theo thẻ / từ chờ áp khi khung dựng xong
 
@@ -137,6 +143,7 @@
       + '<label>Lớp<select id="qkcLLop"><option value="">Tất cả</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (l) { return '<option value="' + l + '">Lớp ' + l + "</option>"; }).join("") + "</select></label>"
       + '<label>Mức<select id="qkcLMuc">' + tuyChon(MUC, "", "Tất cả") + "</select></label>"
       + '<label>Tri thức<select id="qkcLGan">' + tuyChon(GAN, "", "Tất cả") + "</select></label>"
+      + '<label>Giới hạn tuổi<select id="qkcLTuoi">' + tuyChon(TUOI_LOC, "", "Tất cả") + "</select></label>"
       + '<label>Sắp xếp<select id="qkcLSap"><option value="moi">Mới thêm trước</option><option value="sua">Mới sửa trước</option><option value="cu">Cũ trước</option><option value="dung">Đang dùng nhiều</option></select></label>'
       + '<label class="qkcHop"><input type="checkbox" id="qkcLDangDung"> Chỉ câu đang ở công trình</label>'
       + '<button type="button" class="adminNut adminNutPhu" id="qkcBoLoc">↺ Bỏ lọc</button>'
@@ -146,7 +153,7 @@
       + '<div id="qkcDs" class="qkcDs"></div><div class="qkcTrang" id="qkcPhanTrang"></div>';
     var hen = null;
     el("qkcTim").addEventListener("input", function () { clearTimeout(hen); hen = setTimeout(function () { loc.tim = el("qkcTim").value; trang = 0; taiDs(); }, 350); });
-    [["qkcLNguon", "nguon"], ["qkcLTrangThai", "trangThai"], ["qkcLMon", "mon"], ["qkcLChuDe", "chuDe"], ["qkcLLop", "lop"], ["qkcLMuc", "muc"], ["qkcLSap", "sap"], ["qkcLGan", "gan"]].forEach(function (x) {
+    [["qkcLNguon", "nguon"], ["qkcLTrangThai", "trangThai"], ["qkcLMon", "mon"], ["qkcLChuDe", "chuDe"], ["qkcLLop", "lop"], ["qkcLMuc", "muc"], ["qkcLSap", "sap"], ["qkcLGan", "gan"], ["qkcLTuoi", "tuoi"]].forEach(function (x) {
       el(x[0]).addEventListener("change", function () {
         loc[x[1]] = el(x[0]).value;
         if (x[1] === "mon") { loc.chuDe = ""; el("qkcLChuDe").innerHTML = tuyChonChuDe(loc.mon, "", "Tất cả"); }
@@ -185,7 +192,7 @@
   function datOLoc() {
     el("qkcTim").value = loc.tim; el("qkcLNguon").value = loc.nguon; el("qkcLTrangThai").value = loc.trangThai; el("qkcLMon").value = loc.mon;
     el("qkcLChuDe").innerHTML = tuyChonChuDe(loc.mon, loc.chuDe, "Tất cả"); el("qkcLLop").value = loc.lop; el("qkcLMuc").value = loc.muc;
-    el("qkcLSap").value = loc.sap; el("qkcLDangDung").checked = loc.dangDung; el("qkcLGan").value = loc.gan;
+    el("qkcLSap").value = loc.sap; el("qkcLDangDung").checked = loc.dangDung; el("qkcLGan").value = loc.gan; el("qkcLTuoi").value = loc.tuoi;
     veLocTriThuc();
   }
   // KC_06C2: dòng "đang lọc theo thẻ / từ" (chạm nhãn 🃏 / 🔤 trên câu, hoặc từ 📚 Kho tri thức)
@@ -214,7 +221,8 @@
       el("qkcSo_cau").textContent = d.cho_duyet ? d.cho_duyet : "";
       el("qkcSo_cau").title = d.cho_duyet ? d.cho_duyet + " câu chờ duyệt" : "";
       el("qkcTom").textContent = tong + " câu" + (tong !== (d.tat_ca | 0) ? " (trong " + (d.tat_ca | 0) + " câu của kho)" : "")
-        + (d.cho_duyet ? " · ⏳ " + d.cho_duyet + " chờ duyệt" : "") + (d.be ? " · ✏️ " + d.be + " câu của bé" : "");
+        + (d.cho_duyet ? " · ⏳ " + d.cho_duyet + " chờ duyệt" : "") + (d.be ? " · ✏️ " + d.be + " câu của bé" : "")
+        + (d.gioi_han_tuoi ? " · 🔞 " + d.gioi_han_tuoi + " giới hạn tuổi" : "");
       veDs(); vePhanTrang();
     });
   }
@@ -247,6 +255,9 @@
       + (q.aiKetQua && q.aiKetQua.be_gui_du_gop_y ? '<span class="qkcNhan nhayCam" title="Cô Cú bảo sửa, bé vẫn gửi để cô chú xem">✏️ Bé gửi dù Cô Cú góp ý</span>' : "")
       + (q.aiKetQua && (q.aiKetQua.nhom_vi_pham || []).filter(function (n) { return n !== "nhay_cam_hoc_tap"; }).length
           ? '<span class="qkcNhan nhayCam">⚠️ Cô Cú thấy vi phạm · đọc kỹ</span>' : "")
+      + (q.lopTuoiHieuLuc || q.lopToiThieu
+          ? '<span class="qkcNhan gioiHanTuoi" title="' + (q.lopToiThieu ? "Câu đặt giới hạn tuổi riêng" : "Giới hạn tuổi theo chủ đề / thẻ nhớ trong ⚙️ Cấu hình")
+            + '">🔞 Từ lớp ' + T(q.lopTuoiHieuLuc || q.lopToiThieu) + (q.lopToiThieu ? "" : " (chủ đề)") + "</span>" : "")
       + (q.amThanh ? '<span class="qkcNhan">🔊 câu nghe</span>' : "") + (q.hinh ? '<span class="qkcNhan">🖼️ có hình</span>' : "")
       + nhanTriThuc(q);
     var ai = q.aiKetQua ? '<div class="qkcAi">🤖 AI: ' + T(q.aiKetQua.ly_do || "") + (q.aiKetQua.diem_tu_tin !== undefined ? " · tự tin " + T(q.aiKetQua.diem_tu_tin) : "")
@@ -314,6 +325,7 @@
   thanh.className = "qkcThanhChon"; thanh.id = "qkcThanhChon";
   thanh.innerHTML = '<span id="qkcSoChon"></span><button type="button" class="adminNut adminNutThanhCong" data-loat="dat">✅ Đạt</button>'
     + '<button type="button" class="adminNut adminNutPhu" data-loat="loai">🙈 Loại</button><button type="button" class="adminNut adminNutPhu" data-loat="gan">🔗 Gắn tri thức</button>'
+    + '<button type="button" class="adminNut adminNutPhu" data-loat="tuoi">🔞 Giới hạn tuổi</button>'
     + '<button type="button" class="adminNut adminNutNguyHiem" data-loat="xoa">🗑️ Xoá</button>'
     + '<button type="button" class="adminNut adminNutPhu" data-loat="bo">✕ Bỏ chọn</button>';
   document.body.appendChild(thanh);
@@ -324,6 +336,7 @@
     else if (v === "dat") hopDat(ids, coBe);
     else if (v === "loai") hopLoai(ids, coBe);
     else if (v === "gan") hopGan(ids);
+    else if (v === "tuoi") hopTuoi(ids);
     else xoa(ids);
   });
   function capNhatThanhChon() {
@@ -396,6 +409,21 @@
     });
     nen.querySelector("#qkcHopGanCho").appendChild(bc.el);
   }
+  // KC_10D1: gán / gỡ giới hạn tuổi hàng loạt cho nhiều câu
+  function hopTuoi(ids) {
+    var dsLop = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (l) { return '<option value="' + l + '">🔞 Từ Lớp ' + l + " trở lên</option>"; }).join("");
+    hop("🔞 Giới hạn tuổi cho " + ids.length + " câu",
+      '<p class="adminGhiChu">Bé có <b>min(lớp khai, trình độ thật)</b> nhỏ hơn lớp này sẽ không gặp câu ở mọi trận, thư viện và Thử Thách. Khi bé nhỏ đánh công trình của anh chị lớn, máy chủ tự thay câu hợp tuổi trong trận (câu gốc của chủ vẫn giữ nguyên).</p>'
+      + '<label class="qkcNhanO">Lớp tối thiểu<select id="qkcHopLopTuoi"><option value="">Không giới hạn (gỡ nhãn riêng)</option>' + dsLop + "</select></label>",
+      "💾 Áp dụng", "adminNutThanhCong", function (nen, dong) {
+        var gt = nen.querySelector("#qkcHopLopTuoi").value;
+        var lop = gt === "" ? null : Number(gt);
+        goi("kc_cau_hoi_admin_tuoi", { p_ids: ids, p_lop_toi_thieu: lop }).then(function (kq) {
+          dong();
+          sauLoat(kq, lop ? "Đã đặt giới hạn 🔞 Từ lớp " + lop + " cho " + (kq.so | 0) + " câu" : "Đã gỡ giới hạn tuổi riêng cho " + (kq.so | 0) + " câu");
+        });
+      });
+  }
   function xoa(ids) {
     var dangDung = ids.reduce(function (s, i) { var q = timCau(i); return s + (q && q.soCongTrinh ? 1 : 0); }, 0);
     hop("🗑️ Xoá hẳn " + ids.length + " câu", '<p>Xoá rồi không lấy lại được.' + (dangDung ? " <b>" + dangDung + " câu đang ở công trình</b>: công trình tự lấy câu khác khi có trận." : "")
@@ -424,6 +452,9 @@
       + '<label>Từ lớp<select name="lopTu"><option value="">Mọi lớp</option>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (l) { return '<option value="' + l + '"' + (c.lopTu === l ? " selected" : "") + ">" + (l === 0 ? "Mầm non" : "Lớp " + l) + "</option>"; }).join("") + "</select></label>"
       + '<label>Đến lớp<select name="lopDen"><option value="">(như từ lớp)</option>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (l) { return '<option value="' + l + '"' + (c.lopDen === l ? " selected" : "") + ">" + (l === 0 ? "Mầm non" : "Lớp " + l) + "</option>"; }).join("") + "</select></label>"
       + '<label>Mức<select name="muc">' + tuyChon(MUC, c.muc) + "</select></label>"
+      + '<label>Giới hạn tuổi<select name="lopToiThieu"><option value="">Không giới hạn (mọi tuổi)</option>'
+      + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (l) { return '<option value="' + l + '"' + (c.lopToiThieu === l ? " selected" : "") + ">🔞 Từ Lớp " + l + "</option>"; }).join("")
+      + "</select></label>"
       + '<label class="qkcRong2">Câu hỏi<textarea name="noiDung" rows="2" maxlength="300" required>' + T(c.noiDung) + "</textarea></label>"
       + '<label>Hình emoji (không bắt buộc)<input name="hinhChu" maxlength="40" value="' + T(c.hinhChu) + '" placeholder="vd 🐱"></label>'
       + '<div class="qkcRong2"><div class="qkcNhanO">Đáp án <small>(chạm ◉ để chọn đáp án đúng, 2-6 đáp án)</small></div><div class="qkcDsDapAn"></div>'
@@ -478,6 +509,7 @@
       if (lt !== "" && ld !== "" && Number(ld) < Number(lt)) return loiF("'Đến lớp' phải lớn hơn hoặc bằng 'Từ lớp'.");
       if (lt === "" && ld !== "") return loiF("Chọn 'Từ lớp' trước.");
       var cau = { mon: sMon.value, chuDe: cd, chuDeTen: cdTen, lopTu: lt === "" ? null : Number(lt), lopDen: ld === "" ? (lt === "" ? null : Number(lt)) : Number(ld),
+        lopToiThieu: f.elements.lopToiThieu.value === "" ? null : Number(f.elements.lopToiThieu.value),
         muc: f.elements.muc.value, noiDung: nd, dapAn: dapAn, dung: [dung], loiGiai: f.elements.loiGiai.value.trim(), hinhChu: f.elements.hinhChu.value.trim() };
       if (f.elements.congKhai) cau.congKhai = f.elements.congKhai.checked;
       var g = bcGan.lay();
@@ -628,7 +660,7 @@
       + '<section class="qkcTheLon"><h4>📥 Nhập nhiều câu từ JSON</h4>'
       + '<p class="adminGhiChu">Dán JSON (hoặc chọn file .json) là một mảng câu, tối đa 500 câu mỗi lần. Câu trùng câu đã có thì bỏ qua; câu sai khuôn thì <b>không gửi câu nào</b> và báo câu sai. File lớn được gửi từng đợt nhỏ: nếu máy chủ từ chối giữa chừng, các đợt trước vẫn lưu, nhập lại cả file là được. Môn có sẵn: '
       + mon.map(function (m) { return "<code>" + T(m.ma) + "</code>"; }).join(", ") + ".</p>"
-      + '<details class="qkcMau"><summary>Xem khuôn mẫu</summary><pre>' + T(MAU_JSON) + "</pre><p class=\"adminGhiChu\">Bắt buộc: <code>mon</code>, <code>noiDung</code>, <code>dapAn</code> (2-6), <code>dung</code> (vị trí đáp án đúng, đếm từ 0). Không bắt buộc: <code>chuDe</code> + <code>chuDeTen</code> (chủ đề mới tự tạo), <code>lopTu</code>, <code>lopDen</code>, <code>muc</code> (de / vua / kho), <code>loiGiai</code>, <code>hinhChu</code>, <code>maNgoai</code> (mã riêng để nhập lại không trùng), tri thức câu kiểm tra: <code>theNho</code> + <code>manh</code> (mã thẻ + mã mảnh, xem ở 📚 Kho tri thức) <b>hoặc</b> <code>tu</code> (từ tiếng Anh trong 📖 Kho từ vựng). Câu máy sinh có <code>dangSinh</code> mà không ghi tri thức thì máy tự gắn.</p></details>"
+      + '<details class="qkcMau"><summary>Xem khuôn mẫu</summary><pre>' + T(MAU_JSON) + "</pre><p class=\"adminGhiChu\">Bắt buộc: <code>mon</code>, <code>noiDung</code>, <code>dapAn</code> (2-6), <code>dung</code> (vị trí đáp án đúng, đếm từ 0). Không bắt buộc: <code>chuDe</code> + <code>chuDeTen</code> (chủ đề mới tự tạo), <code>lopTu</code>, <code>lopDen</code>, <code>lopToiThieu</code> (giới hạn tuổi 1-12, bỏ trống = mọi tuổi), <code>muc</code> (de / vua / kho), <code>loiGiai</code>, <code>hinhChu</code>, <code>maNgoai</code> (mã riêng để nhập lại không trùng), tri thức câu kiểm tra: <code>theNho</code> + <code>manh</code> (mã thẻ + mã mảnh, xem ở 📚 Kho tri thức) <b>hoặc</b> <code>tu</code> (từ tiếng Anh trong 📖 Kho từ vựng). Câu máy sinh có <code>dangSinh</code> mà không ghi tri thức thì máy tự gắn.</p></details>"
       + '<input type="file" id="qkcFile" accept=".json,application/json">'
       + '<textarea id="qkcJson" rows="10" spellcheck="false" placeholder="[ { &quot;mon&quot;: &quot;toan&quot;, ... } ]"></textarea>'
       + '<label class="qkcHop"><input type="checkbox" id="qkcTrungGan" checked> Bỏ qua cả câu gần giống câu đã có</label>'
@@ -717,6 +749,7 @@
       if (!Array.isArray(c.dung) || c.dung.length !== 1 || !Number.isInteger(c.dung[0]) || !Array.isArray(c.dapAn) || c.dung[0] < 0 || c.dung[0] >= c.dapAn.length) l.push("dung phải là [vị trí đáp án đúng], đếm từ 0");
       if (c.muc !== undefined && !MUC[c.muc]) l.push("muc chỉ là de / vua / kho");
       ["lopTu", "lopDen"].forEach(function (k) { if (c[k] !== undefined && c[k] !== null && (!Number.isInteger(c[k]) || c[k] < 0 || c[k] > 12)) l.push(k + " phải là số 0-12"); });
+      if (c.lopToiThieu !== undefined && c.lopToiThieu !== null && (!Number.isInteger(c.lopToiThieu) || c.lopToiThieu < 1 || c.lopToiThieu > 12)) l.push("lopToiThieu phải là số 1-12");
       if (c.chuDe !== undefined && !/^[a-z0-9_]{1,40}$/.test(c.chuDe)) l.push("chuDe chỉ gồm a-z, 0-9, _ (tên có dấu để ở chuDeTen)");
       // KC_06C2: tri thức
       if (c.theNho && c.tu) l.push("chỉ ghi MỘT tri thức: theNho + manh hoặc tu");
@@ -890,7 +923,8 @@
             var nhap = k.kieu === "bool" ? '<input type="checkbox" data-ch="' + d + '"' + (gt ? " checked" : "") + ">"
               : '<input type="' + (k.kieu === "so" ? "number" : "text") + '" data-ch="' + d + '" value="' + T(gt === undefined ? "" : gt) + '"'
                 + (k.kieu === "so" ? ' min="' + k.nho + '" max="' + k.lon + '" step="' + (k.lon <= 1 ? "0.05" : "1") + '"' : ' maxlength="' + k.lon + '"') + ">";
-            return '<label class="qkcCh"><span>' + T(x[2]) + (k.kieu === "so" ? " <small>(" + k.nho + " - " + k.lon + ")</small>" : "") + "</span>" + nhap + "</label>";
+            var rong = k.kieu === "chu" && Number(k.lon) > 100 ? " qkcChRong" : "";
+            return '<label class="qkcCh' + rong + '"><span>' + T(x[2]) + (k.kieu === "so" ? " <small>(" + k.nho + " - " + k.lon + ")</small>" : "") + "</span>" + nhap + "</label>";
           }).join("") + "</section>";
         }).join("") + "</div>"
         + '<div class="qkcNutForm"><button type="button" class="adminNut adminNutThanhCong" id="qkcLuuCh">💾 Lưu cấu hình</button></div>';
@@ -951,3 +985,4 @@
 // 17/11/2026 - BƯỚC: KC_07 (ẩn ô don.* trong ⚙️ Cấu hình: sửa ở 🗄️ Dung lượng dữ liệu)
 // 18/11/2026 - BƯỚC: KC_06C2 (nhãn / lọc / gắn tri thức: thẻ + mảnh hoặc từ; gắn nhiều câu; JSON theNho / manh / tu)
 // 29/11/2026 - BƯỚC: KC_10C (nhập câu JSON gửi từng đợt: file vài trăm câu bị máy chủ huỷ vì quá giờ)
+// 27/12/2026 23:09 - BƯỚC: KC_10D1 (lọc / nhãn / sửa / gán hàng loạt / nhập JSON / cấu hình giới hạn tuổi toàn app)

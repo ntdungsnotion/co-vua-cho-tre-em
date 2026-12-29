@@ -396,6 +396,12 @@
   <script src="kc_api.js"></script>
   <script src="chung/phien.js"></script> <!-- KC_00D2-B2: phiên còn dùng được không -->
   <script src="kc_auth.js"></script>
+  <script src="dt/dt_cau_hinh.js"></script> <!-- TC_D18B: khóa trang nếu game đang ẩn -->
+  <script>
+    if (window.KC_DT_CAU_HINH && typeof window.KC_DT_CAU_HINH.chanNeuKhoa === "function") {
+      window.KC_DT_CAU_HINH.chanNeuKhoa();
+    }
+  </script>
   <script src="chung/nv_ve.js"></script>
   <script src="chung/nv_ho_so.js"></script>
   <script src="chung/nv_san_khau.js"></script>
@@ -408,4 +414,4 @@
 <script src="kc_luot_truy_cap.js"></script>
 </body>
 </html>
-<!-- 21/10/2026 - BƯỚC: TC_D01 (tạo Thủ lĩnh, lều trại, 4 thời kỳ; nhân vật dùng chung toàn app); 08/12/2026 - TC_D12C5b (nút ⚔️ Thách đấu) -->
+<!-- 21/10/2026 - BƯỚC: TC_D01 (tạo Thủ lĩnh, lều trại, 4 thời kỳ; nhân vật dùng chung toàn app); 08/12/2026 - TC_D12C5b (nút ⚔️ Thách đấu); 24/12/2026 21:37 - TC_D18B (khóa link truy cập khi game đang ẩn) -->

@@ -6,17 +6,17 @@
   <title>Cờ Vua Cho Trẻ Em</title>
   <!-- 17/10/2026 - BƯỚC: KC_00D-1: tab "Quản Trị" trỏ trang quản trị chung kc/quantri_NC.html -->
 
-  <!-- KC_00C-1 (15/10/2026): CHƯA đăng nhập thì mở app là về TRANG CHỦ chung
+  <!-- KC_00C-1 (15/10/2026) / KC_00D2-B3 (24/12/2026 21:55): CHƯA đăng nhập thì mở app là về TRANG CHỦ chung
        (index.html - có khung đăng nhập/đăng ký). Chạy NGAY trong <head>
-       để trẻ không thấy trang Cờ Vua cũ nháy lên. sessionStorage bị chặn (chế độ
-       riêng tư) thì KHÔNG chuyển, tránh vòng lặp, giữ đăng nhập kiểu cũ. -->
+       để trẻ không thấy trang Cờ Vua cũ nháy lên. Kiểm cả localStorage lẫn sessionStorage. -->
   <script>
     (function () {
       try {
-        if (!sessionStorage.getItem("coVuaTaiKhoanDangNhap")) {
+        var co = localStorage.getItem("coVuaTaiKhoanDangNhap") || sessionStorage.getItem("coVuaTaiKhoanDangNhap");
+        if (!co) {
           window.location.replace("index.html");
         }
-      } catch (loi) { /* bị chặn sessionStorage -> ở lại trang này */ }
+      } catch (loi) { /* bị chặn storage -> ở lại trang này */ }
     })();
   </script>
 

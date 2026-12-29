@@ -1,7 +1,7 @@
 {
   "_ghiChu": "Đấu Trường Tri Thức - MỌI CON SỐ CÂN BẰNG của game (TC_D02A, 23/10/2026). Code chỉ đọc file này, không viết cứng con số nào. Chỉ người lớn sửa (trang quản trị sau này). Khối 'lang': tài nguyên trên bản đồ + nông dân. Thời gian mọc lại tính bằng GIỜ THẬT.",
   "phienBan": 1,
-  "_ghiChuHienLink": "hienLink (TC_D18B, 21/12/2026): true = hiện thẻ Đấu Trường Tri Thức trên trang Trò Chơi; false = ẩn với bé và phụ huynh (quản trị vẫn thấy kèm nhãn đang ẩn).",
+  "_ghiChuHienLink": "hienLink (TC_D18B, 24/12/2026): true = mở thẻ và link truy cập Đấu Trường Tri Thức; false = ẩn thẻ ở trang Trò Chơi và khóa mọi link truy cập game cho bất kỳ tài khoản nào.",
   "hienLink": true,
   "lang": {
     "nguon": {

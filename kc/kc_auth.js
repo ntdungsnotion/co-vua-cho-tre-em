@@ -18,6 +18,7 @@
 //           thẻ, mỗi 60 giây); bị đăng nhập máy khác / hết hạn thì đăng xuất + hộp báo (PHẦN 4B).
 // CẬP NHẬT: KC_00D2-B2 (28/11/2026) - phần kiểm phiên chuyển sang chung/phien.js (dùng chung cả Cờ Vua);
 //           Đăng xuất kết thúc phiên trên máy chủ. Trang nạp file này PHẢI nạp thêm chung/phien.js.
+// CẬP NHẬT: KC_00D2-B3 (24/12/2026 21:55) - đọc/ghi/xóa phiên chung qua KC_PHIEN (localStorage, mở tab mới không mất phiên).
 // LỊCH SỬ: KC_00 (17/07/2026) - bản đầu, dùng khóa phiên RIÊNG.
 // PHỤ THUỘC: kc_config.js, kc_api.js phải nạp TRƯỚC file này.
 //
@@ -130,40 +131,51 @@ function kcBaoSanSang(daDangNhap) {
 }
 
 // ================================================================
-// PHẦN 2: ĐỌC/GHI/XOÁ PHIÊN (sessionStorage)
+// PHẦN 2: ĐỌC/GHI/XOÁ PHIÊN (localStorage qua KC_PHIEN, mở tab mới giữ nguyên)
 // ================================================================
 
 function kcDocPhien() {
   try {
     // Chuyển phiên còn sót ở khóa riêng của bản KC_00 sang khóa chung (1 lần)
-    var chuoiCu = sessionStorage.getItem(KC_KHOA_PHIEN_CU);
+    var chuoiCu = sessionStorage.getItem(KC_KHOA_PHIEN_CU) || localStorage.getItem(KC_KHOA_PHIEN_CU);
     if (chuoiCu) {
-      if (!sessionStorage.getItem(KC_KHOA_PHIEN)) {
-        sessionStorage.setItem(KC_KHOA_PHIEN, chuoiCu);
+      var hienCo = (window.KC_PHIEN && window.KC_PHIEN.doc) ? window.KC_PHIEN.doc() : null;
+      if (!hienCo && !localStorage.getItem(KC_KHOA_PHIEN) && !sessionStorage.getItem(KC_KHOA_PHIEN)) {
+        try { localStorage.setItem(KC_KHOA_PHIEN, chuoiCu); } catch (e) { sessionStorage.setItem(KC_KHOA_PHIEN, chuoiCu); }
       }
-      sessionStorage.removeItem(KC_KHOA_PHIEN_CU);
+      try { sessionStorage.removeItem(KC_KHOA_PHIEN_CU); } catch (e) { /* bỏ qua */ }
+      try { localStorage.removeItem(KC_KHOA_PHIEN_CU); } catch (e) { /* bỏ qua */ }
     }
+  } catch (loi) { /* bỏ qua */ }
 
-    var chuoi = sessionStorage.getItem(KC_KHOA_PHIEN);
-    if (!chuoi) return null;
-    return JSON.parse(chuoi);
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.doc === "function") return window.KC_PHIEN.doc();
+  try {
+    var chuoiSs = sessionStorage.getItem(KC_KHOA_PHIEN);
+    if (chuoiSs) {
+      try { localStorage.setItem(KC_KHOA_PHIEN, chuoiSs); sessionStorage.removeItem(KC_KHOA_PHIEN); } catch (e) { /* bỏ qua */ }
+      return JSON.parse(chuoiSs);
+    }
+    var chuoi = localStorage.getItem(KC_KHOA_PHIEN);
+    return chuoi ? JSON.parse(chuoi) : null;
   } catch (loi) {
     return null;
   }
 }
 
 function kcLuuPhien(duLieu) {
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.luu === "function") { window.KC_PHIEN.luu(duLieu); return; }
   try {
-    sessionStorage.setItem(KC_KHOA_PHIEN, JSON.stringify(duLieu));
+    localStorage.setItem(KC_KHOA_PHIEN, JSON.stringify(duLieu));
+    sessionStorage.removeItem(KC_KHOA_PHIEN);
   } catch (loi) {
-    // Chế độ ẩn danh có thể chặn sessionStorage - bỏ qua, không vỡ trang
+    try { sessionStorage.setItem(KC_KHOA_PHIEN, JSON.stringify(duLieu)); } catch (e2) { /* bỏ qua */ }
   }
 }
 
 function kcXoaPhien() {
-  try {
-    sessionStorage.removeItem(KC_KHOA_PHIEN);
-  } catch (loi) { /* bỏ qua */ }
+  if (window.KC_PHIEN && typeof window.KC_PHIEN.xoa === "function") { window.KC_PHIEN.xoa(); return; }
+  try { localStorage.removeItem(KC_KHOA_PHIEN); } catch (loi) { /* bỏ qua */ }
+  try { sessionStorage.removeItem(KC_KHOA_PHIEN); } catch (loi) { /* bỏ qua */ }
 }
 
 // ================================================================
