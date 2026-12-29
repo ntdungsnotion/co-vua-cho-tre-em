@@ -29,7 +29,7 @@
 //     Đòn vào công trình: max(toiThieu, làm tròn(công × khắc × bùa công − thủ)) (trừ trọn thủ). Phép đòn nhắm người trước; chỉ còn
 //     công trình thì mất làm tròn(tiLe × mc). tran.ct = id công trình BÉ RA LỆNH đánh: chọn địch = cận chiến id nhỏ nhất -> công trình
 //     đó -> id nhỏ nhất (lính không quay sang trụ bên cạnh trước).
-// BƯỚC: TC_D12C4d1 - NGÀY: 03/12/2026 · sửa TC_D12C4d2 03/12/2026
+// BƯỚC: TC_D12C4d1 - NGÀY: 03/12/2026 · sửa TC_D12C4d2 03/12/2026 · sửa TC_D12C5e2 29/12/2026 16:19 (cắm bộ phép tất định Cố vấn Thung Lũng qua tran.coVan)
 // ================================================================
 (function (goc) {
   "use strict";
@@ -69,6 +69,50 @@
     const song = (u, t) => u.hp > 0 && u.vao <= t && (u.roi == null || t < u.roi);
     let tNay = B0 - T, iSk = 0, ket = null;
 
+    // TC_D12C5e2: bo phep tat dinh cua Co van Thung Lung (goi truc tiep KC_DT_CO_VAN.taoBoPhepThungLung; fallback noi tuyen neu chay rieng)
+    function taoBoPhepDuPhong(hat, ben, hoSo) {
+      if (!hoSo || !(so(hoSo.cap, 0) >= 1)) return null;
+      const mask = ben === "a" ? 1597334677 : 2654435761;
+      let sc = ((Math.floor(so(hat, 1)) ^ mask) >>> 0) || 1;
+      const rcv = () => { sc ^= (sc << 13) >>> 0; sc >>>= 0; sc ^= sc >>> 17; sc ^= (sc << 5) >>> 0; sc >>>= 0; return sc / 4294967296; };
+      const nghiTu = so(hoSo.nghiTu, 5), nghiDen = Math.max(nghiTu, so(hoSo.nghiDen, 8));
+      const hoiMs = Math.max(0, Math.floor(so(hoSo.hoiMs, 3000)));
+      const xsCv = so(hoSo.xs, 0.4), hsOff = Math.max(0, Math.min(1, so(hoSo.hsOff, 0.5))), hsHu = Math.max(0, Math.min(1, so(hoSo.hsHu, 0.8)));
+      const p = hoSo.phep || {};
+      const tcHs = so(p.tang_cong && p.tang_cong.heSo, 1.35), tcGiay = so(p.tang_cong && p.tang_cong.giay, 7);
+      const ttHs = so(p.tang_thu && p.tang_thu.heSo, 0.72), ttGiay = so(p.tang_thu && p.tang_thu.giay, 7);
+      const hmTiLe = so(p.hoi_mau && p.hoi_mau.tiLe, 0.22), stTiLe = so(p.sat_thuong && p.sat_thuong.tiLe, 0.22);
+      let tiep = B0 + Math.floor((nghiTu + rcv() * (nghiDen - nghiTu)) * 1000);
+      const P4 = ["tang_cong", "tang_thu", "hoi_mau", "sat_thuong"], P3 = ["tang_cong", "tang_thu", "sat_thuong"];
+      return {
+        buoc(tMs, coQuanSong, coBiThuong, coMatHienTai) {
+          if (!coQuanSong || tMs < tiep) return null;
+          tiep = tMs + hoiMs + Math.floor((nghiTu + rcv() * (nghiDen - nghiTu)) * 1000);
+          if (!(rcv() < xsCv)) return null;
+          const rc = rcv(), kieu = coBiThuong ? P4[Math.min(3, Math.floor(rc * 4))] : P3[Math.min(2, Math.floor(rc * 3))];
+          const coMat = !!(hoSo.coMat || coMatHienTai), hs = hsOff * (coMat ? 1 : hsHu);
+          let heSo = 1, giay = 0, tiLe = 0;
+          if (kieu === "tang_cong") { heSo = 1 + Math.max(0, tcHs - 1) * hs; giay = tcGiay; }
+          else if (kieu === "tang_thu") { heSo = Math.max(0.3, 1 - Math.max(0, 1 - ttHs) * hs); giay = ttGiay; }
+          else if (kieu === "hoi_mau") { tiLe = Math.max(0.01, hmTiLe * hs); }
+          else { tiLe = Math.max(0.01, stTiLe * hs); }
+          return { t: tMs, ben, kieu, heSo, giay, tiLe, nguoi: coMat ? "thu_linh" : "hu_anh", cv: Math.floor(so(hoSo.cap, 1)) };
+        }
+      };
+    }
+    const CV_MOD = goc.KC_DT_CO_VAN;
+    const boCoVan = [];
+    if (tran.coVan && typeof tran.coVan === "object") {
+      for (const b of ["a", "b"]) {
+        const hs = tran.coVan[b];
+        if (!hs || !(so(hs.cap, 0) >= 1)) continue;
+        const bo = CV_MOD && typeof CV_MOD.taoBoPhepThungLung === "function"
+          ? CV_MOD.taoBoPhepThungLung(tran.hat, b, hs, B0)
+          : taoBoPhepDuPhong(tran.hat, b, hs);
+        if (bo) boCoVan.push({ ben: b, bo });
+      }
+    }
+
     // TC_D12C4d2: trận đánh công trình: bên a đánh CÔNG TRÌNH BÉ RA LỆNH (tran.ct) ngay sau người cận chiến che trước
     const chinh = tran.ct != null ? tv.find(u => u.id === -tran.ct && u.ct) || null : null;
     function chonDich(ben, t) {
@@ -106,6 +150,18 @@
     }
     function buoc(t, ra) {
       while (iSk < sk.length && sk[iSk].t <= t) apPhep(sk[iSk++], t, ra);
+      // TC_D12C5e2: phep ho tro tat dinh cua Co van Thung Lung (khong ghi So Ghi Nho)
+      for (const item of boCoVan) {
+        let coSong = false, coThuong = false, coTl = false;
+        for (const u of tv) {
+          if (u.ben !== item.ben || !song(u, t)) continue;
+          coSong = true;
+          if (!u.ct && u.hp < u.vaoHp) coThuong = true;
+          if (u.loai === "thu_linh") coTl = true;
+        }
+        const ep = item.bo.buoc(t, coSong, coThuong, coTl);
+        if (ep) apPhep(ep, t, ra);
+      }
       for (const u of tv) {
         if (!song(u, t) || u.nhip <= 0) continue;
         if (u.tiep == null) u.tiep = Math.max(u.vao, B0) + Math.floor(rng() * 400);
@@ -166,3 +222,4 @@
 })(typeof window !== "undefined" ? window : globalThis);
 // 03/12/2026 - BƯỚC: TC_D12C4d1 (tạo file)
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (công trình là thành viên trận: trừ trọn thủ, phép đòn nhắm người trước)
+// 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (tích hợp bộ phép tất định Cố vấn Thung Lũng qua tran.coVan)

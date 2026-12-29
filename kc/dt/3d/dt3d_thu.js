@@ -234,8 +234,9 @@ let timerThongBao = 0, timerOn = 0, timerBongDen = 0, timerTaiSan = 0;
 if (VUNG) {
   let kho = null; if (!TD) try { localStorage.setItem("kc_dt_thu", "1"); kho = localStorage; } catch (e) { /* bị chặn: giữ trong bộ nhớ */ }
   const mayChu = TD ? tuyChon.mayChu : (GAME ? taoMayChuThat(banDo, cauHinh) : null); // trang thử ?vung: máy chủ giả trên máy
+  const chTdVung = (tuyChon && tuyChon.cauHinhTranDau) || (!TD ? await napCh("cau_hinh_tran_dau") : null); // TC_D12C5e2: cấu hình Cố vấn Thung Lũng
   try {
-    vung = await vaoThungLung({ ctx, cam, lang, banDo, cauHinh, cauHinhTranDau: tuyChon && tuyChon.cauHinhTranDau, diaHinh, boNv, dk, uiDk, be: { ...be, ten: be.ten || "khach" }, themNongDan, $, baoGoiY, kho, mayChu, capNhatKho: () => capNhatKho(),
+    vung = await vaoThungLung({ ctx, cam, lang, banDo, cauHinh, cauHinhTranDau: chTdVung, diaHinh, boNv, dk, uiDk, be: { ...be, ten: be.ten || "khach" }, themNongDan, $, baoGoiY, kho, mayChu, capNhatKho: () => capNhatKho(),
       mauPheCua, capNhatMauPhe, // TC_D12C4e2: đồng bộ + đổi màu sống
       tuongBe: tuongBe || undefined, tuongBan: tuongBd ? hoSo => tuongBd.cua(hoSo, false) : null, // TC_D05C0b2: Thủ lĩnh bé + bạn là tướng thật
       linhBan }); // TC_D12C2: lính người thật
@@ -416,6 +417,11 @@ function ttCongTrinh(ct) {
   } else if (!ct.xong) { tt.dong = "🔨 Đang xây · " + pt(ct.tienDo) + (nguoi ? " · 🧑‍🌾 " + nguoi : ""); tt.muc = ct.tienDo || 0; }
   else tt.dong = "Đã hoàn thành";
   tt.phu = !cuaMinh ? "Của " + (ct.chu || "bạn") : vung ? vung.thongTinCt(ct) : null;
+  // TC_D12C5e2: dòng chính + thanh tiến độ nâng cấp Cố vấn tại Lều trại ở Thung Lũng
+  if (!TD && cuaMinh && ct.loai === "leu" && ct.xong && ct.phaHuyLuc == null && vung && vung.coVan && vung.coVan.ttLeu) {
+    const cvTt = vung.coVan.ttLeu();
+    if (cvTt) { tt.dong = cvTt.dong; if (cvTt.muc != null) tt.muc = cvTt.muc; }
+  }
   // TC_D06D8: đang sụp (phá hủy) thì giữ dòng đếm ngược, không hiện máu / câu / nút cập nhật, mua câu
   const ttTru = truBd && ct.phaHuyLuc == null ? truBd.thongTin(ct) : null; // TC_D06C2g: máu, tầm, câu của trụ; đống gạch
   if (ttTru) { if (ttTru.dong) tt.dong = ttTru.dong; if (ttTru.phu) tt.phu = ttTru.phu; if (ttTru.muc != null) tt.muc = ttTru.muc; tt.nut.push(...ttTru.nut); if (ct.hongLuc != null) return tt; } // TC_D06C7e: muc = tiến độ sửa
@@ -506,6 +512,9 @@ const caiDat = $("d3CaiDat") ? taoCaiDat({ nut: $("d3CaiDat"), am: amChon, doHoa
     const ds = [];
     if (chonQuan) ds.push({ ma: "thanh_linh", bieuTuong: "🪖", ten: "Thanh trên đầu lính", phu: "Máu ❤️ và trung thành 🤝 của lính đang chọn",
       bat: () => chonQuan.thanhBat(), datBat: b => chonQuan.datThanh(b) });
+    if (!TD && vung && vung.coVan) ds.push({ ma: "co_van_tl", bieuTuong: "🧠", ten: "Cố vấn phòng thủ khi vắng mặt",
+      phu: "Tự điều quân & tung phép hỗ trợ ngoài vòng bảo hộ khi offline",
+      bat: () => vung.coVan.bat(), datBat: b => vung.coVan.datBat(b) }); // TC_D12C5e2
     if (TD && tuyChon && Array.isArray(tuyChon.congTacCaiDat)) ds.push(...tuyChon.congTacCaiDat);
     return ds.length ? ds : null;
   })() }) : null;
@@ -718,3 +727,4 @@ if (typeof document !== "undefined" && document.body && document.body.dataset.ch
 // 23/12/2026 17:35 - BƯỚC: TC_D12C5e (thêm biHuy() sau mỗi await; gọi thanh.huy(), thuGon.huy(), chonQuan.huy(), nongDanBd.huy() khi huỷ sân)
 // 24/12/2026 21:37 - BƯỚC: TC_D18B (khóa truy cập dt_thung_lung.html khi game đang ẩn)
 // 24/12/2026 21:55 - BƯỚC: KC_00D2-B3 (đọc phiên đăng nhập chung qua KC_PHIEN / localStorage)
+// 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (nạp cau_hinh_tran_dau cho Thung Lũng, hiện Cố vấn ở thanh dưới Lều trại & thêm công tắc ⚙️ Cài đặt co_van_tl)

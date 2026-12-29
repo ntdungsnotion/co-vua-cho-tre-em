@@ -104,7 +104,7 @@ export async function vaoThungLung(the) {
     ct.dangPha = false;
     if (!kq.ok) { baoGoiY("❌ " + kq.lyDo); return false; }
     ct.phaHuyLuc = lang.bayGio();
-    if (ct === leuBe) { leuBe = null; leuMo = false; hang = kq.hang || null; nhanKho(kq.kho); }
+    if (ct === leuBe) { leuBe = null; leuMo = false; hang = kq.hang || null; if (kq.coVan) coVan = chuanCoVan(kq.coVan); nhanKho(kq.kho); }
     else if (kq.kho && ct.hangSinh) { nhanKho(kq.kho); ct.hangSinh = null; } // TC_D12C3: lính đang chờ sinh được hoàn
     setTimeout(() => { if (lang.congTrinh.includes(ct)) lang.boCongTrinh(ct); capNhatNut(); }, PHA_HUY_GIAY * 1000);
     return true;
@@ -113,7 +113,7 @@ export async function vaoThungLung(the) {
   // ---------------- Vào vùng: trạng thái chung từ máy chủ ----------------
   // TC_D06C4: máy chủ thử trên máy dùng bảng rơi đồ mặc định du_lieu/roi_do.json (máy chủ thật đọc bảng Supabase)
   const roiDo = the.mayChu ? null : await fetch(new URL("../du_lieu/roi_do.json", import.meta.url), { cache: "no-cache" }).then(r => r.json()).catch(() => null);
-  const mayChu = the.mayChu || MC.taoMayChuGia({ vung: banDo, cauHinh, kho: the.kho, roiDo });
+  const mayChu = the.mayChu || MC.taoMayChuGia({ vung: banDo, cauHinh, cauHinhTranDau: the.cauHinhTranDau || {}, kho: the.kho, roiDo });
   const vao = await mayChu.vaoVung(ten, be.hoSo.chungLoai);
   if (!vao.ok) throw Object.assign(new Error(vao.lyDo), { lyDo: vao.lyDo });
   // TC_D06C2g: số công trình từ bảng kc_dt_loai_cong_trinh (máy chủ Supabase trả congTrinh): ghi đè số mặc định của cau_hinh.json;
@@ -558,6 +558,15 @@ export async function vaoThungLung(the) {
   // TC_D03B1: nông dân Lều trại vừa sinh (máy chủ tạo theo giờ máy chủ) -> thêm vào làng, đứng chờ việc (dấu "!")
   function dongBoMinh(q) {
     if (q.hang !== undefined) hang = q.hang;
+    if (q.coVan !== undefined) { // TC_D12C5e2: đồng bộ cấp / công tắc / tiến trình nâng Cố vấn
+      const cvMoi = chuanCoVan(q.coVan);
+      if (cvMoi.cap > coVan.cap) {
+        boNv.reo(hTl, 2);
+        baoGoiY("🧠 Cố vấn đã lên Cấp " + cvMoi.cap + " (" + tenDoiCv(cvMoi.cap) + ")! Khi vắng mặt sẽ hỗ trợ điều quân và tung phép phòng thủ.");
+      }
+      coVan = cvMoi;
+      capNhatNut();
+    }
     dongBoLinh(q.donVi); // TC_D12C3
     if (!leuDaNhan) return; // lều vừa xong: nông dân đầu tiên nhận qua leuXong (giao việc đầu)
     let moi = 0;
@@ -1008,6 +1017,83 @@ export async function vaoThungLung(the) {
   nutSinh.addEventListener("click", () => sinhNd());
   $("d3SoiDat").parentNode.insertBefore(nutSinh, $("d3SoiDat"));
 
+  // ---------------- Cố vấn phòng thủ Thung Lũng 4 đời (TC_D12C5e2) ----------------
+  const CV_MOD = window.KC_DT_CO_VAN;
+  const TK_THU_TU = ["do_da", "do_dong", "do_sat", "de_quoc"];
+  const cvCfg = () => (CV_MOD && typeof CV_MOD.chuanCauHinhThungLung === "function"
+    ? CV_MOD.chuanCauHinhThungLung(cauHinh)
+    : Object.assign({ batMacDinh: true, heSoPhepOffline: 0.5, nangCap: {} }, cauHinh.coVanTl || {}));
+  function chuanCoVan(raw) {
+    const cfg = cvCfg(), r = raw && typeof raw === "object" ? raw : {};
+    return {
+      cap: Math.max(0, Math.min(4, Math.floor(Number(r.cap) || 0))),
+      bat: r.bat == null ? cfg.batMacDinh !== false : !!r.bat,
+      nang: r.nang && typeof r.nang === "object" ? Object.assign({}, r.nang) : null
+    };
+  }
+  let coVan = chuanCoVan(vao.coVan), hoiCoVan = 0;
+  const tenDoiCv = cap => {
+    const cfg = cvCfg(), m = cfg.nangCap && cfg.nangCap[String(cap)];
+    return (m && m.tenDoi) || ["Chưa nâng", "Đồ đá", "Đồ đồng", "Đồ sắt", "Đế quốc"][cap] || "";
+  };
+  const giaGonCv = gia => Object.keys(gia || {}).map(t => gia[t] + (TN[t] ? TN[t].bieuTuong : "")).join(" ");
+  const moThoiKyCv = (moTu, tk) => {
+    if (NS && typeof NS.mo === "function") return NS.mo(moTu, tk || "do_da");
+    const i = TK_THU_TU.indexOf(moTu || "do_da"), j = TK_THU_TU.indexOf(tk || "do_da");
+    return (i < 0 ? 0 : i) <= (j < 0 ? 0 : j);
+  };
+  const conGiayCv = () => (coVan.nang ? Math.max(0, Math.ceil((coVan.nang.batDau + coVan.nang.giay * 1000 - mayChu.gio()) / 1000)) : 0);
+  const tienDoCv = () => {
+    if (!coVan.nang || !(coVan.nang.giay > 0)) return null;
+    return Math.max(0, Math.min(1, (mayChu.gio() - coVan.nang.batDau) / (coVan.nang.giay * 1000)));
+  };
+  function ttLeu() {
+    if (coVan.nang) return { dong: "⏳🧠 Cấp " + coVan.nang.cap + " · " + conGiayCv() + "s", muc: tienDoCv() };
+    if (coVan.cap >= 1) return { dong: "🧠 Cấp " + coVan.cap + " · " + tenDoiCv(coVan.cap) + (coVan.bat ? "" : " (Tắt)"), muc: null };
+    return { dong: "🧠 Cố vấn: Chưa nâng", muc: null };
+  }
+  async function nangCoVan() {
+    if (mayChu.laThachDau || dangGui) return { ok: false, lyDo: "đang gửi" };
+    if (coVan.nang) { baoGoiY("⏳🧠 Cố vấn đang lên Cấp " + coVan.nang.cap + " · còn " + conGiayCv() + " giây."); return { ok: false, ma: "dang_nang" }; }
+    const capKe = coVan.cap + 1;
+    if (capKe > 4) { baoGoiY("✅🧠 Cố vấn đã đạt cấp tối đa (Cấp 4 — Đế quốc)."); return { ok: false, ma: "toi_da" }; }
+    const muc = cvCfg().nangCap[String(capKe)];
+    if (!muc) return { ok: false, ma: "toi_da" };
+    if (!moThoiKyCv(muc.moTu, be.thoiKy || "do_da")) {
+      baoGoiY("🔒🧠 Cố vấn Cấp " + capKe + " (" + muc.tenDoi + ") mở từ thời kỳ " + ((BD.TEN_TK && BD.TEN_TK[muc.moTu]) || muc.tenDoi) + ".");
+      return { ok: false, ma: "chua_mo" };
+    }
+    const t = thieuGia(muc.gia, 1);
+    if (t) {
+      baoGoiY("❌ Thiếu " + TN[t].ten + " (" + (lang.kho[t] || 0) + "/" + muc.gia[t] + " " + TN[t].bieuTuong + ").");
+      return { ok: false, ma: "thieu" };
+    }
+    if (!mayChu.nangCoVan) return { ok: false, ma: "mang" };
+    dangGui = true;
+    const kq = await mayChu.nangCoVan(ten);
+    dangGui = false;
+    if (!kq || !kq.ok) { baoGoiY("❌ " + ((kq && kq.lyDo) || "Chưa nâng được Cố vấn.")); return kq || { ok: false }; }
+    if (kq.kho) nhanKho(kq.kho); else truKho(muc.gia, 1);
+    coVan = chuanCoVan(kq.coVan);
+    hoiCoVan = 0;
+    baoGoiY("⏳🧠 Bắt đầu nâng Cố vấn lên Cấp " + capKe + " (" + muc.tenDoi + ") · xong sau " + muc.giay + " giây (chạy cả khi tắt game).");
+    capNhatNut();
+    return kq;
+  }
+  async function datCoVanBat(bat) {
+    const moi = !!bat;
+    coVan.bat = moi;
+    if (!mayChu.datCoVanTl) return { ok: true, coVan: Object.assign({}, coVan) };
+    const kq = await mayChu.datCoVanTl(ten, moi).catch(() => null);
+    if (kq && kq.ok && kq.coVan) coVan = chuanCoVan(kq.coVan);
+    capNhatNut();
+    return kq || { ok: false };
+  }
+  const nutCv = document.createElement("button");
+  nutCv.className = "d3Nut d3Khung"; nutCv.type = "button"; nutCv.id = "d3NangCoVan"; nutCv.hidden = true;
+  nutCv.addEventListener("click", () => nangCoVan());
+  $("d3SoiDat").parentNode.insertBefore(nutCv, $("d3SoiDat"));
+
   // ---------------- Nút ----------------
   // Menu "🔨 Xây" (TC_D02C): hiện sau khi Lều trại xong; mỗi nút ghi giá, nút có giới hạn ghi số đã xây
   const nutXay = {};
@@ -1133,6 +1219,33 @@ export async function vaoThungLung(the) {
     nutSinh.hidden = !leuMo;
     if (leuMo) datNut(nutSinh, "🧑‍🌾<span class=\"d3Chu\"> Sinh nông dân</span> " + giaChu(SINH.gia, 1) + (hang ? " · ⏳" + hang.so : ""),
       "Sinh nông dân, giá " + giaChu(SINH.gia, 1) + (hang ? ", đang chờ " + hang.so : ""));
+    // TC_D12C5e2: nút nâng Cố vấn 4 đời cạnh nút Sinh nông dân trong Lều trại (ẩn ở Thách đấu)
+    const hienCv = leuMo && !mayChu.laThachDau;
+    nutCv.hidden = !hienCv;
+    if (hienCv) {
+      if (coVan.nang) {
+        const g = conGiayCv();
+        datNut(nutCv, "⏳🧠<span class=\"d3Chu\"> Cố vấn</span> C" + coVan.nang.cap + " · " + g + "s",
+          "Đang nâng Cố vấn lên Cấp " + coVan.nang.cap + ", còn " + g + " giây");
+        nutCv.classList.add("d3NutMo");
+      } else if (coVan.cap >= 4) {
+        datNut(nutCv, "✅🧠<span class=\"d3Chu\"> Cố vấn</span> C4", "Cố vấn đã đạt cấp tối đa Cấp 4");
+        nutCv.classList.add("d3NutMo");
+      } else {
+        const capKe = coVan.cap + 1, muc = cvCfg().nangCap[String(capKe)];
+        const mo = !muc || moThoiKyCv(muc.moTu, be.thoiKy || "do_da");
+        if (!mo) {
+          datNut(nutCv, "🔒🧠<span class=\"d3Chu\"> Cố vấn</span> C" + capKe + "<span class=\"d3Chu\"> · " + muc.tenDoi + "</span>",
+            "Cố vấn Cấp " + capKe + " mở từ thời kỳ " + muc.tenDoi);
+          nutCv.classList.add("d3NutMo");
+        } else {
+          const thieu = !!thieuGia(muc.gia, 1);
+          datNut(nutCv, "🧠<span class=\"d3Chu\"> Nâng Cố vấn</span> C" + capKe + " · " + giaGonCv(muc.gia),
+            "Nâng Cố vấn lên Cấp " + capKe + " (" + muc.tenDoi + "), giá " + giaChu(muc.gia, 1) + ", " + muc.giay + " giây");
+          nutCv.classList.toggle("d3NutMo", thieu);
+        }
+      }
+    }
     const soDo = hienMenu ? dangDo().length : 0;
     nutXay.tiep.hidden = !soDo;
     if (soDo) datNut(nutXay.tiep, "🔨<span class=\"d3Chu\"> Dựng tiếp</span> " + soDo, "Dựng tiếp " + soDo + " chỗ xây dở");
@@ -1213,6 +1326,8 @@ export async function vaoThungLung(the) {
     }
     // TC_D03B1: tới giờ người đầu hàng ra (giờ máy chủ) -> hỏi lại máy chủ ngay để nhận nông dân mới
     if (hang && !dangHoi && hoiSinh !== hang.batDau && mayChu.gio() >= hang.batDau + SINH.giay * 1000) { hoiSinh = hang.batDau; chuKy(); }
+    // TC_D12C5e2: tới giờ nâng Cố vấn xong (giờ máy chủ) -> hỏi lại máy chủ ngay để chốt cấp mới
+    if (coVan.nang && !dangHoi && hoiCoVan !== coVan.nang.batDau && mayChu.gio() >= coVan.nang.batDau + coVan.nang.giay * 1000) { hoiCoVan = coVan.nang.batDau; chuKy(); }
     // TC_D12C3: tới giờ lính đầu hàng của một nhà sinh ra -> hỏi lại máy chủ (mỗi đơn vị một lần; đang chờ chỗ ở thì thôi)
     if (!dangHoi) for (const c of lang.congTrinh) {
       const hs = c.cuaMinh !== false && c.hangSinh;
@@ -1254,8 +1369,9 @@ export async function vaoThungLung(the) {
     const sinh = v.sinh > 0 ? "+" + v.sinh + " nông dân" : ""; // TC_D03B1: hàng sinh ở lều chạy cả lúc vắng
     const gat = v.gat > 0 ? v.gat + " Ruộng gặt xong" : ""; // TC_D03B2
     const linh = Object.keys(v.linh || {}).filter(l => v.linh[l] > 0).map(l => "+" + v.linh[l] + " " + ((cauHinh.quan && cauHinh.quan.loai[l]) || {}).bieuTuong).join(" · "); // TC_D12C3
-    if (!thu.length && !xong.length && !day.length && !sinh && !gat && !linh) return null;
-    return "⏳ Khi vắng mặt (" + tg + "): " + [thu.join(" · "), sinh, linh, xong.length ? "hoàn thành " + xong.join(", ") : "", gat, day.join(", ")].filter(Boolean).join(" · ") + ".";
+    const cv = v.coVan > 0 ? "🧠 Cố vấn lên Cấp " + v.coVan : ""; // TC_D12C5e2
+    if (!thu.length && !xong.length && !day.length && !sinh && !gat && !linh && !cv) return null;
+    return "⏳ Khi vắng mặt (" + tg + "): " + [thu.join(" · "), sinh, linh, cv, xong.length ? "hoàn thành " + xong.join(", ") : "", gat, day.join(", ")].filter(Boolean).join(" · ") + ".";
   }
   function batDau() {
     dk.chon(hTl);
@@ -1283,6 +1399,7 @@ export async function vaoThungLung(the) {
       ngheQuanh.length = 0;
     },
     mauPhe: { tai: hoiMauPhe, chon: chonMauPhe }, // TC_D12C4e2
+    coVan: { lay: () => Object.assign({}, coVan), bat: () => !!coVan.bat, datBat: datCoVanBat, nang: nangCoVan, ttLeu }, // TC_D12C5e2
     laLanhDia: (x, y) => !!lanhDia.chuO(x, y, null) || laLdMayChu(x, y), // TC_D06A: quái không vào lãnh địa của ai; TC_D06C7a: + lãnh địa máy chủ gửi
     // TC_D06C1: quái chung: kết quả vào vùng + hỏi lại đầu tiên, nghe các lần hỏi lại sau, Thủ lĩnh của bạn (vẽ đánh quái)
     quanhDau: { quai: quanh.quai || vao.quai || [], nghiDen: vao.nghiDen || 0 },
@@ -1301,7 +1418,7 @@ export async function vaoThungLung(the) {
     // TC_D06D: thông số riêng của công trình cho ô "đang xem" ở thanh dưới; chọn người khác thì đóng phần Lều / ruộng
     thongTinCt(ct) {
       if (ct.cuaMinh === false || !ct.xong) return null;
-      if (ct === leuBe) return "👥 " + lang.danSo() + "/" + lang.choO() + (hang ? " · ⏳ " + hang.so + " người, người kế sau " + conGiaySinh() + " giây" : " · 🧑‍🌾 " + giaChu(SINH.gia, 1) + " / " + SINH.giay + " giây");
+      if (ct === leuBe) return "👥 " + lang.danSo() + "/" + lang.choO() + (hang ? " · ⏳🧑‍🌾 " + hang.so + " (" + conGiaySinh() + "s)" : " · 🧑‍🌾 " + giaGonCv(SINH.gia) + "/" + SINH.giay + "s");
       if (ct.loai === "ruong") { const n = lang.ruong().find(r => r.ct === ct); return n ? loiLua(n) + " · 🧑‍🌾 " + lang.donVi.filter(d => d.viec === n).length : null; }
       if (LA_KHO[ct.loai]) { const t = LA_KHO[ct.loai]; return "Sức chứa " + TN[t].ten + " " + lang.sucChua(t) + " " + TN[t].bieuTuong; }
       if (ct.loai === "nha_o") return "+" + (CT.nha_o.choO || 0) + " chỗ ở · 👥 " + lang.danSo() + "/" + lang.choO();
@@ -1384,7 +1501,9 @@ export async function vaoThungLung(the) {
       // TC_D03B2: ruộng của mình (giai đoạn, lúa còn, số người gặt), chạm ruộng như bé (iNd: nông dân thứ mấy, null: chưa chọn ai), trồng lại
       ruong: () => lang.ruong().map(n => ({ id: n.ct.id, x: n.ct.x, y: n.ct.y, gd: n.ct.giaiDoan, con: n.con, toiDa: n.toiDa, nguoi: lang.donVi.filter(d => d.viec === n).length })),
       chamRuong: (iNd, x, y) => { const d = iNd == null ? null : dsNd[iNd]; return uiDk.chamO(d ? { dv: d, vaiTro: d.vaiTro } : null, { x, y }); },
-      ruongMo: () => ruongMo && ruongMo.ct.id, trongLai
+      ruongMo: () => ruongMo && ruongMo.ct.id, trongLai,
+      // TC_D12C5e2: móc kiểm thử Cố vấn Thung Lũng
+      coVan: () => Object.assign({}, coVan), nangCoVan, datCoVanBat
     }
   };
 }
@@ -1414,3 +1533,4 @@ export async function vaoThungLung(the) {
 // 16/12/2026 10:41 - BƯỚC: TC_D12C5b3 (veBan ưu tiên trạng thái đánh & xoá dv.duong khi lính địch vào trận Thách đấu)
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (veBan hiện động tác xây/gặt ruộng ngoại và cho đơn vị địch áp sát tầm đánh rồi chuyển sang đánh thật)
 // 23/12/2026 17:20 - BƯỚC: TC_D12C5e (kiểm quanh.ok + thử lại 1 lần khi vào vùng, tránh dựng làng trống giả khi layQuanh lỗi; gỡ keydown trong huy())
+// 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (Cố vấn 4 đời tại Lều trại: nút #d3NangCoVan, đồng hồ đếm ngược gọn, tự gọi chuKy khi xong, loiVang & vung.coVan)

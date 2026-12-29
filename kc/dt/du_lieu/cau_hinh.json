@@ -204,5 +204,22 @@
     }
   },
   "_ghiChuCamHoa": "Khối 'camHoa' (TC_D12C1 chỉ ghi số; luật làm ở TC_D12C6; dac_ta_quan.md mục 6.6): thầy hồi máu đọc kinh cảm hoá quân / nhà đối phương (chỉ Thách đấu và Thử thách, Thung Lũng không có). Giây cần = giayGoc × (điểm Vinh quang hiện hữu của mục tiêu) ^ mu; tam = ô thầy đứng đọc; tutMoiGiay = thanh trung thành tụt bao nhiêu điểm (trên 100) mỗi giây khi ngừng đọc (số tạm, chỉnh ở TC_D12C6); mienTru = thứ không cảm hoá được.",
-  "camHoa": { "giayGoc": 4, "mu": 1, "tam": 7, "tutMoiGiay": 5, "mienTru": ["den_tho", "tuong", "cong", "nha_chinh", "tuong_linh", "thu_linh", "hu_anh"] }
+  "camHoa": { "giayGoc": 4, "mu": 1, "tam": 7, "tutMoiGiay": 5, "mienTru": ["den_tho", "tuong", "cong", "nha_chinh", "tuong_linh", "thu_linh", "hu_anh"] },
+  "_ghiChuCoVanTl": "Khối 'coVanTl' (TC_D12C5e2, dac_ta_co_van.md): CỐ VẤN PHÒNG THỦ KHI VẮNG MẶT ở Thung Lũng (kc/dt/dt_co_van.js). Nâng tối đa 4 lần theo 4 đời (Đồ đá -> Đồ đồng -> Đồ sắt -> Đế quốc) tại Lều trại bằng tài nguyên + thời gian chờ (chạy cả khi tắt game). batMacDinh = mặc định bật công tắc trong ⚙️ Cài đặt (lưu theo tài khoản trên máy chủ). Cấp 0 (chưa nâng) hoặc công tắc tắt: giữ nguyên 100% luật TC_D12C4d1/d2 (vòng bảo hộ 10 ô + vangMat.xacSuatTrung). Khi đã nâng cấp 1..4, công tắc bật và bé đang offline: ngoài vòng bảo hộ 10 ô, Cố vấn tự điều quân phòng thủ theo chiến thuật từng cấp (cau_hinh_tran_dau.json coVan) và định kỳ tung phép hỗ trợ nhân hệ số heSoPhepOffline (cộng thêm heSoHuAnh nếu Thủ lĩnh đứng xa > banKinhHienDien ô). Quản trị › 🏠 Công trình.",
+  "coVanTl": {
+    "batMacDinh": true,
+    "heSoPhepOffline": 0.5,
+    "phepCoSo": {
+      "tang_cong": { "heSo": 1.35, "giay": 7 },
+      "tang_thu": { "heSo": 0.72, "giay": 7 },
+      "hoi_mau": { "tiLe": 0.22 },
+      "sat_thuong": { "tiLe": 0.22 }
+    },
+    "nangCap": {
+      "1": { "tenDoi": "Đồ đá", "moTu": "do_da", "gia": { "go": 80, "luong_thuc": 50 }, "giay": 30 },
+      "2": { "tenDoi": "Đồ đồng", "moTu": "do_dong", "gia": { "go": 150, "da": 100, "vang": 60 }, "giay": 60 },
+      "3": { "tenDoi": "Đồ sắt", "moTu": "do_sat", "gia": { "go": 250, "da": 180, "vang": 120, "sat": 80 }, "giay": 90 },
+      "4": { "tenDoi": "Đế quốc", "moTu": "de_quoc", "gia": { "go": 400, "da": 300, "vang": 220, "sat": 150 }, "giay": 120 }
+    }
+  }
 }
