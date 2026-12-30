@@ -22,7 +22,7 @@
 //     cfg, choPhep, datChoPhep, tiepQuan, traQuyen, duocTraLoiThuCong,
 //     buoc, dieuQuan, trangThai, bamTrangThai
 //   }
-// BƯỚC: TC_D12C5e - NGÀY: 23/12/2026 16:22
+// BƯỚC: TC_D12C5e - NGÀY: 23/12/2026 16:22 · sửa TC_D12C5e2 29/12/2026 16:19 (hàm tất định cho Thung Lũng: chuanCauHinhThungLung, hoSoPhepThungLung, taoBoPhepThungLung)
 // ================================================================
 (function (goc) {
   "use strict";
@@ -969,12 +969,155 @@
     };
   }
 
+  const PHEP_CO_SO_MD = {
+    tang_cong: { heSo: 1.35, giay: 7 },
+    tang_thu: { heSo: 0.72, giay: 7 },
+    hoi_mau: { tiLe: 0.22 },
+    sat_thuong: { tiLe: 0.22 }
+  };
+
+  const NANG_CAP_TL_MD = {
+    "1": { tenDoi: "Đồ đá", moTu: "do_da", gia: { go: 80, luong_thuc: 50 }, giay: 30 },
+    "2": { tenDoi: "Đồ đồng", moTu: "do_dong", gia: { go: 150, da: 100, vang: 60 }, giay: 60 },
+    "3": { tenDoi: "Đồ sắt", moTu: "do_sat", gia: { go: 250, da: 180, vang: 120, sat: 80 }, giay: 90 },
+    "4": { tenDoi: "Đế quốc", moTu: "de_quoc", gia: { go: 400, da: 300, vang: 220, sat: 150 }, giay: 120 }
+  };
+
+  // ---------------- TC_D12C5e2: BỘ HÀM TẤT ĐỊNH CHO THUNG LŨNG ----------------
+  function chuanCauHinhThungLung(cauHinh) {
+    const raw = (cauHinh && cauHinh.coVanTl) || {};
+    const pcRaw = raw.phepCoSo || {};
+    const phepCoSo = {
+      tang_cong: {
+        heSo: Math.max(1, Math.min(2, so(pcRaw.tang_cong && pcRaw.tang_cong.heSo, PHEP_CO_SO_MD.tang_cong.heSo))),
+        giay: Math.max(1, Math.min(20, so(pcRaw.tang_cong && pcRaw.tang_cong.giay, PHEP_CO_SO_MD.tang_cong.giay)))
+      },
+      tang_thu: {
+        heSo: Math.max(0.3, Math.min(1, so(pcRaw.tang_thu && pcRaw.tang_thu.heSo, PHEP_CO_SO_MD.tang_thu.heSo))),
+        giay: Math.max(1, Math.min(20, so(pcRaw.tang_thu && pcRaw.tang_thu.giay, PHEP_CO_SO_MD.tang_thu.giay)))
+      },
+      hoi_mau: {
+        tiLe: Math.max(0.01, Math.min(0.5, so(pcRaw.hoi_mau && pcRaw.hoi_mau.tiLe, PHEP_CO_SO_MD.hoi_mau.tiLe)))
+      },
+      sat_thuong: {
+        tiLe: Math.max(0.01, Math.min(0.5, so(pcRaw.sat_thuong && pcRaw.sat_thuong.tiLe, PHEP_CO_SO_MD.sat_thuong.tiLe)))
+      }
+    };
+    const ncRaw = raw.nangCap || {};
+    const nangCap = {};
+    for (let c = 1; c <= 4; c++) {
+      const k = String(c), md = NANG_CAP_TL_MD[k], m = ncRaw[k] || {};
+      const gia = {};
+      const nguonGia = m.gia && typeof m.gia === "object" ? m.gia : md.gia;
+      for (const tn in nguonGia) if (so(nguonGia[tn], 0) > 0) gia[tn] = Math.floor(so(nguonGia[tn], 0));
+      nangCap[k] = {
+        tenDoi: typeof m.tenDoi === "string" && m.tenDoi.trim() ? m.tenDoi.trim() : md.tenDoi,
+        moTu: typeof m.moTu === "string" && m.moTu.trim() ? m.moTu.trim() : md.moTu,
+        gia,
+        giay: Math.max(1, Math.floor(so(m.giay, md.giay)))
+      };
+    }
+    return {
+      batMacDinh: raw.batMacDinh !== false,
+      heSoPhepOffline: Math.max(0, Math.min(1, so(raw.heSoPhepOffline, 0.5))),
+      phepCoSo,
+      nangCap
+    };
+  }
+
+  function hoSoPhepThungLung(cap, cauHinh, cauHinhTranDau, coMat) {
+    const c = Math.floor(so(cap, 0));
+    if (c < 1) return null;
+    const capSo = Math.min(4, c);
+    const chCv = chuanCauHinh(cauHinhTranDau || {});
+    const chTl = chuanCauHinhThungLung(cauHinh || {});
+    return {
+      cap: capSo,
+      xs: so(chCv.xacSuatDung[String(capSo)], XAC_SUAT_MD[String(capSo)]),
+      nghiTu: so(chCv.nghiCauGiay[0], 5),
+      nghiDen: so(chCv.nghiCauGiay[1], 8),
+      hoiMs: Math.max(0, Math.round(so(chCv.hoiChieuGiay, 3) * 1000)),
+      hsOff: chTl.heSoPhepOffline,
+      hsHu: so(chCv.heSoHuAnh, 0.8),
+      coMat: !!coMat,
+      phep: chTl.phepCoSo
+    };
+  }
+
+  // RNG xorshift32 tach biet voi RNG don danh (khop bit-for-bit voi PL/pgSQL kc_dt_tq_tinh)
+  function taoBoPhepThungLung(hat, ben, hoSo, b0) {
+    if (!hoSo || !(so(hoSo.cap, 0) >= 1)) return null;
+    const mask = ben === "a" ? 1597334677 : 2654435761;
+    let s = ((Math.floor(so(hat, 1)) ^ mask) >>> 0) || 1;
+    const rng = () => {
+      s ^= (s << 13) >>> 0; s >>>= 0;
+      s ^= s >>> 17;
+      s ^= (s << 5) >>> 0; s >>>= 0;
+      return s / 4294967296;
+    };
+    const nghiTu = so(hoSo.nghiTu, 5);
+    const nghiDen = Math.max(nghiTu, so(hoSo.nghiDen, 8));
+    const hoiMs = Math.max(0, Math.floor(so(hoSo.hoiMs, 3000)));
+    const xs = so(hoSo.xs, XAC_SUAT_MD[String(Math.min(4, Math.max(1, Math.floor(so(hoSo.cap, 1)))))] || 0.4);
+    const hsOff = Math.max(0, Math.min(1, so(hoSo.hsOff, 0.5)));
+    const hsHu = Math.max(0, Math.min(1, so(hoSo.hsHu, 0.8)));
+    const phep = hoSo.phep || PHEP_CO_SO_MD;
+    const tcHs = so(phep.tang_cong && phep.tang_cong.heSo, PHEP_CO_SO_MD.tang_cong.heSo);
+    const tcGiay = so(phep.tang_cong && phep.tang_cong.giay, PHEP_CO_SO_MD.tang_cong.giay);
+    const ttHs = so(phep.tang_thu && phep.tang_thu.heSo, PHEP_CO_SO_MD.tang_thu.heSo);
+    const ttGiay = so(phep.tang_thu && phep.tang_thu.giay, PHEP_CO_SO_MD.tang_thu.giay);
+    const hmTiLe = so(phep.hoi_mau && phep.hoi_mau.tiLe, PHEP_CO_SO_MD.hoi_mau.tiLe);
+    const stTiLe = so(phep.sat_thuong && phep.sat_thuong.tiLe, PHEP_CO_SO_MD.sat_thuong.tiLe);
+
+    let tiep = Math.floor(so(b0, 0)) + Math.floor((nghiTu + rng() * (nghiDen - nghiTu)) * 1000);
+    const P4 = ["tang_cong", "tang_thu", "hoi_mau", "sat_thuong"];
+    const P3 = ["tang_cong", "tang_thu", "sat_thuong"];
+
+    return {
+      buoc(tMs, coQuanSong, coBiThuong, coMatHienTai) {
+        if (!coQuanSong || tMs < tiep) return null;
+        tiep = tMs + hoiMs + Math.floor((nghiTu + rng() * (nghiDen - nghiTu)) * 1000);
+        const dung = rng() < xs;
+        if (!dung) return null;
+        const rChon = rng();
+        const kieu = coBiThuong ? P4[Math.min(3, Math.floor(rChon * 4))] : P3[Math.min(2, Math.floor(rChon * 3))];
+        const coMat = !!(hoSo.coMat || coMatHienTai);
+        const hs = hsOff * (coMat ? 1 : hsHu);
+        let heSo = 1, giay = 0, tiLe = 0;
+        if (kieu === "tang_cong") {
+          heSo = 1 + Math.max(0, tcHs - 1) * hs;
+          giay = tcGiay;
+        } else if (kieu === "tang_thu") {
+          heSo = Math.max(0.3, 1 - Math.max(0, 1 - ttHs) * hs);
+          giay = ttGiay;
+        } else if (kieu === "hoi_mau") {
+          tiLe = Math.max(0.01, hmTiLe * hs);
+        } else {
+          tiLe = Math.max(0.01, stTiLe * hs);
+        }
+        return {
+          t: tMs,
+          ben,
+          kieu,
+          heSo,
+          giay,
+          tiLe,
+          nguoi: coMat ? "thu_linh" : "hu_anh",
+          cv: Math.floor(so(hoSo.cap, 1))
+        };
+      }
+    };
+  }
+
   const API = {
     KHOA_LUU,
     chuanCap,
     docChoPhep,
     luuChoPhep,
     chuanCauHinh,
+    chuanCauHinhThungLung,
+    hoSoPhepThungLung,
+    taoBoPhepThungLung,
     xacSuatTheoCap,
     quyetDinhDieuQuan,
     tao
@@ -984,3 +1127,4 @@
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
 // 23/12/2026 16:22 - BƯỚC: TC_D12C5e (nâng module Cố vấn độc lập 4 cấp theo 4 đời: Nhánh A hỏi đáp + Nhánh B quyetDinhDieuQuan, tương thích ngược so/trung/cao)
+// 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (bổ sung chuanCauHinhThungLung, hoSoPhepThungLung, taoBoPhepThungLung tất định cho Thung Lũng)

@@ -18,7 +18,8 @@
 //   TC_D12C5a 07/12/2026 (thông số trận thời gian thực tran.*, vinhQuang.*, hỏi đáp / vai trò / cố vấn / công bằng);
 //   TC_D12D 08/12/2026 11:47 (nhãn + hộp chọn độ khó mặc định cho khối may.* bộ não Máy tự chơi Computer AI);
 //   TC_D18B 24/12/2026 21:37 (thanh bật / ẩn & khóa link truy cập Đấu Trường Tri Thức cho mọi tài khoản);
-//   TC_D12C5e 23/12/2026 16:22 (nhãn 4 cấp theo 4 đời + xử lý đúng kiểu số cho danh sách chọn coVan.capMacDinh & congBang.coVan)
+//   TC_D12C5e 23/12/2026 16:22 (nhãn 4 cấp theo 4 đời + xử lý đúng kiểu số cho danh sách chọn coVan.capMacDinh & congBang.coVan);
+//   TC_D12C5e2 29/12/2026 16:19 (nhóm & nhãn cho khối cau_hinh.coVanTl — Cố vấn phòng thủ Thung Lũng 4 đời)
 // PHỤ THUỘC: qt_dt_khung.js (QDT: mục này gắn vào khung, vỏ màn hình dựng ở QDT.dangKyMuc bên dưới), ../admin_NC.js, quantri_NC.js,
 //   dt/dt_cau_hinh.js (KC_DT_CAU_HINH: tron, khac), qt_dau_truong.css; SQL repo_rieng SQL/supabase_tc_d18a_thong_so.sql.
 // ================================================================
@@ -40,7 +41,7 @@ var QD = {
 // ----------------------------------------------------------------
 QD.NHOM = [
   { ma: "lang", ten: "🌲 Làng & tài nguyên", the: [["cau_hinh", "lang"], ["cau_hinh", "xay"], ["cau_hinh", "kho"], ["cau_hinh", "danSo"], ["cau_hinh", "banDo"]] },
-  { ma: "congtrinh", ten: "🏠 Công trình", the: [["cau_hinh", "congTrinh", { moiCon: true }]], bang: ["kc_dt_loai_cong_trinh"] },
+  { ma: "congtrinh", ten: "🏠 Công trình", the: [["cau_hinh", "congTrinh", { moiCon: true }], ["cau_hinh", "coVanTl"]], bang: ["kc_dt_loai_cong_trinh"] },
   { ma: "quai", ten: "👾 Quái & đồ rơi", the: [["cau_hinh", "quaiBanDo"], ["cau_hinh_tran_dau", "quai"]], bang: ["kc_dt_loai_quai", "kc_dt_vat_pham"] },
   { ma: "tru", ten: "🏹 Trụ, phá & sửa nhà", the: [["cau_hinh", "tru"], ["cau_hinh", "muaCau"], ["cau_hinh", "sua"], ["cau_hinh", "chay"], ["cau_hinh", "thuVien"]] },
   { ma: "quan", ten: "🪖 Quân (số thô)", the: [["cau_hinh", "quan"], ["cau_hinh", "camHoa"], ["cau_hinh", "phe"]] }, // TC_D12C1: bảng đủ ở mục 🪖 Quân (qt_dt_quan.js); TC_D12C4e: + phe (🎨 Màu phe)
@@ -55,7 +56,7 @@ QD.NHOM = [
 QD.GHI_CHU = {
   "cau_hinh.lang": ["_ghiChu", "_ghiChuKhamPha", "_ghiChuVangMat"], "cau_hinh.xay": ["_ghiChuXay"], "cau_hinh.kho": ["_ghiChuKho"],
   "cau_hinh.danSo": ["_ghiChuDanSo"], "cau_hinh.banDo": ["_ghiChuBanDo"], "cau_hinh.congTrinh": ["_ghiChuCongTrinh", "_ghiChuRuong", "_ghiChuChoi"],
-  "cau_hinh.quaiBanDo": ["_ghiChuQuaiBanDo"], "cau_hinh.quan": ["_ghiChuQuan"], "cau_hinh.camHoa": ["_ghiChuCamHoa"], "cau_hinh.tru": ["_ghiChuTru", "_ghiChuMauCongTrinh", "_ghiChuDanh"],
+  "cau_hinh.quaiBanDo": ["_ghiChuQuaiBanDo"], "cau_hinh.quan": ["_ghiChuQuan"], "cau_hinh.camHoa": ["_ghiChuCamHoa"], "cau_hinh.coVanTl": ["_ghiChuCoVanTl"], "cau_hinh.tru": ["_ghiChuTru", "_ghiChuMauCongTrinh", "_ghiChuDanh"],
   "cau_hinh.muaCau": ["_ghiChuMuaCau"], "cau_hinh.sua": ["_ghiChuSua"], "cau_hinh.chay": ["_ghiChuSua"],
   "cau_hinh_tran_dau.*": ["_ghiChu", "_ghiChuSatThuong"], "cau_hinh_tran_dau.thoiGian": ["_ghiChuLuot"], "cau_hinh_tran_dau.latBaiGiay": ["_ghiChuLatBai"], "cau_hinh_tran_dau.tuLuc": ["_ghiChuTuLuc"],
   "cau_hinh_tran_dau.satThuong": ["_ghiChuSatThuong"], "cau_hinh_tran_dau.luatChan": ["_ghiChuChan"], "cau_hinh_tran_dau.thuLinh": ["_ghiChuThuLinh"],
@@ -201,14 +202,32 @@ Object.assign(QD.NHAN_THEO_CHO, {
   "coVan.xacSuatDung": "Xác suất trả lời đúng theo cấp",
   "coVan.banKinhHienDien": "Bán kính giữ Thủ lĩnh (ô)",
   "xacSuatDung.1": "Cấp 1 — Đồ đá", "xacSuatDung.2": "Cấp 2 — Đồ đồng", "xacSuatDung.3": "Cấp 3 — Đồ sắt", "xacSuatDung.4": "Cấp 4 — Đế quốc",
-  "cap.1": "Cấp 1 — Đồ đá", "cap.2": "Cấp 2 — Đồ đồng", "cap.3": "Cấp 3 — Đồ sắt", "cap.4": "Cấp 4 — Đế quốc"
+  "cap.1": "Cấp 1 — Đồ đá", "cap.2": "Cấp 2 — Đồ đồng", "cap.3": "Cấp 3 — Đồ sắt", "cap.4": "Cấp 4 — Đế quốc",
+  "coVanTl.nangCap": "Tiến trình nâng cấp 4 đời tại Lều trại",
+  "nangCap.1": "Cấp 1 — Đồ đá", "nangCap.2": "Cấp 2 — Đồ đồng", "nangCap.3": "Cấp 3 — Đồ sắt", "nangCap.4": "Cấp 4 — Đế quốc"
+});
+Object.assign(QD.NHAN, {
+  coVanTl: "🧠 Cố vấn phòng thủ Thung Lũng",
+  batMacDinh: "Mặc định bật khi vắng mặt",
+  heSoPhepOffline: "Hệ số hiệu lực phép Cố vấn offline (0..1)",
+  phepCoSo: "Phép hỗ trợ cơ sở của Cố vấn",
+  tang_cong: "Tăng công",
+  tang_thu: "Tăng thủ (nhân sát thương nhận)",
+  hoi_mau: "Hồi máu (tỉ lệ HP)",
+  sat_thuong: "Đòn phép (tỉ lệ HP)",
+  tenDoi: "Tên thời kỳ",
+  moTu: "Mở từ thời kỳ"
 });
 QD.CHON = {
   "cau_hinh_tran_dau.tran.cheDoThang": [["vinh_quang", "Vinh quang"], ["chinh_phuc", "Chinh phục"]],
   "cau_hinh_tran_dau.tran.banDo.coMacDinh": [["nho", "Nhỏ (128×128)"], ["trung_binh", "Trung bình (160×160)"], ["lon", "Lớn (192×192)"]],
   "cau_hinh_tran_dau.may.macDinhDoKho": [["de", "Dễ"], ["vua", "Vừa"], ["kho", "Khó"]],
   "cau_hinh_tran_dau.coVan.capMacDinh": [[1, "Cấp 1 — Đồ đá"], [2, "Cấp 2 — Đồ đồng"], [3, "Cấp 3 — Đồ sắt"], [4, "Cấp 4 — Đế quốc"]],
-  "cau_hinh_tran_dau.congBang.coVan": [[1, "Cấp 1 — Đồ đá"], [2, "Cấp 2 — Đồ đồng"], [3, "Cấp 3 — Đồ sắt"], [4, "Cấp 4 — Đế quốc"]]
+  "cau_hinh_tran_dau.congBang.coVan": [[1, "Cấp 1 — Đồ đá"], [2, "Cấp 2 — Đồ đồng"], [3, "Cấp 3 — Đồ sắt"], [4, "Cấp 4 — Đế quốc"]],
+  "cau_hinh.coVanTl.nangCap.1.moTu": [["do_da", "Đồ đá"], ["do_dong", "Đồ đồng"], ["do_sat", "Đồ sắt"], ["de_quoc", "Đế quốc"]],
+  "cau_hinh.coVanTl.nangCap.2.moTu": [["do_da", "Đồ đá"], ["do_dong", "Đồ đồng"], ["do_sat", "Đồ sắt"], ["de_quoc", "Đế quốc"]],
+  "cau_hinh.coVanTl.nangCap.3.moTu": [["do_da", "Đồ đá"], ["do_dong", "Đồ đồng"], ["do_sat", "Đồ sắt"], ["de_quoc", "Đế quốc"]],
+  "cau_hinh.coVanTl.nangCap.4.moTu": [["do_da", "Đồ đá"], ["do_dong", "Đồ đồng"], ["do_sat", "Đồ sắt"], ["de_quoc", "Đế quốc"]]
 };
 
 QD.BANG = {
@@ -891,3 +910,4 @@ function qdHoanTac(id) {
 // 09/12/2026 08:27 - BƯỚC: TC_D12C5b3 (nhãn rotMangThuaGiay: rớt mạng quá số giây xử thua ở trận Thách đấu)
 // 24/12/2026 21:37 - BƯỚC: TC_D18B (đổi nhãn thành ẩn & khóa link truy cập Đấu Trường cho mọi tài khoản)
 // 23/12/2026 16:22 - BƯỚC: TC_D12C5e (nhãn 4 cấp theo 4 đời, sửa kiểu số cho QD.CHON & tương thích ngược so/trung/cao)
+// 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (nhóm 🏠 Công trình thêm thẻ cau_hinh.coVanTl, nhãn & hộp chọn thời kỳ mở)

@@ -79,7 +79,8 @@
       hong: "Công trình đã sụp rồi.", so: "Số câu không đúng.", khong_hu: "Công trình còn nguyên, không cần sửa.", // TC_D06C7d
       dang_sua: "Nông dân đang sửa, sửa xong rồi làm tiếp nhé.", // TC_D06C7e
       do_mat: "Đồ đã mất rồi.", khong_cua_ban: "Đây không phải đồ của bạn", con_nong_dan: "Còn nông dân rồi.", khong_cam: "Nông dân không cầm đồ.", chua_co_leu: "Chưa có Lều trại.", kho_day: "Kho đầy rồi.", khong_phai_nguoi: "Chỉ nông dân của con mới làm được.", // TC_D06C4
-      mau_da_chon: "Màu này đã có bạn khác chọn.", mau_khong_hop_le: "Màu không hợp lệ." // TC_D12C4e2
+      mau_da_chon: "Màu này đã có bạn khác chọn.", mau_khong_hop_le: "Màu không hợp lệ.", // TC_D12C4e2
+      dang_nang: "Cố vấn đang được nâng cấp rồi.", toi_da: "Cố vấn đã đạt cấp tối đa." // TC_D12C5e2
     };
     // Tên đưa vào câu lý do: loại nguồn (còn cây ở đây), tài nguyên thiếu (gỗ), loại nhà đã đủ (Tháp canh)
     const tenTrongLyDo = kq => (kq.loaiNguon ? tenNguon(kq.loaiNguon)
@@ -155,6 +156,9 @@
       async xayTuong(ten, dsO) { return goi("kc_dt_xay_tuong", { p_o: (dsO || []).map(o => [Math.floor(o[0]), Math.floor(o[1])]) }); },
       async xayXong(ten, id) { return goi("kc_dt_xay_xong", { p_id: id }); },
       async sinhNongDan() { return goi("kc_dt_sinh_nong_dan", {}); }, // TC_D03B1
+      // TC_D12C5e2: Cố vấn phòng thủ Thung Lũng 4 đời (nâng tại Lều trại + công tắc Cài đặt lưu máy chủ)
+      async nangCoVan() { return goi("kc_dt_nang_co_van", {}); },
+      async datCoVanTl(ten, bat) { return goi("kc_dt_co_van_tl_bat", { p_bat: !!bat }); },
       // TC_D12C3: nhà sinh lính (cần SQL TC_D12C3): xếp (trả hang, kho, so), huỷ (hoàn 100 %), ⛳ điểm tập hợp (x null = về cửa nhà)
       async xepLinh(ten, id, loai, so, bienThe) { return goi("kc_dt_xep_linh", { p_id: id, p_loai: loai, p_so: Math.max(1, Math.floor(so || 1)), p_bien_the: bienThe || null }); },
       async huyLinh(ten, id, viTri) { return goi("kc_dt_huy_linh", { p_id: id, p_vi_tri: Number.isInteger(viTri) ? viTri : null }); },
@@ -376,3 +380,4 @@
 // 03/12/2026 - BƯỚC: TC_D12C4d2 (tqDanhCt / tqCau / tqTl -> kc_dt_tq_danh_ct / _cau / _tl: lính đánh công trình, câu phòng thủ)
 // 04/12/2026 21:46 - BƯỚC: TC_D12C4d3 (quaiChuyenKhoa -> kc_dt_quai_chuyen_khoa)
 // 05/12/2026 09:12 - BƯỚC: TC_D12C4e2 (mauPheDs -> kc_dt_mau_phe_ds, chonMauPhe -> kc_dt_chon_mau_phe)
+// 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (nangCoVan -> kc_dt_nang_co_van, datCoVanTl -> kc_dt_co_van_tl_bat, lỗi dang_nang/toi_da)
