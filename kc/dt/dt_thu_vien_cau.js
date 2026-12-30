@@ -16,8 +16,8 @@
 //   KC_DT_THU_VIEN.taoThuVienKho(mayChu) -> Promise<{ dsMon(), dsChuDe(mon), cau(mon, chuDe, n, rng, tranh) -> Promise<[câu có id]> } | null>
 //   đọc kho máy chủ (mayChu.mucLuc / mayChu.thuVien, dt_may_chu_sb.js); cùng giao diện taoThuVien (chỉ cau trả Promise).
 //   tranh = Set mã câu (hoặc nội dung) đã có trong công trình. Máy chủ giả (trang thử ?vung) không có kho: dùng taoThuVien như cũ.
-// BƯỚC: TC_D06E; KC_06B1
-// NGÀY: 09/11/2026; 11/11/2026
+// BƯỚC: TC_D06E; KC_06B1; TC_DV1
+// NGÀY: 09/11/2026; 11/11/2026; 30/12/2026 14:49
 // ================================================================
 (function (goc) {
   "use strict";
@@ -125,15 +125,68 @@
       const m = dsM.find(x => x.ma === mon);
       return m ? m.chuDe.filter(c => c && c.ma && c.soCau > 0).map(c => ({ ma: c.ma, ten: c.ten || c.ma, lop: Number.isFinite(c.lopTu) ? c.lopTu : null, soCau: c.soCau })) : [];
     };
-    async function cau(mon, chuDe, n, rng, tranh) {
-      const boQua = tranh ? [...tranh].filter(Number.isInteger) : [];
-      const r = await mayChu.thuVien({ mon, chuDe, n: n || 4, boQua }).catch(() => null);
-      return r && r.ok ? (r.cau || []).map(cauKho).filter(Boolean).filter(c => !(tranh && tranh.has(c.noiDung))) : [];
+    // TC_DV1: nạp lô 16 câu/lần giữ hồ theo từng mon|chuDe để chuyển câu tức thì (0 ms)
+    const ho = new Map();
+    const layO = (mon, chuDe) => {
+      const k = (mon || "") + "|" + (chuDe || "");
+      let o = ho.get(k);
+      if (!o) { o = { ds: [], dangNap: null, dayLo: false }; ho.set(k, o); }
+      return o;
+    };
+    const hopTranh = (c, tranh) => !tranh || (!tranh.has(c.id) && !tranh.has(c.noiDung));
+    function napLo(mon, chuDe, boQuaThem, coLo) {
+      const o = layO(mon, chuDe);
+      if (o.dangNap) return o.dangNap;
+      const boQua = [...new Set([...(boQuaThem || []), ...o.ds.map(x => x.id)].filter(Number.isInteger))];
+      const pr = mayChu.thuVien({ mon, chuDe, n: coLo, boQua }).catch(() => null).then(r => {
+        const nhan = r && r.ok ? (r.cau || []).map(cauKho).filter(Boolean) : [];
+        o.dayLo = nhan.length >= coLo;
+        const daCo = new Set(o.ds.map(x => x.id));
+        for (const c of nhan) {
+          if (o.ds.length >= 40) break;
+          if (!daCo.has(c.id)) { o.ds.push(c); daCo.add(c.id); }
+        }
+        return nhan.length;
+      }).finally(() => { if (o.dangNap === pr) o.dangNap = null; });
+      o.dangNap = pr;
+      return pr;
     }
-    return { dsMon, dsChuDe, cau, kho: true };
+    function rutTuHo(o, can, tranh, daLay) {
+      const lay = [], con = [];
+      for (const c of o.ds) {
+        if (!hopTranh(c, tranh)) continue; // bỏ câu vừa gắn vào công trình
+        if (daLay && daLay.has(c.id)) continue;
+        if (lay.length < can) { lay.push(c); if (daLay) daLay.add(c.id); }
+        else con.push(c);
+      }
+      o.ds = con;
+      return lay;
+    }
+    async function cau(mon, chuDe, n, rng, tranh) {
+      const can = n || 4, coLo = Math.min(20, Math.max(can * 4, 16));
+      const o = layO(mon, chuDe), daLay = new Set();
+      const kqCau = rutTuHo(o, can, tranh, daLay);
+      if (kqCau.length < can) {
+        const bq = [...(tranh ? [...tranh].filter(Number.isInteger) : []), ...kqCau.map(x => x.id)];
+        await napLo(mon, chuDe, bq, coLo);
+        kqCau.push(...rutTuHo(o, can - kqCau.length, tranh, daLay));
+      }
+      if (o.dayLo && o.ds.length < can && !o.dangNap) {
+        const bq = [...(tranh ? [...tranh].filter(Number.isInteger) : []), ...kqCau.map(x => x.id)];
+        napLo(mon, chuDe, bq, coLo);
+      }
+      return kqCau;
+    }
+    function lamAm(mon, chuDe) {
+      if (!mon || !chuDe) return;
+      const o = layO(mon, chuDe);
+      if (!o.ds.length && !o.dangNap) napLo(mon, chuDe, [], 16);
+    }
+    return { dsMon, dsChuDe, cau, lamAm, kho: true };
   }
 
   goc.KC_DT_THU_VIEN = { taoThuVien, taoThuVienKho, chuan, cauKho };
 })(typeof window !== "undefined" ? window : globalThis);
 // 09/11/2026 - BƯỚC: TC_D06E
 // 11/11/2026 - BƯỚC: KC_06B1 (taoThuVienKho: thư viện đọc kho câu chung trên máy chủ, câu có mã)
+// 30/12/2026 14:49 - BƯỚC: TC_DV1 (nạp lô 16 câu/lần giữ hồ theo mon|chuDe + lamAm)

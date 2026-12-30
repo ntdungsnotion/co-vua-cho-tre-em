@@ -45,7 +45,7 @@
 //             lop (DOM phủ cảnh), cam, diaHinh, hinhCt(id) (dt3d_cong_trinh.js), nhinVe(x, z), chonDv(dv) (TC_D06C2h) }
 // LUẬT NỐI: trang phải nạp dt_tru_tran.js, dt_trinh_do.js, dt_sinh_toan.js, dt_sinh_tieng_anh.js, dt_cau_hoi.js.
 // BƯỚC: KC_06B2 (máy chủ giả mới sinh câu, nạp bộ sinh khi cần); TC_D06C2g
-// NGÀY: 05/11/2026. Sửa 14/11/2026 KC_06E2: 🛡️ +1 câu chọn tuỳ ý (📚 thư viện / ✏️ câu riêng của con)
+// NGÀY: 05/11/2026. Sửa 14/11/2026 KC_06E2: 🛡️ +1 câu chọn tuỳ ý (📚 thư viện / ✏️ câu riêng của con). Sửa 30/12/2026 14:49 TC_DV1: hồ lô câu gợi ý, làm ấm khi chạm công trình, chống nhảy khung & bỏ scrollIntoView giật
 // ================================================================
 import { taoAmThanh } from "./dt3d_am_thanh.js";
 import { taoCauCuaBe } from "./dt3d_cau_cua_be.js";
@@ -68,11 +68,69 @@ export function taoTruBanDo(the) {
   const lopBe = () => Math.max(1, Math.min(12, Math.floor(be.lop) || 2));
   const cauBe = taoCauCuaBe({ mayChu, lopBe, baoGoiY }); // KC_06D: thẻ ✏️ Câu của con (bé tự đặt câu)
   const BE = "_cua_be"; // tvMon của thẻ Câu của con
-  // KC_06B1: n câu kho gợi ý theo lớp của bé (bảng chọn câu 🛡️), bỏ câu đã có trong công trình (mã)
+  // KC_06B1 + TC_DV1: hồ lô 15 câu kho gợi ý theo lớp của bé (bảng chọn câu 🛡️), bỏ câu đã có trong công trình (mã / nội dung)
+  let hoGoiY = [], dangNapGoiY = null, dayLoGoiY = false, lopGoiY = null;
+  function napLoGoiY(boQuaThem) {
+    const lop = lopBe();
+    if (lopGoiY !== lop) { hoGoiY = []; lopGoiY = lop; dayLoGoiY = false; }
+    if (dangNapGoiY) return dangNapGoiY;
+    const coLo = 15;
+    const boQua = [...new Set([...(boQuaThem || []), ...hoGoiY.map(x => x.id)].filter(Number.isInteger))];
+    const pr = mayChu.thuVien({ lop, n: coLo, boQua }).catch(() => null).then(kq => {
+      const nhan = kq && kq.ok ? (kq.cau || []).map(c => window.KC_DT_THU_VIEN.cauKho(c)).filter(Boolean) : [];
+      dayLoGoiY = nhan.length >= coLo;
+      const daCo = new Set(hoGoiY.map(x => x.id));
+      for (const c of nhan) {
+        if (hoGoiY.length >= 30) break;
+        if (!daCo.has(c.id)) { hoGoiY.push(c); daCo.add(c.id); }
+      }
+      return nhan.length;
+    }).finally(() => { if (dangNapGoiY === pr) dangNapGoiY = null; });
+    dangNapGoiY = pr;
+    return pr;
+  }
+  function rutGoiY(can, daCoId, daCoNd, daLay) {
+    const lay = [], con = [];
+    for (const c of hoGoiY) {
+      if (daCoId.has(c.id) || daCoNd.has(c.noiDung)) continue;
+      if (daLay.has(c.id)) continue;
+      if (lay.length < can) { lay.push(c); daLay.add(c.id); }
+      else con.push(c);
+    }
+    hoGoiY = con;
+    return lay;
+  }
   async function goiYKho(n, ct) {
-    const boQua = (ct && ct.cau || []).map(c => c.id).filter(Number.isInteger);
-    const kq = await mayChu.thuVien({ lop: lopBe(), n, boQua }).catch(() => null);
-    return kq && kq.ok ? (kq.cau || []).map(c => window.KC_DT_THU_VIEN.cauKho(c)).filter(Boolean) : [];
+    const lop = lopBe();
+    if (lopGoiY !== lop) { hoGoiY = []; lopGoiY = lop; dayLoGoiY = false; }
+    const daCoId = new Set((ct && ct.cau || []).map(c => c.id).filter(Number.isInteger));
+    const daCoNd = new Set((ct && ct.cau || []).map(c => c.noiDung));
+    const daLay = new Set();
+    const kq = rutGoiY(n, daCoId, daCoNd, daLay);
+    if (kq.length < n) {
+      await napLoGoiY([...daCoId, ...kq.map(x => x.id)]);
+      kq.push(...rutGoiY(n - kq.length, daCoId, daCoNd, daLay));
+    }
+    if (dayLoGoiY && hoGoiY.length < n * 2 && !dangNapGoiY) {
+      napLoGoiY([...daCoId, ...kq.map(x => x.id)]);
+    }
+    return kq;
+  }
+  let amChoId = null, amLuc = 0;
+  function lamAmKho(ct) {
+    if (!coKho || !ct) return;
+    const bay = Date.now();
+    if (ct.id === amChoId && bay - amLuc < 20000) return;
+    amChoId = ct.id; amLuc = bay;
+    const bq = (ct.cau || []).map(c => c.id).filter(Number.isInteger);
+    if (hoGoiY.length < 3 && !dangNapGoiY) napLoGoiY(bq);
+    thuVien().then(tv => {
+      if (!tv || !tv.lamAm) return;
+      const dsM = tv.dsMon(), m0 = (tvMon && tvMon !== BE && dsM.some(x => x.ma === tvMon)) ? tvMon : (dsM[0] && dsM[0].ma);
+      if (!m0) return;
+      const dsC = tv.dsChuDe(m0), cd0 = dsC.some(x => x.ma === tvCd[m0]) ? tvCd[m0] : (dsC[0] && dsC[0].ma);
+      if (cd0) tv.lamAm(m0, cd0);
+    }).catch(() => {});
   }
 
   // ---------- trụ của mình: gắn câu ngẫu nhiên từ kho ----------
@@ -585,25 +643,41 @@ export function taoTruBanDo(the) {
       p.appendChild(tuy);
     }
     document.body.appendChild(p);
+    if (coKho && !boTv) thuVien().catch(() => {}); // TC_DV1: làm ấm mục lục thư viện nếu bé bấm 📚 sau đó
     const daCo = new Set((ct.cau || []).map(c => c.noiDung));
+    let lanChon = 0;
+    const taoCho = chu => { const li = document.createElement("li"); li.className = "d3ChonCauCho"; li.textContent = chu; return li; };
     async function ve() {
-      ol.textContent = "⏳";
+      const lan = ++lanChon;
+      if (ol.querySelector(".d3CauChon")) {
+        ol.style.minHeight = ol.offsetHeight + "px";
+        ol.classList.add("dangTai");
+      } else {
+        ol.replaceChildren(taoCho("⏳ Đang tải câu hỏi…"));
+      }
       const soGoiY = (cauHinh.muaCau || {}).soGoiY || 3;
       const ds = coKho ? await goiYKho(soGoiY, ct) : (await taoBoCau(soGoiY, daCo)) || []; // KC_06B1: câu kho theo lớp của bé
-      if (!p.isConnected) return;
-      ol.textContent = "";
-      if (!ds.length) { ol.textContent = "Chưa lấy được câu hỏi, con bấm 🔄 Câu khác nhé."; return; }
-      for (const c of ds) {
+      if (!p.isConnected || lan !== lanChon) return;
+      ol.classList.remove("dangTai");
+      ol.style.minHeight = "";
+      if (!ds.length) { ol.replaceChildren(taoCho("Chưa lấy được câu hỏi, con bấm 🔄 Câu khác nhé.")); return; }
+      const cacLi = ds.map(c => {
         const li = document.createElement("li"); li.className = "d3CauChon"; li.tabIndex = 0; li.setAttribute("role", "button");
         const nd = document.createElement("div"); nd.textContent = (c.hinhChu ? c.hinhChu + " " : "") + c.noiDung; li.appendChild(nd);
         const da = document.createElement("div"); da.className = "d3BangCauDa";
         c.dapAn.forEach((x, i) => { const s = document.createElement("span"); s.textContent = x; if (c.dung.indexOf(i) >= 0) s.className = "dung"; da.appendChild(s); });
         li.appendChild(da);
-        const chon = async () => { if (dangMua) return; if (await muaCau(ct, 1, [c])) p.remove(); };
+        const chon = async () => {
+          if (dangMua) return;
+          li.classList.add("dangGhi");
+          if (await muaCau(ct, 1, [c])) p.remove();
+          else li.classList.remove("dangGhi");
+        };
         li.addEventListener("click", chon);
         li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chon(); } });
-        ol.appendChild(li);
-      }
+        return li;
+      });
+      ol.replaceChildren(...cacLi);
     }
     doi.addEventListener("click", ve);
     await ve();
@@ -656,6 +730,7 @@ export function taoTruBanDo(the) {
 
     let o = 0; // chỗ bé đang đổi (0..n-1)
     const soN = () => TT.soCt(cauHinh, ct).soCau, daGan = () => (ct.cau || []).slice(0, soN());
+    const taoCho = chu => { const li = document.createElement("li"); li.className = "d3ChonCauCho"; li.textContent = chu; return li; };
     function veDs(vuaDoi) {
       olDs.textContent = "";
       const n = soN(), ds = daGan();
@@ -670,9 +745,14 @@ export function taoTruBanDo(the) {
         olDs.appendChild(li);
       }
     }
+    // TC_DV1: vẽ ngay cột trái & khung chờ cột phải ở 0 ms, không mở hộp rỗng
+    o = Math.min(daGan().length, soN() - 1);
+    tdTv.textContent = mua ? "Chọn câu để thêm" : "Đổi câu " + (o + 1);
+    veDs();
+    olTv.replaceChildren(taoCho("⏳ Đang tải thư viện…"));
     const tv = await thuVien();
     if (!p.isConnected) return p;
-    if (!tv) { olTv.textContent = "Chưa mở được thư viện câu hỏi, con thử lại sau nhé."; veDs(); return p; } // KC_06B1: mất mạng
+    if (!tv) { olTv.classList.remove("dangTai"); olTv.style.minHeight = ""; olTv.textContent = "Chưa mở được thư viện câu hỏi, con thử lại sau nhé."; veDs(); return p; } // KC_06B1: mất mạng
     const dsMon = tv.dsMon();
     // người dùng 12/11/2026: mở bảng luôn ở KHO CHUNG; thẻ câu riêng của con chỉ mở khi bé bấm (rồi mới hiện 2 lựa chọn)
     if (!tvMon || tvMon === BE || !dsMon.some(m => m.ma === tvMon)) tvMon = dsMon.length ? dsMon[0].ma : null;
@@ -700,40 +780,66 @@ export function taoTruBanDo(the) {
         b.addEventListener("click", () => { tvCd[tvMon] = c.ma; veCd(); veCau(); });
         hangCd.appendChild(b);
       }
-      const dang = hangCd.querySelector("[aria-pressed=true]"); if (dang && dang.scrollIntoView) dang.scrollIntoView({ block: "nearest", inline: "nearest" });
+      // TC_DV1: cuộn nội bộ trong hangCd, không dùng scrollIntoView làm giật khung cha #d3CapNhat
+      const dang = hangCd.querySelector("[aria-pressed=true]");
+      if (dang) {
+        if (hangCd.scrollWidth > hangCd.clientWidth + 2) {
+          const l = dang.offsetLeft - hangCd.offsetLeft, r = l + dang.offsetWidth;
+          if (l < hangCd.scrollLeft) hangCd.scrollLeft = Math.max(0, l - 8);
+          else if (r > hangCd.scrollLeft + hangCd.clientWidth) hangCd.scrollLeft = r - hangCd.clientWidth + 8;
+        } else if (hangCd.scrollHeight > hangCd.clientHeight + 2) {
+          const t = dang.offsetTop - hangCd.offsetTop, b = t + dang.offsetHeight;
+          if (t < hangCd.scrollTop) hangCd.scrollTop = Math.max(0, t - 4);
+          else if (b > hangCd.scrollTop + hangCd.clientHeight) hangCd.scrollTop = b - hangCd.clientHeight + 4;
+        }
+      }
     }
     let lanVe = 0;
     async function veCau() {
       const lan = ++lanVe, cd = tvCd[tvMon];
       if (tvMon === BE) { // KC_06D: câu bé tự đặt; câu đã duyệt chạm là gắn
+        olTv.classList.remove("dangTai");
+        olTv.style.minHeight = "";
         return cauBe.ve(hangCd, olTv, async c => {
           if (mua) { if (await muaCau(ct, 1, [c])) p.remove(); return; }
           const so = await doiCau(ct, o, c); if (so) { o = so - 1; veDs(o); p.dataset.che = "ds"; }
         });
       }
-      olTv.textContent = tv.kho ? "⏳" : "";
+      if (olTv.querySelector(".d3CauChon")) {
+        olTv.style.minHeight = olTv.offsetHeight + "px";
+        olTv.classList.add("dangTai");
+      } else if (tv.kho) {
+        olTv.replaceChildren(taoCho("⏳ Đang tải câu hỏi…"));
+      }
       const tranh = new Set((ct.cau || []).map(c => (tv.kho && Number.isInteger(c.id) ? c.id : c.noiDung))); // KC_06B1: kho tránh theo mã câu
       const ds = cd ? await tv.cau(tvMon, cd, (cauHinh.thuVien || {}).soGoiY || 4, null, tranh) : [];
       if (lan !== lanVe || !p.isConnected) return; // bé đã bấm chủ đề khác
-      olTv.textContent = "";
-      if (!ds.length) { olTv.textContent = "Chủ đề này chưa có câu, con chọn chủ đề khác nhé."; return; }
-      for (const c of ds) {
+      olTv.classList.remove("dangTai");
+      olTv.style.minHeight = "";
+      if (!ds.length) { olTv.replaceChildren(taoCho("Chủ đề này chưa có câu, con chọn chủ đề khác nhé.")); return; }
+      const cacLi = ds.map(c => {
         const li = document.createElement("li"); li.className = "d3CauChon"; li.tabIndex = 0; li.setAttribute("role", "button");
         const nhan = document.createElement("small"); nhan.className = "d3CnNhan"; nhan.textContent = (c.lop ? "Lớp " + c.lop : "") + (c.doKho ? " · " + (TEN_MUC[c.doKho] || c.doKho) : "") + (c.cuaBe ? " · ✏️ Câu của bạn nhỏ" : "");
         li.appendChild(nhan); veCauVao(li, c);
         const chon = async () => {
-          if (mua) { if (await muaCau(ct, 1, [c])) p.remove(); return; }
-          const so = await doiCau(ct, o, c); if (so) { o = so - 1; veDs(o); veCau(); p.dataset.che = "ds"; }
+          li.classList.add("dangGhi");
+          if (mua) {
+            if (await muaCau(ct, 1, [c])) p.remove();
+            else li.classList.remove("dangGhi");
+            return;
+          }
+          const so = await doiCau(ct, o, c);
+          if (so) { o = so - 1; veDs(o); veCau(); p.dataset.che = "ds"; }
+          else li.classList.remove("dangGhi");
         };
         li.addEventListener("click", chon);
         li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chon(); } });
-        olTv.appendChild(li);
-      }
+        return li;
+      });
+      olTv.replaceChildren(...cacLi);
     }
     khac.addEventListener("click", veCau);
-    o = Math.min(daGan().length, soN() - 1); // máy tính: sẵn chỗ "ngẫu nhiên" đầu tiên (hoặc câu cuối)
-    tdTv.textContent = mua ? "Chọn câu để thêm" : "Đổi câu " + (o + 1);
-    veDs(); veMon(); veCd(); veCau();
+    veMon(); veCd(); veCau();
     return p;
   }
   async function doiCau(ct, o, c) {
@@ -768,7 +874,7 @@ export function taoTruBanDo(the) {
     if (ct.hongLuc != null) return { dong: "🧱 Đống gạch · biến mất sau " + Math.max(0, Math.ceil((C.hongGiay * 1000 - (mayChu.gio() - ct.hongLuc)) / 1000)) + " giây", nut: [] };
     if (!ct.xong) return null;
     // của mình: máu + số câu ở dòng chính (thay "Đã hoàn thành"); dòng phụ giữ thông số riêng (sức chứa, chỗ ở...)
-    if (ct.cuaMinh !== false) return { dong: "❤️ " + mau + "/" + s.mauToiDa + " · ❓ " + s.soCau + " câu" + (ct.sua ? " · 🔧 Đang sửa " + Math.round((ct.sua.tienDo || 0) * 100) + "%" : mau < s.mauToiDa ? " · 🔥 bị bạn đánh" : ""), nut: nutCapNhat(ct).concat(nutMua(ct)), muc: ct.sua ? ct.sua.tienDo || 0 : undefined };
+    if (ct.cuaMinh !== false) { lamAmKho(ct); return { dong: "❤️ " + mau + "/" + s.mauToiDa + " · ❓ " + s.soCau + " câu" + (ct.sua ? " · 🔧 Đang sửa " + Math.round((ct.sua.tienDo || 0) * 100) + "%" : mau < s.mauToiDa ? " · 🔥 bị bạn đánh" : ""), nut: nutCapNhat(ct).concat(nutMua(ct)), muc: ct.sua ? ct.sua.tienDo || 0 : undefined }; }
     const nut = [];
     if (dvTl && !dvTl.laBan) nut.push({ id: "d3DanhCt", lop: "d3NutDanh", chu: "⚔️<span class=\"d3Chu\"> Tấn công</span>", nhan: "Tấn công " + tenTru(ct) + " của " + ct.chu, bam: () => batDauDanh(ct) });
     return { phu: "❤️ " + mau + "/" + s.mauToiDa + " · ❓ " + s.soCau + " câu · của " + ct.chu, nut };
@@ -783,7 +889,7 @@ export function taoTruBanDo(the) {
     if (ct.cuaMinh === false) return { phu: phu + " · của " + ct.chu, nut: [] };
     const nut = [];
     if (ct.cau && ct.cau.length) nut.push({ id: "d3XemCau", lop: "", chu: "📜<span class=\"d3Chu\"> " + s.soCau + " câu</span>", nhan: "Xem " + s.soCau + " câu phòng thủ", bam: () => moBangCau(ct) });
-    if (ct.coCau) nut.push(...nutCapNhat(ct), ...nutMua(ct));
+    if (ct.coCau) { lamAmKho(ct); nut.push(...nutCapNhat(ct), ...nutMua(ct)); }
     return { phu: phu + " · " + (ct.coCau ? "❓ " + s.soCau + " câu" : "⏳ đang chọn câu") + (ct.sua ? " · 🔧 Đang sửa " + Math.round((ct.sua.tienDo || 0) * 100) + "%" : ""), nut };
   }
 
@@ -845,3 +951,4 @@ export function taoTruBanDo(the) {
 // 12/11/2026 - BƯỚC: KC_06B3 (truTra gửi mã lượt + mã câu phòng thủ để máy chủ tự chấm)
 // 12/11/2026 - BƯỚC: KC_06D (thẻ ✏️ Câu của con trong bảng 📝: dt3d_cau_cua_be.js)
 // 26/11/2026 - BƯỚC: TC_D05C0b2 (trận công trình gửi thêm doiGioi / doiDoi của chủ -> đối thủ đúng tướng)
+// 30/12/2026 14:49 - BƯỚC: TC_DV1 (hồ lô gợi ý, lamAmKho khi chạm công trình, chống sập khung .dangTai/.dangGhi, cuộn hangCd nội bộ)
