@@ -6,7 +6,7 @@
               biểu tượng trên nút, nút lệnh một hàng vuốt ngang.
               Dùng cho trang game kc/dt_thung_lung.html và trang thử kc/dt_thu_3d.html.
    BƯỚC: TC_D02B2b (tách từ <style> của dt_thu_3d.html, TC_D01C..TC_D02B2a)
-   NGÀY: 27/10/2026. Sửa 28/11/2026 TC_D06D10 (máy tính bảng không dùng luật điện thoại). Sửa 25/11/2026 TC_D06D4 (ô chung ⚙️ / ⚠️, điện thoại gọn: cuối file). Sửa 14/11/2026 KC_06E2 (🔍 Kiểm tra / 📨 Gửi, lời Cô Cú, 🛡️ chọn tuỳ ý)
+   NGÀY: 27/10/2026. Sửa 28/11/2026 TC_D06D10 (máy tính bảng không dùng luật điện thoại). Sửa 25/11/2026 TC_D06D4 (ô chung ⚙️ / ⚠️, điện thoại gọn: cuối file). Sửa 14/11/2026 KC_06E2 (🔍 Kiểm tra / 📨 Gửi, lời Cô Cú, 🛡️ chọn tuỳ ý). Sửa 30/12/2026 14:49 TC_DV1 (tắt blur WebGL trên .d3BangCau, chống nhảy khung khi tải câu)
    ================================================================ */
 :root { --dem: #14204a; --dem2: #1f2f6b; --vang: #ffc24b; --cam: #ff8a3d; --sang: #fff6dc; --nhat: #b9c3ec; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); color: var(--sang);
@@ -165,7 +165,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
 @media (min-width: 900px) { .d3BangTran { width: 480px; } .d3BtDong1 { min-height: 64px; } .d3BtDong1 b { font-size: 1.1rem; } }
 /* 05/11/2026 - BƯỚC: TC_D06C2d (👥 dân số ở thanh trên, danh sách trận, bong bóng ⚔️ Đánh trên đầu quái) */
 /* TC_D06C2g: bảng xem câu phòng thủ của trụ (chủ trụ chạm trụ -> 📜 7 câu): điện thoại phủ gần hết màn hình, máy tính hộp giữa */
-.d3BangCau { position: fixed; z-index: 25; left: 12px; right: 12px; top: 64px; bottom: 120px; overflow: auto; padding: 12px 14px; color: #fff6dc; }
+.d3BangCau { position: fixed; z-index: 25; left: 12px; right: 12px; top: 64px; bottom: 120px; overflow: auto; padding: 12px 14px; color: #fff6dc;
+  background: rgba(20, 32, 74, .96); backdrop-filter: none; -webkit-backdrop-filter: none; overscroll-behavior: contain; }
 .d3BangCauDau { display: flex; align-items: center; gap: 10px; position: sticky; top: -12px; background: rgba(20, 32, 74, .96); padding: 4px 0 8px; }
 .d3BangCauDau b { flex: 1; font-family: "Baloo 2", sans-serif; font-size: 1.05rem; color: var(--vang); }
 .d3BangCauDau .d3Nut { min-width: 44px; min-height: 44px; }
@@ -243,7 +244,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--dem); 
 @media (max-width: 499px), (max-height: 500px) and (max-device-width: 499px), (max-height: 500px) and (max-device-height: 499px), (max-width: 600px) and (pointer: fine), (max-height: 500px) and (pointer: fine) { .d3TimTl { font-size: 1.1rem; } }
 /* 07/11/2026 - BƯỚC: TC_D06C6 */
 /* TC_D06C7e: bảng chọn câu khi mua 🛡️ (mỗi câu là một nút to, chạm là chọn) */
-.d3ChonCauDs { list-style: none; padding-left: 0 !important; }
+.d3ChonCauDs { list-style: none; padding-left: 0 !important; transition: opacity .12s ease; }
+.d3ChonCauDs.dangTai { opacity: .48; pointer-events: none; }
+.d3ChonCauCho { list-style: none; min-height: 210px; display: grid; place-items: center; opacity: .82; font-weight: 600; }
+.d3CauChon.dangGhi { border-color: var(--vang) !important; background: rgba(47, 158, 85, .28) !important; pointer-events: none; }
 .d3CauChon { cursor: pointer; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255, 214, 102, .35); background: rgba(255, 255, 255, .06); }
 .d3CauChon:hover, .d3CauChon:focus-visible { border-color: var(--vang); background: rgba(255, 214, 102, .14); outline: none; }
 .d3CauChon:active { transform: scale(.98); }
@@ -744,3 +748,4 @@ body.d3DangHoi .d3Duoi, body.d3DangHoi #d3MoDuoi { display: none !important; }
 /* 02/12/2026 - BƯỚC: TC_D12C4c */
 /* 03/12/2026 22:01 - BƯỚC: TC_D12C4e (thanh máu địch đỏ data-dich, lính mình gần hết máu cam) */
 /* 05/12/2026 13:45 - BƯỚC: TC_D12C4f (neo ô chung #d3OChung tận cùng bên phải thanh trên) */
+/* 30/12/2026 14:49 - BƯỚC: TC_DV1 (bỏ backdrop-filter trên .d3BangCau, chống sập chiều cao .d3ChonCauDs/.d3ChonCauCho/.dangTai/.dangGhi) */
