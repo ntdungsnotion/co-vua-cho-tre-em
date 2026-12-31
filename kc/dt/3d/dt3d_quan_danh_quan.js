@@ -35,7 +35,7 @@ export function taoQuanDanhQuan(o) {
   const tuChoi = new Map(), dangGui = new Map(), henThu = new Map(); // id người bé khác -> giờ hết từ chối / số lần đang gửi / hẹn thử lại xa_qua
   const tuChoiCt = new Map(), dangGuiCt = new Map(), henThuCt = new Map(); // TC_DV2: tách riêng công trình (tránh đụng id với đơn vị)
   const soXaQua = new Map(), dangRut = new Set(); // TC_DV2: đếm xa_qua + id lính đang chờ tqRut khi đổi mục tiêu
-  let henXem = 0, dangXem = false, canXemLai = false, henQuet = 0, soThang = 0, soThua = 0, soLenh = 0;
+  let henXem = 0, dangXem = false, canXemLai = false, henQuet = 0, henHoiKhongDanh = 0, soThang = 0, soThua = 0, soLenh = 0;
   let dsThanh = []; // TC_D12C4e: [{ h, hp, toiDa, dich }] người đang trong trận (vẽ thanh máu)
   const gio = () => mayChu.gio();
   const sig = r => r.tv.length + "|" + r.tv.map(e => e.roi || 0).join(",") + "|" + r.sk.length + "|" + JSON.stringify(r.ket || null);
@@ -324,11 +324,15 @@ export function taoQuanDanhQuan(o) {
       soXaQua.delete(key); henThu.delete(idBan);
       tuChoi.set(idBan, bay + (ma === "dang_tran" ? 2000 : BO_QUA_MS));
       for (const id of ids) dungNeuTuDong(dvMinh(id), "ban", idBan);
+      if (ma === "khong_danh" && vung.hoiLai && bay >= henHoiKhongDanh) {
+        henHoiKhongDanh = bay + 3000;
+        vung.hoiLai(); // TC_DV2 đợt 2: đồng bộ lại vùng ngay nếu có bóng quân địch vừa hết máu từ trận khác
+      }
       if (tuBe) {
         const b = banCua(idBan), chu = b ? b.dv.chu : "bạn";
         baoGoiY(ma === "bao_ho" ? "🛡️ " + chu + " vắng mặt · làng đang có vòng sáng bảo hộ"
           : ma === "dang_tran" ? "⚔️ Đang giao chiến với bạn khác"
-          : ma === "khong_danh" ? "❌ Chưa đánh được " + ((b && b.ten) || "người này") + " · đang nghỉ ở Lều hoặc đã hết máu" // mã chung của máy chủ nói "công trình": câu riêng cho người
+          : ma === "khong_danh" ? "❌ Chưa đánh được " + ((b && b.dv && b.dv.ten) || "người này") + " · đang nghỉ ở Lều hoặc đã hết máu" // TC_DV2 đợt 2: b.dv.ten
           : "❌ " + ((kq && kq.lyDo) || "Không đánh được"));
       }
       return false;
@@ -906,8 +910,10 @@ export function taoQuanDanhQuan(o) {
           }
         } else {
           const b = banCua(u.id); if (!b) continue;
+          const tvU = T.rec.tv.find(e => e.id === u.id);
           const muc = chonDichTrongTran(T, u, b.dv.x, b.dv.z);
-          b.dv.mau = u.hp; b.dv.danhQuai = { x: muc.p.x, z: muc.p.z };
+          b.dv.mau = u.hp;
+          b.dv.danhQuai = tvU && tvU.nhip > 0 ? { x: muc.p.x, z: muc.p.z } : null; // TC_DV2 đợt 2: thay_hoi_mau (nhip <= 0) đứng nhận sát thương, không vung đánh
           if (b.h) dsThanh.push({ h: b.h, hp: u.hp, toiDa: u.toiDa, dich: true }); // TC_D12C4e: người bé khác trong trận = địch, thanh đỏ
         }
       }
@@ -1043,3 +1049,4 @@ export function taoQuanDanhQuan(o) {
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (lấy dich sau chayToi, Thủ lĩnh/nông dân/địch luôn đánh thật, giữ mucTieuTq khi áp sát, timDuongDanh gỡ kẹt & tự đổi đối thủ trong tầm nhìn, giữ Gác Thung Lũng)
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (Thủ lĩnh tự bảo vệ/điều đánh địch trong tầm nhìn + đánh công trình ở Thách đấu, dây xích _gocBaoVe, về Lều khi hết máu, thanh máu chiến đấu)
 // 31/12/2026 08:18 - BƯỚC: TC_DV2 (thống nhất Thung Lũng + Thách đấu: lính đứng rảnh/Tiến đánh/Gác tự đánh quân địch trước rồi công trình địch sau; chamBan/chamCtBan rút trận cũ, xoá lệnh cũ Gác/Giữ/Theo và bỏ qua tạm, tách bộ đệm quân/công trình, thử lại xa_qua, tiếp tục Tiến đánh sau trận)
+// 31/12/2026 13:04 - BƯỚC: TC_DV2 (đợt 2: sửa b.dv.ten khi khong_danh, tự gọi hoiLai có giãn cách 3s khi khong_danh, không diễn vung đánh cho thay_hoi_mau nhip <= 0)

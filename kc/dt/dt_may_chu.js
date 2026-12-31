@@ -579,9 +579,10 @@
         if (laLinhLoai(u.loai)) {
           if (!QUAN) return null;
           const cs = QUAN.chiSoLinh(u.loai, { bienThe: u.bienThe || undefined, toc: cl, cap: 1, thoiKy: be.thoiKy });
-          if (!cs || !(cs.nhipDanh > 0)) return null;
-          return { id: u.id, ben, chu: u.chu, loai: u.loai, hp: Math.min(u.mau == null ? cs.hp : u.mau, cs.hp), toiDa: cs.hp, cong: cs.cong, def: cs.def || 0,
-            nhip: Math.floor(cs.nhipDanh * 1000 + 0.5), xa: cs.tam >= 2.5 ? 1 : 0, vao: bay, roi: null };
+          if (!cs || !(cs.hp > 0)) return null;
+          const nhipDanh = cs.nhipDanh > 0 ? cs.nhipDanh : 0; // TC_DV2 đợt 2: cho phép thay_hoi_mau (nhipDanh = 0) làm mục tiêu bị đánh
+          return { id: u.id, ben, chu: u.chu, loai: u.loai, hp: Math.min(u.mau == null ? cs.hp : u.mau, cs.hp), toiDa: cs.hp, cong: cs.cong || 0, def: cs.def || 0,
+            nhip: nhipDanh > 0 ? Math.floor(nhipDanh * 1000 + 0.5) : 0, xa: cs.tam >= 2.5 || nhipDanh <= 0 ? 1 : 0, vao: bay, roi: null };
         }
         if (u.loai !== "thu_linh" && u.loai !== "nong_dan") return null;
         if (u.loai === "thu_linh" && (be.nghiDen || 0) > bay) return null;
@@ -855,7 +856,7 @@
           }
         }
         for (const e of tvSong) {
-          if (e.ct) continue;
+          if (e.ct || !(e.nhip > 0)) continue; // TC_DV2 đợt 2: đơn vị không có đòn đánh (thay_hoi_mau) không tự lao áp sát
           const cur = nguonViTri.get(e.id);
           if (!cur || !cur.u) continue;
           const u = cur.u;
@@ -977,7 +978,8 @@
           const ben = cungDoi(t.benA, ten) ? "a" : cungDoi(t.benB, ten) ? "b" : null;
           if (!ben) return loi("dang_tran", "Đang giao chiến với bạn khác.");
           const xa = (DQ.cachO == null ? 2 : DQ.cachO) + (DQ.keoO == null ? 4 : DQ.keoO);
-          const mine = (dsId || []).map(i => cuaBe(ten).find(u => u.id === i)).filter(u => u && (laLinhLoai(u.loai) || u.loai === "thu_linh"))
+          const mine = (dsId || []).map(i => cuaBe(ten).find(u => u.id === i))
+            .filter(u => u && (u.loai === "thu_linh" || (laLinhLoai(u.loai) && (((CH.quan.loai[u.loai] || {}).nhipDanh) > 0))))
             .filter(u => { const q = viTri(u); return Math.hypot(q.x - t.x, q.z - t.z) <= tamNhin(u, be) + xa; }).map(u => u.id);
           const so = them(t, mine, ben, bay);
           if (so > 0) apSatTranTd(t, bay);
@@ -2336,3 +2338,4 @@
 // 16/12/2026 21:25 - BƯỚC: TC_D12C5b4 (tq.danh / TD tq.danhCt nhận Thủ lĩnh, Thủ lĩnh thua về Lều nghỉ, phepHuAnh mặc định 0.8)
 // 29/12/2026 10:50 - BƯỚC: TC_D12C5e (vá lỗi làm tròn float8 ULP trong tinhXay bằng bước thời gian buocMs, đồng bộ SQL kc_dt_tinh_xay)
 // 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (Cố vấn phòng thủ Thung Lũng 4 đời: nangCoVan, datCoVanTl, tinhCoVan, hoàn tài nguyên khi phá Lều, dieuQuanCoVanTl gọi trực tiếp KC_DT_CO_VAN)
+// 31/12/2026 13:04 - BƯỚC: TC_DV2 (đợt 2: nguoi() cho phép thay_hoi_mau nhipDanh = 0 làm mục tiêu xa = 1; vao() chặn nhipDanh <= 0; apSatTranTd bỏ qua nhip <= 0)
