@@ -437,7 +437,10 @@ export async function vaoThungLung(the) {
       con.add(d.id);
       const b = ban.get(d.id);
       if (!b) ban.set(d.id, themBan(d));
-      else if (JSON.stringify(b.d.lenh) !== JSON.stringify(d.lenh)) b.d = d; // lệnh mới: tìm đường lại
+      else {
+        if (d.loai === "thu_linh" && Number.isFinite(d.mau) && d.mau > 0) b.dv.chet = false; // TC_DV2: Thủ lĩnh địch hồi sinh -> bấm đánh lại được
+        if (JSON.stringify(b.d.lenh) !== JSON.stringify(d.lenh)) b.d = d; // lệnh mới: tìm đường lại
+      }
     }
     for (const [id, b] of ban) if (!con.has(id)) { boNv.xoa(b.h); ban.delete(id); } // ra khỏi vùng sáng: máy chủ thôi trả
   }
@@ -1534,3 +1537,4 @@ export async function vaoThungLung(the) {
 // 16/12/2026 17:23 - BƯỚC: TC_D12D2 (veBan hiện động tác xây/gặt ruộng ngoại và cho đơn vị địch áp sát tầm đánh rồi chuyển sang đánh thật)
 // 23/12/2026 17:20 - BƯỚC: TC_D12C5e (kiểm quanh.ok + thử lại 1 lần khi vào vùng, tránh dựng làng trống giả khi layQuanh lỗi; gỡ keydown trong huy())
 // 29/12/2026 16:19 - BƯỚC: TC_D12C5e2 (Cố vấn 4 đời tại Lều trại: nút #d3NangCoVan, đồng hồ đếm ngược gọn, tự gọi chuKy khi xong, loiVang & vung.coVan)
+// 31/12/2026 08:18 - BƯỚC: TC_DV2 (dongBoBan: đặt lại b.dv.chet = false khi Thủ lĩnh địch đã hồi sinh có mau > 0)
